@@ -9,7 +9,7 @@
 
 Una extensión de Chrome (Manifest V3) que descubre automáticamente el minuto exacto de un video de YouTube dentro de un VOD de Twitch y muestra el chat sincronizado junto al reproductor — **100% client-side y sin backend**.
 
-![Chrome Web Store](https://img.shields.io/badge/Chrome_Web_Store-Próximamente-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)
+[![Chrome Web Store](https://img.shields.io/badge/Chrome_Web_Store-Instalar-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/twitch-chat-sync-for-yout/kjpbiklnloecgfpondajpddpfnnpomge)
 [![Descargar Release](https://img.shields.io/badge/GitHub_Release-Descargar_ZIP-9146FF?style=for-the-badge&logo=github&logoColor=white)](https://github.com/giuseppeusn/twitch-chat-sync/releases/latest)
 
 ---
@@ -37,9 +37,11 @@ Esta extensión es gratuita, de código abierto y no tiene anuncios ni rastreo. 
 
 ## Instalación
 
-### Opción 1: Chrome Web Store (próximamente)
+### Opción 1: Chrome Web Store
 
-Próximamente la extensión estará disponible directamente en Chrome Web Store.
+<a href="https://chromewebstore.google.com/detail/twitch-chat-sync-for-yout/kjpbiklnloecgfpondajpddpfnnpomge">
+  <img src="assets/badges/chrome-web-store-es.svg" alt="Descargar en Chrome Web Store" height="58">
+</a>
 
 ### Opción 2: descargar la última release
 

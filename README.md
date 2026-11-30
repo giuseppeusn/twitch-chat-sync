@@ -9,7 +9,7 @@
 
 A Chrome extension (Manifest V3) that automatically discovers the exact start timestamp of a YouTube clip/highlight inside a Twitch VOD and renders the synchronized Twitch chat right next to the YouTube player — **100% client-side with zero backend**.
 
-![Chrome Web Store](https://img.shields.io/badge/Chrome_Web_Store-Coming_Soon-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)
+[![Chrome Web Store](https://img.shields.io/badge/Chrome_Web_Store-Install-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/twitch-chat-sync-for-yout/kjpbiklnloecgfpondajpddpfnnpomge)
 [![Download Release](https://img.shields.io/badge/GitHub_Release-Download_ZIP-9146FF?style=for-the-badge&logo=github&logoColor=white)](https://github.com/giuseppeusn/twitch-chat-sync/releases/latest)
 
 ---
@@ -37,9 +37,11 @@ This extension is free, open-source, and has no ads or tracking. If you enjoy us
 
 ## Installation
 
-### Option 1: Chrome Web Store (coming soon)
+### Option 1: Chrome Web Store
 
-The extension will soon be available directly on the Chrome Web Store.
+<a href="https://chromewebstore.google.com/detail/twitch-chat-sync-for-yout/kjpbiklnloecgfpondajpddpfnnpomge">
+  <img src="assets/badges/chrome-web-store-en.svg" alt="Download from the Chrome Web Store" height="58">
+</a>
 
 ### Option 2: download the latest release
 
