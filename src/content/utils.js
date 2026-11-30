@@ -58,6 +58,123 @@
     ];
   }
 
+  const readableColorCache = new Map();
+  const MIN_READABLE_LUMINANCE = 0.22;
+
+  function parseHexColor(color) {
+    if (typeof color !== 'string') return null;
+    const trimmed = color.trim();
+    const shortMatch = /^#([0-9a-fA-F]{3})$/.exec(trimmed);
+    if (shortMatch) {
+      const [r, g, b] = shortMatch[1].split('').map((c) => parseInt(c + c, 16));
+      return [r, g, b];
+    }
+    const longMatch = /^#([0-9a-fA-F]{6})$/.exec(trimmed);
+    if (longMatch) {
+      const hex = longMatch[1];
+      return [
+        parseInt(hex.slice(0, 2), 16),
+        parseInt(hex.slice(2, 4), 16),
+        parseInt(hex.slice(4, 6), 16),
+      ];
+    }
+    return null;
+  }
+
+  function srgbToLinear(c) {
+    const cs = c / 255;
+    return cs <= 0.03928 ? cs / 12.92 : Math.pow((cs + 0.055) / 1.055, 2.4);
+  }
+
+  function getRelativeLuminance(r, g, b) {
+    return (
+      0.2126 * srgbToLinear(r) +
+      0.7152 * srgbToLinear(g) +
+      0.0722 * srgbToLinear(b)
+    );
+  }
+
+  function rgbToHsl(r, g, b) {
+    const rn = r / 255;
+    const gn = g / 255;
+    const bn = b / 255;
+    const max = Math.max(rn, gn, bn);
+    const min = Math.min(rn, gn, bn);
+    const l = (max + min) / 2;
+    if (max === min) return [0, 0, l];
+    const d = max - min;
+    const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    let h = 0;
+    if (max === rn) {
+      h = (gn - bn) / d + (gn < bn ? 6 : 0);
+    } else if (max === gn) {
+      h = (bn - rn) / d + 2;
+    } else {
+      h = (rn - gn) / d + 4;
+    }
+    return [h / 6, s, l];
+  }
+
+  function hueToRgb(p, q, tVal) {
+    let tNorm = tVal;
+    if (tNorm < 0) tNorm += 1;
+    if (tNorm > 1) tNorm -= 1;
+    if (tNorm < 1 / 6) return p + (q - p) * 6 * tNorm;
+    if (tNorm < 1 / 2) return q;
+    if (tNorm < 2 / 3) return p + (q - p) * (2 / 3 - tNorm) * 6;
+    return p;
+  }
+
+  function hslToRgb(h, s, l) {
+    if (s === 0) {
+      const v = Math.round(l * 255);
+      return [v, v, v];
+    }
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    return [
+      Math.round(hueToRgb(p, q, h + 1 / 3) * 255),
+      Math.round(hueToRgb(p, q, h) * 255),
+      Math.round(hueToRgb(p, q, h - 1 / 3) * 255),
+    ];
+  }
+
+  function getReadableColor(color) {
+    if (!color || typeof color !== 'string') return color;
+    const key = color.trim().toLowerCase();
+    if (readableColorCache.has(key)) {
+      return readableColorCache.get(key);
+    }
+    const rgb = parseHexColor(key);
+    if (!rgb) return color;
+
+    if (getRelativeLuminance(rgb[0], rgb[1], rgb[2]) >= MIN_READABLE_LUMINANCE) {
+      readableColorCache.set(key, color);
+      return color;
+    }
+
+    const [h, s, l] = rgbToHsl(rgb[0], rgb[1], rgb[2]);
+    let lo = l;
+    let hi = 1;
+    let bestRgb = [255, 255, 255];
+
+    for (let i = 0; i < 16; i++) {
+      const mid = (lo + hi) / 2;
+      const cand = hslToRgb(h, s, mid);
+      if (getRelativeLuminance(cand[0], cand[1], cand[2]) >= MIN_READABLE_LUMINANCE) {
+        bestRgb = cand;
+        hi = mid;
+      } else {
+        lo = mid;
+      }
+    }
+
+    const toHex = (v) => Math.min(255, Math.max(0, v)).toString(16).padStart(2, '0');
+    const result = `#${toHex(bestRgb[0])}${toHex(bestRgb[1])}${toHex(bestRgb[2])}`;
+    readableColorCache.set(key, result);
+    return result;
+  }
+
   function getSegmentOffsetAt(youtubeTime) {
     const segs = TCS.state.syncSegments;
     if (Array.isArray(segs) && segs.length > 0) {
@@ -93,6 +210,7 @@
     getYoutubeVideoId,
     formatTimestamp,
     pickFallbackColor,
+    getReadableColor,
     getSegmentOffsetAt,
     getEffectiveTwitchTime,
     loadImageFromDataUrl,

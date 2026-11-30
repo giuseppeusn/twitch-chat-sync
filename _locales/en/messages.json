@@ -120,9 +120,12 @@
   "optFsTextOutline": { "message": "Text outline" },
   "optFsHideControls": { "message": "Hide controls until hover" },
   "compactBtnTitle": { "message": "Collapse / Expand sync controls" },
-  "optCompactMode": { "message": "Compact header (hide sync & controls)" },
   "errorLowMatchStatus": {
     "message": "Low match ($CONF$%). Sync cancelled.",
     "placeholders": { "conf": { "content": "$1" } }
+  },
+  "optReadableColors": { "message": "Readable Colors" },
+  "optReadableColorsDesc": {
+    "message": "Show username colors with higher contrast (prevents hard to read names)."
   }
 }

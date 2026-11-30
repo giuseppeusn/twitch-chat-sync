@@ -9,6 +9,7 @@
     sendBackgroundMessage,
     formatTimestamp,
     pickFallbackColor,
+    getReadableColor,
     getEffectiveTwitchTime,
   } = TCS.utils;
 
@@ -101,7 +102,11 @@
 
     const authorSpan = document.createElement('span');
     authorSpan.className = 'tcs-chat-author';
-    authorSpan.style.color = msg.color || pickFallbackColor(msg.author);
+    const rawColor = msg.color || pickFallbackColor(msg.author);
+    authorSpan.style.color =
+      state.settings.readableColors !== false
+        ? getReadableColor(rawColor)
+        : rawColor;
     authorSpan.textContent = msg.author;
 
     const sepSpan = document.createElement('span');

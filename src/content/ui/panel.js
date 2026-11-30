@@ -207,6 +207,9 @@
     if (state.ui.optHideSubs) {
       state.ui.optHideSubs.checked = Boolean(s.hideSubscriptions);
     }
+    if (state.ui.optReadableColors) {
+      state.ui.optReadableColors.checked = s.readableColors !== false;
+    }
 
     if (state.ui.previewTwitchEmote) {
       state.ui.previewTwitchEmote.textContent = s.showTwitchEmotes
@@ -246,7 +249,8 @@
       : '#18181b';
     const textOutline = s.fullscreenTextOutline !== false;
     const hideControls = s.fullscreenHideControls !== false;
-    const compactMode = Boolean(s.compactMode);
+    const compactModePref = Boolean(s.compactMode);
+    const effectiveCompactMode = compactModePref && Boolean(state.isSynced);
 
     const { r, g, b } = hexToRgb(bgColor);
     const bgAlpha = bgEnabled ? bgOpacity / 100 : 0;
@@ -261,7 +265,7 @@
     root.classList.toggle('tcs-fs-outline', textOutline);
     root.classList.toggle('tcs-fs-no-bg', !bgEnabled || bgAlpha === 0);
     root.classList.toggle('tcs-fs-hide-chrome', hideControls);
-    root.classList.toggle('tcs-compact-mode', compactMode);
+    root.classList.toggle('tcs-compact-mode', effectiveCompactMode);
 
     if (state.ui.optFsBgEnabled) {
       state.ui.optFsBgEnabled.checked = bgEnabled;
@@ -289,12 +293,10 @@
     if (state.ui.optFsHideControls) {
       state.ui.optFsHideControls.checked = hideControls;
     }
-    if (state.ui.optCompactMode) {
-      state.ui.optCompactMode.checked = compactMode;
-    }
     if (state.ui.compactBtn) {
-      state.ui.compactBtn.textContent = compactMode ? '▾' : '▴';
-      state.ui.compactBtn.classList.toggle('active', compactMode);
+      state.ui.compactBtn.textContent = effectiveCompactMode ? '▾' : '▴';
+      state.ui.compactBtn.classList.toggle('active', effectiveCompactMode);
+      state.ui.compactBtn.disabled = !state.isSynced;
     }
   }
 
@@ -510,9 +512,12 @@
                 <input type="checkbox" class="tcs-opt-hide-subs" />
                 <span>${t('optHideSubs', [], 'Hide subscription messages')}</span>
               </label>
-              <label class="tcs-check-item">
-                <input type="checkbox" class="tcs-opt-compact-mode" />
-                <span>${t('optCompactMode', [], 'Compact header (hide sync & controls)')}</span>
+              <label class="tcs-check-item tcs-check-item-top">
+                <input type="checkbox" class="tcs-opt-readable-colors" checked />
+                <span class="tcs-check-label-group">
+                  <span>${t('optReadableColors', [], 'Readable Colors')}</span>
+                  <span class="tcs-check-desc">${t('optReadableColorsDesc', [], 'Show username colors with higher contrast (prevents hard to read names).')}</span>
+                </span>
               </label>
             </div>
 
@@ -608,7 +613,7 @@
       opt7tvEmotes: root.querySelector('.tcs-opt-7tv-emotes'),
       optTimestamps: root.querySelector('.tcs-opt-timestamps'),
       optHideSubs: root.querySelector('.tcs-opt-hide-subs'),
-      optCompactMode: root.querySelector('.tcs-opt-compact-mode'),
+      optReadableColors: root.querySelector('.tcs-opt-readable-colors'),
       optFsBgEnabled: root.querySelector('.tcs-opt-fs-bg-enabled'),
       fsBgColorInput: root.querySelector('.tcs-fs-bg-color'),
       fsBgOpacitySlider: root.querySelector('.tcs-fs-bg-opacity-slider'),
@@ -696,6 +701,13 @@
       if (!state.isAutoScrollPaused) TCS.chat.renderer.scrollChatToBottom();
     });
 
+    ui.optReadableColors.addEventListener('change', () => {
+      state.settings.readableColors = ui.optReadableColors.checked;
+      saveSettings(state.settings);
+      applySettingsToUI();
+      if (state.isSynced) TCS.chat.renderer.renderChatForCurrentTime(true);
+    });
+
     const toggleCompactMode = (nextValue) => {
       state.settings.compactMode = Boolean(nextValue);
       saveSettings(state.settings);
@@ -706,11 +718,8 @@
     };
 
     ui.compactBtn.addEventListener('click', () => {
+      if (!state.isSynced) return;
       toggleCompactMode(!state.settings.compactMode);
-    });
-
-    ui.optCompactMode.addEventListener('change', () => {
-      toggleCompactMode(ui.optCompactMode.checked);
     });
 
     ui.optFsBgEnabled.addEventListener('change', () => {

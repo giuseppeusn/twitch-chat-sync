@@ -107,6 +107,7 @@
     setAlert(null, '');
 
     setControlsDisabled(true);
+    applySettingsToUI();
     let shouldResumeAfterSync = !videoEl.paused && !videoEl.ended;
     const onSyncPreventPlay = () => {
       if (!state.isSyncing || state.syncAbortId !== abortId) return;
@@ -360,6 +361,7 @@
         state.isSynced = false;
         state.syncSegments = [];
         setControlsDisabled(true);
+        applySettingsToUI();
         setProgress(0);
         if (state.ui?.chatList) {
           state.ui.chatList.innerHTML = `<div class="tcs-chat-placeholder">${t('chatPlaceholder', [], 'Synced chat will appear here.')}</div>`;
@@ -416,6 +418,7 @@
       attachVideoListeners(videoEl);
       setProgress(100);
       setControlsDisabled(false);
+      applySettingsToUI();
 
       const syncedLabel = formatTimestamp(state.calculatedOffset);
       const segNote =
@@ -518,6 +521,7 @@
       );
       setProgress(0);
       setControlsDisabled(true);
+      applySettingsToUI();
     }
   }
 

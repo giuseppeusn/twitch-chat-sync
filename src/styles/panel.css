@@ -340,11 +340,16 @@ body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flex
     color 0.15s ease;
 }
 
-.tcs-icon-btn:hover,
+.tcs-icon-btn:hover:not(:disabled),
 .tcs-icon-btn.active,
 .tcs-collapse-btn:hover {
   background: var(--tcs-surface-hover);
   color: var(--tcs-text);
+}
+
+.tcs-icon-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .tcs-close-btn {
@@ -893,6 +898,27 @@ body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flex
   height: 15px;
   accent-color: var(--tcs-accent);
   cursor: pointer;
+}
+
+.tcs-check-item-top {
+  align-items: flex-start;
+}
+
+.tcs-check-item-top input[type="checkbox"] {
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.tcs-check-label-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tcs-check-desc {
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--tcs-text-muted);
 }
 
 #tcs-player-overlay.tcs-player-overlay {

@@ -162,11 +162,12 @@
   "optFsTextOutline": { "message": "Contorno del texto" },
   "optFsHideControls": { "message": "Ocultar controles hasta pasar el cursor" },
   "compactBtnTitle": { "message": "Contraer / Expandir controles de sync" },
-  "optCompactMode": {
-    "message": "Encabezado compacto (ocultar enlace y controles)"
-  },
   "errorLowMatchStatus": {
     "message": "Coincidencia baja ($CONF$%). Sincronización cancelada.",
     "placeholders": { "conf": { "content": "$1" } }
+  },
+  "optReadableColors": { "message": "Colores legibles" },
+  "optReadableColorsDesc": {
+    "message": "Muestra los colores de los nombres con mayor contraste (evita nombres difíciles de leer)."
   }
 }

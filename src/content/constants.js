@@ -39,6 +39,7 @@
       show7tvEmotes: true,
       showTimestamps: true,
       hideSubscriptions: false,
+      readableColors: true,
       compactMode: false,
       panelVisible: false,
       fullscreenBgEnabled: true,

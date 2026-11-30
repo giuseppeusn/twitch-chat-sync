@@ -43,6 +43,7 @@
         show7tvEmotes: parsed.show7tvEmotes !== false,
         showTimestamps: parsed.showTimestamps !== false,
         hideSubscriptions: Boolean(parsed.hideSubscriptions),
+        readableColors: parsed.readableColors !== false,
         compactMode: Boolean(parsed.compactMode),
         panelVisible: Boolean(parsed.panelVisible),
         fullscreenBgEnabled: parsed.fullscreenBgEnabled !== false,
