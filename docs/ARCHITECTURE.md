@@ -7,7 +7,7 @@ The extension operates without any intermediary server, splitting responsibiliti
 - **`src/background/` (Service worker — ES modules):**
   - Executes all cross-origin requests allowed by `host_permissions` in `manifest.json`.
   - Converts sprite images (JPEG/WebP) into `data:<mime>;base64,...` URLs (`fetchSpriteBatch`) so the content script can draw them onto `<canvas>` and call `getImageData()` without tainted-canvas (CORS) errors.
-- **`src/content/` (Content script on `*://*.youtube.com/*` — `globalThis.TCS` namespace):**
+- **`src/content/` (Content script on `https://www.youtube.com/*` — `globalThis.TCS` namespace):**
   - Manages the injected YouTube UI (`ui/`), visual signature computation and timeline alignment (`sync/`), chat loading and rendering (`chat/`), player event listeners (`player/`), local persistence (`storage.js`), and localization (`i18n.js`).
 
 ---

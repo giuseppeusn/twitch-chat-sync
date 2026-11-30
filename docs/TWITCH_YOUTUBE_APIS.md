@@ -39,12 +39,10 @@ Queries `video(id: $id)` requesting `id`, `title`, `lengthSeconds`, `seekPreview
 
 ```json
 "host_permissions": [
-  "*://*.youtube.com/*",
-  "*://*.twitch.tv/*",
+  "https://www.youtube.com/*",
   "https://gql.twitch.tv/*",
   "https://*.cloudfront.net/*",
   "https://*.jtvnw.net/*",
-  "https://*.ttvnw.net/*",
   "https://*.ytimg.com/*",
   "https://api.betterttv.net/*",
   "https://cdn.betterttv.net/*",
