@@ -106,5 +106,10 @@
     "message": "Unknown action: $ACTION$",
     "placeholders": { "action": { "content": "$1" } }
   },
-  "anonymousAuthor": { "message": "Anonymous" }
+  "anonymousAuthor": { "message": "Anonymous" },
+  "warnLowMatch": {
+    "message": "Low match ($CONF$%). This link may not belong to this video, or the stream may have dropped and restarted in another VOD. Please check the link.",
+    "placeholders": { "conf": { "content": "$1" } }
+  },
+  "warnChatEnded": { "message": "Chat stopped returning messages. The stream may have dropped making this link obsolete — check for a new link or try syncing again." }
 }

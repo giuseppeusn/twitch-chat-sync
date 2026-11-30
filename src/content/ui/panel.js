@@ -21,6 +21,24 @@
     }
   }
 
+  function setAlert(key, text) {
+    const state = TCS.state;
+    if (!state.ui?.alertBanner || !state.ui?.alertText) return;
+    if (!key || !text) {
+      state.activeAlertKey = null;
+      state.ui.alertBanner.classList.add('hidden');
+      state.ui.alertText.textContent = '';
+      return;
+    }
+    if (state.dismissedAlertKey === key) return;
+    if (state.activeAlertKey === key && state.ui.alertText.textContent === text) {
+      return;
+    }
+    state.activeAlertKey = key;
+    state.ui.alertText.textContent = text;
+    state.ui.alertBanner.classList.remove('hidden');
+  }
+
   function setProgress(percent) {
     const state = TCS.state;
     if (!state.ui) return;
@@ -229,6 +247,10 @@
         <div class="tcs-progress-wrap">
           <div class="tcs-progress-bar"></div>
         </div>
+        <div class="tcs-alert-banner hidden" role="alert">
+          <span class="tcs-alert-text"></span>
+          <button type="button" class="tcs-alert-close" title="${t('closeLabel', [], 'Close')}">✕</button>
+        </div>
 
         <div class="tcs-controls-bar">
           <div class="tcs-offset-info">
@@ -331,6 +353,9 @@
       statusText: root.querySelector('.tcs-status-text'),
       progressWrap: root.querySelector('.tcs-progress-wrap'),
       progressBar: root.querySelector('.tcs-progress-bar'),
+      alertBanner: root.querySelector('.tcs-alert-banner'),
+      alertText: root.querySelector('.tcs-alert-text'),
+      alertCloseBtn: root.querySelector('.tcs-alert-close'),
       vodTimeLabel: root.querySelector('.tcs-vod-time'),
       adjustLabel: root.querySelector('.tcs-adjust-pill'),
       nudgeButtons: Array.from(root.querySelectorAll('.tcs-nudge-btn')),
@@ -433,6 +458,12 @@
       TCS.actions.closeChatPanel();
     });
 
+    ui.alertCloseBtn.addEventListener('click', () => {
+      state.dismissedAlertKey = state.activeAlertKey;
+      state.activeAlertKey = null;
+      ui.alertBanner.classList.add('hidden');
+    });
+
     ui.syncBtn.addEventListener('click', () => TCS.actions.startSyncFlow(0));
     ui.urlInput.addEventListener('keydown', (e) => {
       e.stopPropagation();
@@ -475,6 +506,7 @@
   TCS.ui = TCS.ui || {};
   TCS.ui.panel = {
     setStatus,
+    setAlert,
     setProgress,
     setControlsDisabled,
     updateOffsetIndicators,

@@ -103,6 +103,15 @@
           : actualStart + 15;
 
       mergeLoadedRange(actualStart, actualEnd);
+      if (!result.hasNextPage) {
+        const lastMsgOffset =
+          state.chatMessages.length > 0
+            ? state.chatMessages[state.chatMessages.length - 1].offsetSeconds
+            : actualStart;
+        state.chatEndedOffset = Math.max(lastMsgOffset, result.lastOffset || 0);
+      } else {
+        state.chatEndedOffset = null;
+      }
     } finally {
       state.isFetchingChat = false;
     }
@@ -229,6 +238,15 @@
           : fetchStart + 15;
 
       mergeLoadedRange(fetchStart, actualEnd);
+      if (!result.hasNextPage) {
+        const lastMsgOffset =
+          state.chatMessages.length > 0
+            ? state.chatMessages[state.chatMessages.length - 1].offsetSeconds
+            : fetchStart;
+        state.chatEndedOffset = Math.max(lastMsgOffset, result.lastOffset || 0);
+      } else {
+        state.chatEndedOffset = null;
+      }
     } catch (err) {
       console.warn(
         `${LOG_PREFIX} Failed to prefetch next messages:`,

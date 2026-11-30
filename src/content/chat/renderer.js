@@ -2,7 +2,8 @@
   'use strict';
 
   const TCS = (globalThis.TCS = globalThis.TCS || {});
-  const { MAX_RENDERED_MESSAGES } = TCS.constants;
+  const { MAX_RENDERED_MESSAGES, LOW_MATCH_CONFIDENCE_THRESHOLD } =
+    TCS.constants;
   const { t } = TCS.i18n;
   const {
     sendBackgroundMessage,
@@ -195,6 +196,42 @@
     });
   }
 
+  function updateSyncAlert(twitchTime) {
+    const state = TCS.state;
+    const vodEnd = Number(state.vodMeta?.lengthSeconds) || 0;
+    const pastVodEnd = vodEnd > 0 && twitchTime >= vodEnd - 5;
+    const pastChatEnd =
+      state.chatEndedOffset !== null &&
+      twitchTime >= state.chatEndedOffset + 10 &&
+      !state.isFetchingChat;
+
+    if (pastVodEnd || pastChatEnd) {
+      TCS.ui.panel.setAlert(
+        'chat_ended',
+        t(
+          'warnChatEnded',
+          [],
+          'Chat stopped returning messages. The stream may have dropped making this link obsolete — check for a new link or try syncing again.'
+        )
+      );
+      return;
+    }
+
+    if (state.matchConfidence < LOW_MATCH_CONFIDENCE_THRESHOLD) {
+      TCS.ui.panel.setAlert(
+        'low_match',
+        t(
+          'warnLowMatch',
+          [String(state.matchConfidence)],
+          `Low match (${state.matchConfidence}%). This link may not belong to this video, or the stream may have dropped and restarted in another VOD. Please check the link.`
+        )
+      );
+      return;
+    }
+
+    TCS.ui.panel.setAlert(null, '');
+  }
+
   function renderChatForCurrentTime(forceRebuild = false) {
     const state = TCS.state;
     if (!state.isSynced || !state.ui || !state.videoEl) return;
@@ -202,6 +239,7 @@
     const twitchTime = getEffectiveTwitchTime(state.videoEl.currentTime);
     TCS.ui.panel.updateOffsetIndicators(twitchTime);
     TCS.chat.loader.prefetchMoreChatIfNeeded(twitchTime);
+    updateSyncAlert(twitchTime);
 
     const targetIdx = TCS.chat.loader.findLastMessageIndexAtOrBefore(twitchTime);
     const listEl = state.ui.chatList;

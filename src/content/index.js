@@ -11,6 +11,7 @@
     MAX_YT_STORYBOARD_FRAMES,
     ENABLE_VIDEO_SEEK_REFINEMENT,
     CHAT_PREFETCH_WINDOW_SEC,
+    LOW_MATCH_CONFIDENCE_THRESHOLD,
   } = TCS.constants;
   const { t } = TCS.i18n;
   const {
@@ -41,6 +42,7 @@
   const { showPlayerSyncOverlay, hidePlayerSyncOverlay } = TCS.ui.overlay;
   const {
     setStatus,
+    setAlert,
     setProgress,
     setControlsDisabled,
     applySettingsToUI,
@@ -94,9 +96,13 @@
     state.chatHasNextPage = false;
     state.loadedChatRanges = [];
     state.pendingChatSeekTime = null;
+    state.chatEndedOffset = null;
+    state.activeAlertKey = null;
+    state.dismissedAlertKey = null;
     state.badgesMap = {};
     state.emotesMap = {};
     state.lastRenderedIndex = -1;
+    setAlert(null, '');
 
     setControlsDisabled(true);
     let shouldResumeAfterSync = !videoEl.paused && !videoEl.ended;
@@ -397,6 +403,17 @@
         )
       );
 
+      if (state.matchConfidence < LOW_MATCH_CONFIDENCE_THRESHOLD) {
+        setAlert(
+          'low_match',
+          t(
+            'warnLowMatch',
+            [String(state.matchConfidence)],
+            `Low match (${state.matchConfidence}%). This link may not belong to this video, or the stream may have dropped and restarted in another VOD. Please check the link.`
+          )
+        );
+      }
+
       renderChatForCurrentTime(true);
     } catch (err) {
       if (state.syncAbortId !== abortId) return;
@@ -456,11 +473,15 @@
     state.chatHasNextPage = false;
     state.loadedChatRanges = [];
     state.pendingChatSeekTime = null;
+    state.chatEndedOffset = null;
+    state.activeAlertKey = null;
+    state.dismissedAlertKey = null;
     state.badgesMap = {};
     state.emotesMap = {};
     state.lastRenderedIndex = -1;
     state.isAutoScrollPaused = false;
     state.autoSyncedYoutubeId = null;
+    setAlert(null, '');
     hidePlayerSyncOverlay();
     detachVideoListeners();
 
@@ -574,11 +595,35 @@
 
     if (!secondaryContainer) return;
 
-    if (!document.getElementById(PANEL_ID)) {
-      if (!state.ui) {
-        state.ui = buildPanelUI();
+    const watchFlexy = document.querySelector('ytd-watch-flexy');
+    const isTheater = Boolean(
+      watchFlexy &&
+        watchFlexy.hasAttribute('theater') &&
+        !watchFlexy.hasAttribute('fullscreen')
+    );
+    const isFullscreen = Boolean(
+      watchFlexy && watchFlexy.hasAttribute('fullscreen')
+    );
+
+    const isNewMount = !document.getElementById(PANEL_ID);
+    if (isNewMount && !state.ui) {
+      state.ui = buildPanelUI();
+    }
+
+    state.ui.root.classList.toggle('tcs-theater-fixed', isTheater);
+    state.ui.root.classList.toggle('tcs-hidden-fullscreen', isFullscreen);
+
+    const targetParent = isTheater ? document.body : secondaryContainer;
+    const movedContainer = state.ui.root.parentElement !== targetParent;
+    if (movedContainer) {
+      if (isTheater) {
+        document.body.appendChild(state.ui.root);
+      } else {
+        secondaryContainer.prepend(state.ui.root);
       }
-      secondaryContainer.prepend(state.ui.root);
+    }
+
+    if (isNewMount || movedContainer) {
       applySettingsToUI();
       observePlayerHeight();
       notifyYoutubePlayerResize();
@@ -613,8 +658,20 @@
 
   const domObserver = new MutationObserver(() => {
     if (window.location.pathname === '/watch') {
-      if (TCS.state.isPanelVisible && !document.getElementById(PANEL_ID)) {
-        mountPanelIfWatchPage();
+      if (TCS.state.isPanelVisible) {
+        const panelEl = document.getElementById(PANEL_ID);
+        const watchFlexy = document.querySelector('ytd-watch-flexy');
+        const shouldBeTheater = Boolean(
+          watchFlexy &&
+            watchFlexy.hasAttribute('theater') &&
+            !watchFlexy.hasAttribute('fullscreen')
+        );
+        const isTheaterFixed = Boolean(
+          panelEl && panelEl.classList.contains('tcs-theater-fixed')
+        );
+        if (!panelEl || shouldBeTheater !== isTheaterFixed) {
+          mountPanelIfWatchPage();
+        }
       }
       if (
         TCS.state.isSynced &&
@@ -632,6 +689,8 @@
   domObserver.observe(document.documentElement, {
     childList: true,
     subtree: true,
+    attributes: true,
+    attributeFilter: ['theater', 'fullscreen'],
   });
 
   mountPanelIfWatchPage();

@@ -27,6 +27,9 @@
     loadedChatRanges: [],
     pendingChatSeekTime: null,
     isFetchingChat: false,
+    chatEndedOffset: null,
+    activeAlertKey: null,
+    dismissedAlertKey: null,
 
     badgesMap: {},
     emotesMap: {},

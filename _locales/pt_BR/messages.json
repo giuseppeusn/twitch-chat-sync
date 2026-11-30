@@ -106,5 +106,10 @@
     "message": "Ação desconhecida: $ACTION$",
     "placeholders": { "action": { "content": "$1" } }
   },
-  "anonymousAuthor": { "message": "Anônimo" }
+  "anonymousAuthor": { "message": "Anônimo" },
+  "warnLowMatch": {
+    "message": "Match muito baixo ($CONF$%). Possivelmente o link não está relacionado a este vídeo ou a live caiu e foi aberta outra. Verifique o link.",
+    "placeholders": { "conf": { "content": "$1" } }
+  },
+  "warnChatEnded": { "message": "O chat parou de retornar mensagens. Possivelmente a live caiu e esse link ficou obsoleto — verifique um novo link ou tente sincronizar novamente." }
 }
