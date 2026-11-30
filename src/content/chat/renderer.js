@@ -198,6 +198,15 @@
 
   function updateSyncAlert(twitchTime) {
     const state = TCS.state;
+    const lastMsg =
+      state.chatMessages.length > 0
+        ? state.chatMessages[state.chatMessages.length - 1]
+        : null;
+    const lastMsgAppeared =
+      !lastMsg ||
+      (state.lastRenderedIndex >= state.chatMessages.length - 1 &&
+        twitchTime >= lastMsg.offsetSeconds);
+
     const vodEnd = Number(state.vodMeta?.lengthSeconds) || 0;
     const pastVodEnd = vodEnd > 0 && twitchTime >= vodEnd - 5;
     const pastChatEnd =
@@ -205,7 +214,7 @@
       twitchTime >= state.chatEndedOffset + 10 &&
       !state.isFetchingChat;
 
-    if (pastVodEnd || pastChatEnd) {
+    if (lastMsgAppeared && (pastVodEnd || pastChatEnd)) {
       TCS.ui.panel.setAlert(
         'chat_ended',
         t(
@@ -239,7 +248,6 @@
     const twitchTime = getEffectiveTwitchTime(state.videoEl.currentTime);
     TCS.ui.panel.updateOffsetIndicators(twitchTime);
     TCS.chat.loader.prefetchMoreChatIfNeeded(twitchTime);
-    updateSyncAlert(twitchTime);
 
     const targetIdx = TCS.chat.loader.findLastMessageIndexAtOrBefore(twitchTime);
     const listEl = state.ui.chatList;
@@ -257,6 +265,7 @@
         listEl.appendChild(empty);
         state.lastRenderedIndex = -1;
       }
+      updateSyncAlert(twitchTime);
       return;
     }
 
@@ -282,6 +291,7 @@
       if (!state.isAutoScrollPaused) {
         scrollChatToBottom();
       }
+      updateSyncAlert(twitchTime);
       return;
     }
 
@@ -305,6 +315,8 @@
         scrollChatToBottom();
       }
     }
+
+    updateSyncAlert(twitchTime);
   }
 
   TCS.chat = TCS.chat || {};

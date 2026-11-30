@@ -1,23 +1,3 @@
-ytd-watch-flexy:not([theater]):has(#tcs-root-panel) {
-  --ytd-watch-flexy-sidebar-width: 340px !important;
-}
-
-ytd-watch-flexy:not([theater]):has(#tcs-root-panel) #columns {
-  max-width: 100% !important;
-}
-
-ytd-watch-flexy:not([theater]):has(#tcs-root-panel) #primary {
-  flex: 1 1 auto !important;
-  min-width: 0 !important;
-  max-width: none !important;
-}
-
-ytd-watch-flexy:not([theater]) #secondary:has(#tcs-root-panel) {
-  width: 340px !important;
-  min-width: 340px !important;
-  max-width: 340px !important;
-}
-
 body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flexy[theater]:not([fullscreen]) #full-bleed-container {
   width: calc(100% - 340px) !important;
   max-width: calc(100% - 340px) !important;
@@ -37,8 +17,214 @@ body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flex
   border-right: none;
 }
 
-#tcs-root-panel.tcs-panel.tcs-hidden-fullscreen {
-  display: none !important;
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating {
+  position: fixed;
+  z-index: 2147483640;
+  margin-bottom: 0;
+  min-width: 240px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating:not(.tcs-collapsed) {
+  min-height: 200px;
+}
+
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating.tcs-collapsed {
+  min-height: 0;
+}
+
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating .tcs-header {
+  cursor: grab;
+  user-select: none;
+  background: var(--tcs-surface);
+  border: 1px solid var(--tcs-border);
+  border-radius: 12px 12px 0 0;
+}
+
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating.tcs-collapsed .tcs-header {
+  border-radius: 12px;
+}
+
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating.tcs-dragging .tcs-header {
+  cursor: grabbing;
+}
+
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating.tcs-dragging,
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating.tcs-resizing {
+  user-select: none;
+}
+
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating .tcs-input-row,
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating .tcs-status-bar,
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating .tcs-progress-wrap {
+  background: var(--tcs-bg);
+  border-left: 1px solid var(--tcs-border);
+  border-right: 1px solid var(--tcs-border);
+}
+
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating .tcs-alert-banner {
+  background: rgba(36, 28, 16, 0.92);
+  border-left: 1px solid rgba(255, 183, 77, 0.35);
+  border-right: 1px solid rgba(255, 183, 77, 0.35);
+}
+
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating .tcs-controls-bar {
+  background: var(--tcs-surface);
+  border-left: 1px solid var(--tcs-border);
+  border-right: 1px solid var(--tcs-border);
+}
+
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating .tcs-chat-wrapper {
+  background: var(--tcs-fs-bg, rgba(24, 24, 27, 0.8));
+  border: 1px solid var(--tcs-fs-border, rgba(255, 255, 255, 0.16));
+  border-top: none;
+  border-radius: 0 0 12px 12px;
+  backdrop-filter: blur(4px);
+}
+
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating.tcs-fs-no-bg .tcs-chat-wrapper {
+  background: transparent;
+  border-color: transparent;
+  backdrop-filter: none;
+}
+
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating .tcs-chat-list .tcs-chat-msg {
+  opacity: var(--tcs-fs-text-opacity, 1);
+}
+
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating.tcs-fs-outline .tcs-chat-list .tcs-chat-msg,
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating.tcs-fs-outline .tcs-preview-msg {
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.95),
+    -1px -1px 0 rgba(0, 0, 0, 0.85),
+    1px -1px 0 rgba(0, 0, 0, 0.85),
+    -1px 1px 0 rgba(0, 0, 0, 0.85),
+    1px 1px 0 rgba(0, 0, 0, 0.85);
+}
+
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating .tcs-settings-preview {
+  background: var(--tcs-fs-bg, #0e0e10);
+}
+
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating .tcs-preview-msg {
+  opacity: var(--tcs-fs-text-opacity, 1);
+}
+
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating.tcs-fs-hide-chrome .tcs-header,
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating.tcs-fs-hide-chrome .tcs-input-row,
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating.tcs-fs-hide-chrome .tcs-status-bar,
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating.tcs-fs-hide-chrome .tcs-progress-wrap,
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating.tcs-fs-hide-chrome .tcs-controls-bar {
+  transition: opacity 0.18s ease;
+}
+
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating.tcs-fs-hide-chrome:not(.tcs-collapsed):not(:hover):not(:focus-within):not(.tcs-dragging):not(.tcs-resizing):not(:has(.tcs-settings-panel:not(.hidden))) .tcs-header,
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating.tcs-fs-hide-chrome:not(.tcs-collapsed):not(:hover):not(:focus-within):not(.tcs-dragging):not(.tcs-resizing):not(:has(.tcs-settings-panel:not(.hidden))) .tcs-input-row,
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating.tcs-fs-hide-chrome:not(.tcs-collapsed):not(:hover):not(:focus-within):not(.tcs-dragging):not(.tcs-resizing):not(:has(.tcs-settings-panel:not(.hidden))) .tcs-status-bar,
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating.tcs-fs-hide-chrome:not(.tcs-collapsed):not(:hover):not(:focus-within):not(.tcs-dragging):not(.tcs-resizing):not(:has(.tcs-settings-panel:not(.hidden))) .tcs-progress-wrap,
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating.tcs-fs-hide-chrome:not(.tcs-collapsed):not(:hover):not(:focus-within):not(.tcs-dragging):not(.tcs-resizing):not(:has(.tcs-settings-panel:not(.hidden))) .tcs-controls-bar {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating.tcs-fs-hide-chrome:not(.tcs-collapsed):not(:hover):not(:focus-within):not(.tcs-dragging):not(.tcs-resizing):not(:has(.tcs-settings-panel:not(.hidden))) .tcs-chat-wrapper {
+  border-top: 1px solid var(--tcs-fs-border, rgba(255, 255, 255, 0.16));
+  border-radius: 12px;
+}
+
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating.tcs-fs-hide-chrome.tcs-fs-no-bg:not(.tcs-collapsed):not(:hover):not(:focus-within):not(.tcs-dragging):not(.tcs-resizing):not(:has(.tcs-settings-panel:not(.hidden))) .tcs-chat-wrapper {
+  border-color: transparent;
+}
+
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating.tcs-fs-hide-chrome:not(.tcs-collapsed):not(:hover):not(:focus-within):not(.tcs-dragging):not(.tcs-resizing):not(:has(.tcs-settings-panel:not(.hidden))) .tcs-chat-list {
+  scrollbar-width: none;
+}
+
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating.tcs-fs-hide-chrome:not(.tcs-collapsed):not(:hover):not(:focus-within):not(.tcs-dragging):not(.tcs-resizing):not(:has(.tcs-settings-panel:not(.hidden))) .tcs-chat-list::-webkit-scrollbar {
+  width: 0;
+}
+
+#tcs-root-panel.tcs-panel.tcs-compact-mode .tcs-input-row,
+#tcs-root-panel.tcs-panel.tcs-compact-mode .tcs-status-bar,
+#tcs-root-panel.tcs-panel.tcs-compact-mode .tcs-progress-wrap,
+#tcs-root-panel.tcs-panel.tcs-compact-mode .tcs-controls-bar {
+  display: none;
+}
+
+.tcs-resize-handle {
+  display: none;
+  position: absolute;
+  z-index: 30;
+}
+
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating:not(.tcs-collapsed) .tcs-resize-handle {
+  display: block;
+}
+
+.tcs-resize-n {
+  top: 0;
+  left: 8px;
+  right: 8px;
+  height: 6px;
+  cursor: ns-resize;
+}
+
+.tcs-resize-s {
+  bottom: 0;
+  left: 8px;
+  right: 8px;
+  height: 6px;
+  cursor: ns-resize;
+}
+
+.tcs-resize-e {
+  top: 8px;
+  bottom: 8px;
+  right: 0;
+  width: 6px;
+  cursor: ew-resize;
+}
+
+.tcs-resize-w {
+  top: 8px;
+  bottom: 8px;
+  left: 0;
+  width: 6px;
+  cursor: ew-resize;
+}
+
+.tcs-resize-ne {
+  top: 0;
+  right: 0;
+  width: 12px;
+  height: 12px;
+  cursor: nesw-resize;
+}
+
+.tcs-resize-nw {
+  top: 0;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  cursor: nwse-resize;
+}
+
+.tcs-resize-se {
+  bottom: 0;
+  right: 0;
+  width: 12px;
+  height: 12px;
+  cursor: nwse-resize;
+}
+
+.tcs-resize-sw {
+  bottom: 0;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  cursor: nesw-resize;
 }
 
 #tcs-root-panel.tcs-panel {
@@ -60,7 +246,6 @@ body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flex
 
   box-sizing: border-box;
   width: 100%;
-  max-width: 340px;
   display: flex;
   flex-direction: column;
   margin-bottom: 16px;
@@ -261,6 +446,10 @@ body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flex
   background: var(--tcs-success);
 }
 
+.tcs-dot-warn {
+  background: var(--tcs-warn);
+}
+
 .tcs-dot-error {
   background: var(--tcs-error);
 }
@@ -308,8 +497,8 @@ body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flex
   border-top: 1px solid rgba(255, 183, 77, 0.35);
   border-bottom: 1px solid rgba(255, 183, 77, 0.35);
   color: var(--tcs-warn);
-  font-size: 12px;
-  line-height: 1.35;
+  font-size: 13.5px;
+  line-height: 1.4;
 }
 
 .tcs-alert-banner.hidden {
@@ -326,7 +515,7 @@ body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flex
   color: var(--tcs-warn);
   cursor: pointer;
   padding: 0 2px;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1;
   opacity: 0.8;
 }
@@ -426,6 +615,7 @@ body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flex
   flex-direction: column;
   gap: 5px;
   scroll-behavior: auto;
+  overscroll-behavior: contain;
 }
 
 .tcs-chat-list::-webkit-scrollbar {
@@ -603,9 +793,39 @@ body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flex
   color: var(--tcs-text);
 }
 
-.tcs-font-size-val {
+.tcs-font-size-val,
+.tcs-slider-val {
   color: #bf94ff;
   font-variant-numeric: tabular-nums;
+}
+
+.tcs-settings-divider {
+  height: 1px;
+  background: var(--tcs-border);
+  margin: 2px 0;
+}
+
+.tcs-settings-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--tcs-text-muted);
+}
+
+.tcs-fs-bg-color {
+  width: 28px;
+  height: 22px;
+  padding: 1px;
+  border: 1px solid var(--tcs-border);
+  border-radius: 4px;
+  background: var(--tcs-surface);
+  cursor: pointer;
+}
+
+.tcs-fs-bg-color:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .tcs-font-slider {

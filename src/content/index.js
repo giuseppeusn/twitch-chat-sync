@@ -46,6 +46,8 @@
     setProgress,
     setControlsDisabled,
     applySettingsToUI,
+    applyFullscreenRect,
+    clearFullscreenInlineStyles,
     syncPanelHeightToPlayer,
     observePlayerHeight,
     notifyYoutubePlayerResize,
@@ -596,13 +598,12 @@
     if (!secondaryContainer) return;
 
     const watchFlexy = document.querySelector('ytd-watch-flexy');
-    const isTheater = Boolean(
-      watchFlexy &&
-        watchFlexy.hasAttribute('theater') &&
-        !watchFlexy.hasAttribute('fullscreen')
-    );
     const isFullscreen = Boolean(
-      watchFlexy && watchFlexy.hasAttribute('fullscreen')
+      (watchFlexy && watchFlexy.hasAttribute('fullscreen')) ||
+        document.fullscreenElement
+    );
+    const isTheater = Boolean(
+      watchFlexy && watchFlexy.hasAttribute('theater') && !isFullscreen
     );
 
     const isNewMount = !document.getElementById(PANEL_ID);
@@ -610,23 +611,38 @@
       state.ui = buildPanelUI();
     }
 
+    const wasFullscreen = state.ui.root.classList.contains(
+      'tcs-fullscreen-floating'
+    );
     state.ui.root.classList.toggle('tcs-theater-fixed', isTheater);
-    state.ui.root.classList.toggle('tcs-hidden-fullscreen', isFullscreen);
+    state.ui.root.classList.toggle('tcs-fullscreen-floating', isFullscreen);
 
-    const targetParent = isTheater ? document.body : secondaryContainer;
+    if (!isFullscreen && wasFullscreen) {
+      clearFullscreenInlineStyles();
+    }
+
+    const targetParent = isFullscreen
+      ? document.fullscreenElement || watchFlexy || document.body
+      : isTheater
+        ? document.body
+        : secondaryContainer;
     const movedContainer = state.ui.root.parentElement !== targetParent;
     if (movedContainer) {
-      if (isTheater) {
-        document.body.appendChild(state.ui.root);
+      if (isFullscreen || isTheater) {
+        targetParent.appendChild(state.ui.root);
       } else {
-        secondaryContainer.prepend(state.ui.root);
+        targetParent.prepend(state.ui.root);
       }
     }
 
-    if (isNewMount || movedContainer) {
+    if (isNewMount || movedContainer || wasFullscreen !== isFullscreen) {
       applySettingsToUI();
-      observePlayerHeight();
-      notifyYoutubePlayerResize();
+      if (isFullscreen) {
+        applyFullscreenRect();
+      } else {
+        observePlayerHeight();
+        notifyYoutubePlayerResize();
+      }
       if (state.isSynced) {
         renderChatForCurrentTime(true);
       }
@@ -656,20 +672,46 @@
     setTimeout(mountPanelIfWatchPage, 300);
   });
 
+  document.addEventListener('fullscreenchange', () => {
+    if (window.location.pathname === '/watch') {
+      mountPanelIfWatchPage();
+      setTimeout(mountPanelIfWatchPage, 60);
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    if (
+      TCS.state.ui?.root?.classList.contains('tcs-fullscreen-floating')
+    ) {
+      applyFullscreenRect();
+    }
+  });
+
   const domObserver = new MutationObserver(() => {
     if (window.location.pathname === '/watch') {
       if (TCS.state.isPanelVisible) {
         const panelEl = document.getElementById(PANEL_ID);
         const watchFlexy = document.querySelector('ytd-watch-flexy');
+        const shouldBeFullscreen = Boolean(
+          (watchFlexy && watchFlexy.hasAttribute('fullscreen')) ||
+            document.fullscreenElement
+        );
         const shouldBeTheater = Boolean(
           watchFlexy &&
             watchFlexy.hasAttribute('theater') &&
-            !watchFlexy.hasAttribute('fullscreen')
+            !shouldBeFullscreen
         );
         const isTheaterFixed = Boolean(
           panelEl && panelEl.classList.contains('tcs-theater-fixed')
         );
-        if (!panelEl || shouldBeTheater !== isTheaterFixed) {
+        const isFullscreenFloating = Boolean(
+          panelEl && panelEl.classList.contains('tcs-fullscreen-floating')
+        );
+        if (
+          !panelEl ||
+          shouldBeTheater !== isTheaterFixed ||
+          shouldBeFullscreen !== isFullscreenFloating
+        ) {
           mountPanelIfWatchPage();
         }
       }

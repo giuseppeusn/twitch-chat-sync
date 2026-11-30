@@ -15,6 +15,24 @@
       const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
       if (!raw) return { ...DEFAULT_SETTINGS };
       const parsed = JSON.parse(raw);
+      const rawBgOpacity = Number(parsed.fullscreenBgOpacity);
+      const rawTextOpacity = Number(parsed.fullscreenTextOpacity);
+      const rawRect = parsed.fullscreenRect;
+      const validRect =
+        rawRect &&
+        typeof rawRect === 'object' &&
+        Number.isFinite(rawRect.left) &&
+        Number.isFinite(rawRect.top) &&
+        Number.isFinite(rawRect.width) &&
+        Number.isFinite(rawRect.height)
+          ? {
+              left: rawRect.left,
+              top: rawRect.top,
+              width: rawRect.width,
+              height: rawRect.height,
+            }
+          : null;
+
       return {
         fontSize: Math.min(
           20,
@@ -25,7 +43,21 @@
         show7tvEmotes: parsed.show7tvEmotes !== false,
         showTimestamps: parsed.showTimestamps !== false,
         hideSubscriptions: Boolean(parsed.hideSubscriptions),
+        compactMode: Boolean(parsed.compactMode),
         panelVisible: Boolean(parsed.panelVisible),
+        fullscreenBgEnabled: parsed.fullscreenBgEnabled !== false,
+        fullscreenBgColor: /^#[0-9a-fA-F]{6}$/.test(parsed.fullscreenBgColor)
+          ? parsed.fullscreenBgColor
+          : DEFAULT_SETTINGS.fullscreenBgColor,
+        fullscreenBgOpacity: Number.isFinite(rawBgOpacity)
+          ? Math.min(100, Math.max(0, Math.round(rawBgOpacity)))
+          : DEFAULT_SETTINGS.fullscreenBgOpacity,
+        fullscreenTextOpacity: Number.isFinite(rawTextOpacity)
+          ? Math.min(100, Math.max(20, Math.round(rawTextOpacity)))
+          : DEFAULT_SETTINGS.fullscreenTextOpacity,
+        fullscreenTextOutline: parsed.fullscreenTextOutline !== false,
+        fullscreenHideControls: parsed.fullscreenHideControls !== false,
+        fullscreenRect: validRect,
       };
     } catch {
       return { ...DEFAULT_SETTINGS };

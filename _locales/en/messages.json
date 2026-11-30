@@ -111,5 +111,14 @@
     "message": "Low match ($CONF$%). This link may not belong to this video, or the stream may have dropped and restarted in another VOD. Please check the link.",
     "placeholders": { "conf": { "content": "$1" } }
   },
-  "warnChatEnded": { "message": "Chat stopped returning messages. The stream may have dropped making this link obsolete — check for a new link or try syncing again." }
+  "warnChatEnded": { "message": "Chat stopped returning messages. The stream may have dropped making this link obsolete — check for a new link or try syncing again." },
+  "fsSettingsTitle": { "message": "Fullscreen mode" },
+  "optFsBgEnabled": { "message": "Chat background" },
+  "fsBgColorLabel": { "message": "Background color" },
+  "fsBgOpacityLabel": { "message": "Background opacity" },
+  "fsTextOpacityLabel": { "message": "Text opacity" },
+  "optFsTextOutline": { "message": "Text outline" },
+  "optFsHideControls": { "message": "Hide controls until hover" },
+  "compactBtnTitle": { "message": "Collapse / Expand sync controls" },
+  "optCompactMode": { "message": "Compact header (hide sync & controls)" }
 }

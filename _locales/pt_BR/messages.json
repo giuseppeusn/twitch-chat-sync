@@ -111,5 +111,14 @@
     "message": "Match muito baixo ($CONF$%). Possivelmente o link não está relacionado a este vídeo ou a live caiu e foi aberta outra. Verifique o link.",
     "placeholders": { "conf": { "content": "$1" } }
   },
-  "warnChatEnded": { "message": "O chat parou de retornar mensagens. Possivelmente a live caiu e esse link ficou obsoleto — verifique um novo link ou tente sincronizar novamente." }
+  "warnChatEnded": { "message": "O chat parou de retornar mensagens. Possivelmente a live caiu e esse link ficou obsoleto — verifique um novo link ou tente sincronizar novamente." },
+  "fsSettingsTitle": { "message": "Modo tela cheia" },
+  "optFsBgEnabled": { "message": "Cor de fundo no chat" },
+  "fsBgColorLabel": { "message": "Cor de fundo" },
+  "fsBgOpacityLabel": { "message": "Opacidade do fundo" },
+  "fsTextOpacityLabel": { "message": "Opacidade das letras" },
+  "optFsTextOutline": { "message": "Contorno das letras" },
+  "optFsHideControls": { "message": "Ocultar controles (mostrar ao passar o mouse)" },
+  "compactBtnTitle": { "message": "Recolher / Expandir controles de sync" },
+  "optCompactMode": { "message": "Cabeçalho compacto (ocultar link e controles)" }
 }

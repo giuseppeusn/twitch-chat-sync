@@ -2,15 +2,103 @@
   'use strict';
 
   const TCS = (globalThis.TCS = globalThis.TCS || {});
-  const { PANEL_ID, PLAYER_OVERLAY_ID } = TCS.constants;
+  const {
+    PANEL_ID,
+    PLAYER_OVERLAY_ID,
+    FULLSCREEN_MIN_WIDTH,
+    FULLSCREEN_MIN_HEIGHT,
+    FULLSCREEN_DEFAULT_WIDTH,
+    FULLSCREEN_DEFAULT_HEIGHT,
+  } = TCS.constants;
   const { t } = TCS.i18n;
   const { saveSettings } = TCS.storage;
   const { formatTimestamp } = TCS.utils;
 
+  function hexToRgb(hex) {
+    const clean = String(hex || '').replace('#', '');
+    if (clean.length !== 6) return { r: 24, g: 24, b: 27 };
+    const num = parseInt(clean, 16);
+    if (!Number.isFinite(num)) return { r: 24, g: 24, b: 27 };
+    return {
+      r: (num >> 16) & 255,
+      g: (num >> 8) & 255,
+      b: num & 255,
+    };
+  }
+
+  function clampFullscreenRect(rect) {
+    const vw = Math.max(FULLSCREEN_MIN_WIDTH, window.innerWidth || 1280);
+    const vh = Math.max(FULLSCREEN_MIN_HEIGHT, window.innerHeight || 720);
+    const width = Math.min(
+      vw,
+      Math.max(FULLSCREEN_MIN_WIDTH, Math.round(rect.width))
+    );
+    const height = Math.min(
+      vh,
+      Math.max(FULLSCREEN_MIN_HEIGHT, Math.round(rect.height))
+    );
+    const left = Math.min(
+      Math.max(0, Math.round(rect.left)),
+      Math.max(0, vw - width)
+    );
+    const top = Math.min(
+      Math.max(0, Math.round(rect.top)),
+      Math.max(0, vh - height)
+    );
+    return { left, top, width, height };
+  }
+
+  function getDefaultFullscreenRect() {
+    const vw = window.innerWidth || 1280;
+    const vh = window.innerHeight || 720;
+    const width = Math.min(FULLSCREEN_DEFAULT_WIDTH, vw);
+    const height = Math.min(
+      FULLSCREEN_DEFAULT_HEIGHT,
+      Math.max(FULLSCREEN_MIN_HEIGHT, vh - 80)
+    );
+    return clampFullscreenRect({
+      left: vw - width - 24,
+      top: 24,
+      width,
+      height,
+    });
+  }
+
+  function applyFullscreenRect(rectOverride) {
+    const state = TCS.state;
+    if (!state.ui || !state.ui.root) return null;
+    const root = state.ui.root;
+    if (!root.classList.contains('tcs-fullscreen-floating')) return null;
+
+    const rect = clampFullscreenRect(
+      rectOverride || state.settings.fullscreenRect || getDefaultFullscreenRect()
+    );
+    root.style.left = `${rect.left}px`;
+    root.style.top = `${rect.top}px`;
+    root.style.width = `${rect.width}px`;
+    if (root.classList.contains('tcs-collapsed')) {
+      root.style.height = '';
+    } else {
+      root.style.height = `${rect.height}px`;
+    }
+    return rect;
+  }
+
+  function clearFullscreenInlineStyles() {
+    const state = TCS.state;
+    if (!state.ui || !state.ui.root) return;
+    const root = state.ui.root;
+    root.style.left = '';
+    root.style.top = '';
+    root.style.width = '';
+  }
+
   function setStatus(kind, text) {
     const state = TCS.state;
     if (!state.ui) return;
-    state.ui.statusDot.className = `tcs-status-dot tcs-dot-${kind}`;
+    const effectiveKind =
+      kind === 'synced' && state.activeAlertKey ? 'warn' : kind;
+    state.ui.statusDot.className = `tcs-status-dot tcs-dot-${effectiveKind}`;
     state.ui.statusText.textContent = text;
 
     if (state.isSyncing && kind === 'loading') {
@@ -28,6 +116,9 @@
       state.activeAlertKey = null;
       state.ui.alertBanner.classList.add('hidden');
       state.ui.alertText.textContent = '';
+      if (state.ui.statusDot && state.isSynced && !state.isSyncing) {
+        state.ui.statusDot.className = 'tcs-status-dot tcs-dot-synced';
+      }
       return;
     }
     if (state.dismissedAlertKey === key) return;
@@ -37,6 +128,9 @@
     state.activeAlertKey = key;
     state.ui.alertText.textContent = text;
     state.ui.alertBanner.classList.remove('hidden');
+    if (state.ui.statusDot && state.isSynced && !state.isSyncing) {
+      state.ui.statusDot.className = 'tcs-status-dot tcs-dot-warn';
+    }
   }
 
   function setProgress(percent) {
@@ -137,12 +231,82 @@
         !s.show7tvEmotes
       );
     }
+
+    const bgEnabled = s.fullscreenBgEnabled !== false;
+    const rawBgOpacity = Number(s.fullscreenBgOpacity);
+    const bgOpacity = Number.isFinite(rawBgOpacity)
+      ? Math.min(100, Math.max(0, Math.round(rawBgOpacity)))
+      : 80;
+    const rawTextOpacity = Number(s.fullscreenTextOpacity);
+    const textOpacity = Number.isFinite(rawTextOpacity)
+      ? Math.min(100, Math.max(20, Math.round(rawTextOpacity)))
+      : 100;
+    const bgColor = /^#[0-9a-fA-F]{6}$/.test(s.fullscreenBgColor)
+      ? s.fullscreenBgColor
+      : '#18181b';
+    const textOutline = s.fullscreenTextOutline !== false;
+    const hideControls = s.fullscreenHideControls !== false;
+    const compactMode = Boolean(s.compactMode);
+
+    const { r, g, b } = hexToRgb(bgColor);
+    const bgAlpha = bgEnabled ? bgOpacity / 100 : 0;
+    const textAlpha = textOpacity / 100;
+
+    root.style.setProperty('--tcs-fs-bg', `rgba(${r}, ${g}, ${b}, ${bgAlpha})`);
+    root.style.setProperty(
+      '--tcs-fs-border',
+      `rgba(255, 255, 255, ${bgAlpha > 0 ? Math.max(0.14, bgAlpha * 0.25) : 0.12})`
+    );
+    root.style.setProperty('--tcs-fs-text-opacity', String(textAlpha));
+    root.classList.toggle('tcs-fs-outline', textOutline);
+    root.classList.toggle('tcs-fs-no-bg', !bgEnabled || bgAlpha === 0);
+    root.classList.toggle('tcs-fs-hide-chrome', hideControls);
+    root.classList.toggle('tcs-compact-mode', compactMode);
+
+    if (state.ui.optFsBgEnabled) {
+      state.ui.optFsBgEnabled.checked = bgEnabled;
+    }
+    if (state.ui.fsBgColorInput) {
+      state.ui.fsBgColorInput.value = bgColor;
+      state.ui.fsBgColorInput.disabled = !bgEnabled;
+    }
+    if (state.ui.fsBgOpacitySlider) {
+      state.ui.fsBgOpacitySlider.value = String(bgOpacity);
+      state.ui.fsBgOpacitySlider.disabled = !bgEnabled;
+    }
+    if (state.ui.fsBgOpacityValue) {
+      state.ui.fsBgOpacityValue.textContent = `${bgOpacity}%`;
+    }
+    if (state.ui.fsTextOpacitySlider) {
+      state.ui.fsTextOpacitySlider.value = String(textOpacity);
+    }
+    if (state.ui.fsTextOpacityValue) {
+      state.ui.fsTextOpacityValue.textContent = `${textOpacity}%`;
+    }
+    if (state.ui.optFsTextOutline) {
+      state.ui.optFsTextOutline.checked = textOutline;
+    }
+    if (state.ui.optFsHideControls) {
+      state.ui.optFsHideControls.checked = hideControls;
+    }
+    if (state.ui.optCompactMode) {
+      state.ui.optCompactMode.checked = compactMode;
+    }
+    if (state.ui.compactBtn) {
+      state.ui.compactBtn.textContent = compactMode ? '▾' : '▴';
+      state.ui.compactBtn.classList.toggle('active', compactMode);
+    }
   }
 
   function syncPanelHeightToPlayer() {
     const state = TCS.state;
     if (!state.ui) return;
     const root = state.ui.root;
+    if (root.classList.contains('tcs-fullscreen-floating')) {
+      applyFullscreenRect();
+      return;
+    }
+
     if (root.classList.contains('tcs-collapsed')) {
       root.style.height = '';
       return;
@@ -216,12 +380,21 @@
     root.className = 'tcs-panel';
 
     root.innerHTML = `
+      <div class="tcs-resize-handle tcs-resize-n" data-dir="n"></div>
+      <div class="tcs-resize-handle tcs-resize-s" data-dir="s"></div>
+      <div class="tcs-resize-handle tcs-resize-e" data-dir="e"></div>
+      <div class="tcs-resize-handle tcs-resize-w" data-dir="w"></div>
+      <div class="tcs-resize-handle tcs-resize-ne" data-dir="ne"></div>
+      <div class="tcs-resize-handle tcs-resize-nw" data-dir="nw"></div>
+      <div class="tcs-resize-handle tcs-resize-se" data-dir="se"></div>
+      <div class="tcs-resize-handle tcs-resize-sw" data-dir="sw"></div>
       <div class="tcs-header">
         <div class="tcs-brand">
           <span class="tcs-twitch-badge" aria-hidden="true"></span>
           <span class="tcs-title">${t('panelTitle', [], 'Twitch Chat Sync')}</span>
         </div>
         <div class="tcs-header-actions">
+          <button type="button" class="tcs-icon-btn tcs-compact-btn" title="${t('compactBtnTitle', [], 'Collapse / Expand sync controls')}">▴</button>
           <button type="button" class="tcs-icon-btn tcs-settings-btn" title="${t('settingsBtnTitle', [], 'Chat Settings')}">⚙</button>
           <button type="button" class="tcs-collapse-btn" title="${t('collapseBtnTitle', [], 'Collapse / Expand')}">−</button>
           <button type="button" class="tcs-close-btn" title="${t('closeBtnTitle', [], 'Close chat')}">✕</button>
@@ -247,10 +420,6 @@
         <div class="tcs-progress-wrap">
           <div class="tcs-progress-bar"></div>
         </div>
-        <div class="tcs-alert-banner hidden" role="alert">
-          <span class="tcs-alert-text"></span>
-          <button type="button" class="tcs-alert-close" title="${t('closeLabel', [], 'Close')}">✕</button>
-        </div>
 
         <div class="tcs-controls-bar">
           <div class="tcs-offset-info">
@@ -266,6 +435,11 @@
             <button type="button" class="tcs-nudge-btn" data-delta="5" disabled>+5s</button>
             <button type="button" class="tcs-nudge-btn" data-delta="30" disabled>+30s</button>
           </div>
+        </div>
+
+        <div class="tcs-alert-banner hidden" role="alert">
+          <span class="tcs-alert-text"></span>
+          <button type="button" class="tcs-alert-close" title="${t('closeLabel', [], 'Close')}">✕</button>
         </div>
 
         <div class="tcs-chat-wrapper">
@@ -336,6 +510,68 @@
                 <input type="checkbox" class="tcs-opt-hide-subs" />
                 <span>${t('optHideSubs', [], 'Hide subscription messages')}</span>
               </label>
+              <label class="tcs-check-item">
+                <input type="checkbox" class="tcs-opt-compact-mode" />
+                <span>${t('optCompactMode', [], 'Compact header (hide sync & controls)')}</span>
+              </label>
+            </div>
+
+            <div class="tcs-settings-divider"></div>
+            <div class="tcs-settings-section-title">${t('fsSettingsTitle', [], 'Fullscreen mode')}</div>
+
+            <div class="tcs-setting-checks">
+              <div class="tcs-setting-row">
+                <label class="tcs-check-item">
+                  <input type="checkbox" class="tcs-opt-fs-bg-enabled" checked />
+                  <span>${t('optFsBgEnabled', [], 'Chat background')}</span>
+                </label>
+                <input
+                  type="color"
+                  class="tcs-fs-bg-color"
+                  value="#18181b"
+                  title="${t('fsBgColorLabel', [], 'Background color')}"
+                />
+              </div>
+              <label class="tcs-check-item">
+                <input type="checkbox" class="tcs-opt-fs-text-outline" checked />
+                <span>${t('optFsTextOutline', [], 'Text outline')}</span>
+              </label>
+              <label class="tcs-check-item">
+                <input type="checkbox" class="tcs-opt-fs-hide-controls" checked />
+                <span>${t('optFsHideControls', [], 'Hide controls until hover')}</span>
+              </label>
+            </div>
+
+            <div class="tcs-setting-group">
+              <div class="tcs-setting-row">
+                <label for="tcs-fs-bg-opacity-slider">${t('fsBgOpacityLabel', [], 'Background opacity')}</label>
+                <span class="tcs-fs-bg-opacity-val tcs-slider-val">80%</span>
+              </div>
+              <input
+                id="tcs-fs-bg-opacity-slider"
+                type="range"
+                class="tcs-font-slider tcs-fs-bg-opacity-slider"
+                min="0"
+                max="100"
+                step="5"
+                value="80"
+              />
+            </div>
+
+            <div class="tcs-setting-group">
+              <div class="tcs-setting-row">
+                <label for="tcs-fs-text-opacity-slider">${t('fsTextOpacityLabel', [], 'Text opacity')}</label>
+                <span class="tcs-fs-text-opacity-val tcs-slider-val">100%</span>
+              </div>
+              <input
+                id="tcs-fs-text-opacity-slider"
+                type="range"
+                class="tcs-font-slider tcs-fs-text-opacity-slider"
+                min="20"
+                max="100"
+                step="5"
+                value="100"
+              />
             </div>
           </div>
         </div>
@@ -345,6 +581,7 @@
     const ui = {
       root,
       body: root.querySelector('.tcs-body'),
+      compactBtn: root.querySelector('.tcs-compact-btn'),
       collapseBtn: root.querySelector('.tcs-collapse-btn'),
       closeBtn: root.querySelector('.tcs-close-btn'),
       urlInput: root.querySelector('.tcs-url-input'),
@@ -371,6 +608,17 @@
       opt7tvEmotes: root.querySelector('.tcs-opt-7tv-emotes'),
       optTimestamps: root.querySelector('.tcs-opt-timestamps'),
       optHideSubs: root.querySelector('.tcs-opt-hide-subs'),
+      optCompactMode: root.querySelector('.tcs-opt-compact-mode'),
+      optFsBgEnabled: root.querySelector('.tcs-opt-fs-bg-enabled'),
+      fsBgColorInput: root.querySelector('.tcs-fs-bg-color'),
+      fsBgOpacitySlider: root.querySelector('.tcs-fs-bg-opacity-slider'),
+      fsBgOpacityValue: root.querySelector('.tcs-fs-bg-opacity-val'),
+      fsTextOpacitySlider: root.querySelector('.tcs-fs-text-opacity-slider'),
+      fsTextOpacityValue: root.querySelector('.tcs-fs-text-opacity-val'),
+      optFsTextOutline: root.querySelector('.tcs-opt-fs-text-outline'),
+      optFsHideControls: root.querySelector('.tcs-opt-fs-hide-controls'),
+      header: root.querySelector('.tcs-header'),
+      resizeHandles: Array.from(root.querySelectorAll('.tcs-resize-handle')),
       previewTwitchEmote: root.querySelector('.tcs-preview-twitch'),
       previewBttvEmote: root.querySelector('.tcs-preview-bttv'),
       preview7tvEmote: root.querySelector('.tcs-preview-7tv'),
@@ -448,6 +696,198 @@
       if (!state.isAutoScrollPaused) TCS.chat.renderer.scrollChatToBottom();
     });
 
+    const toggleCompactMode = (nextValue) => {
+      state.settings.compactMode = Boolean(nextValue);
+      saveSettings(state.settings);
+      applySettingsToUI();
+      if (state.isSynced && !state.isAutoScrollPaused) {
+        TCS.chat.renderer.scheduleScrollToBottom();
+      }
+    };
+
+    ui.compactBtn.addEventListener('click', () => {
+      toggleCompactMode(!state.settings.compactMode);
+    });
+
+    ui.optCompactMode.addEventListener('change', () => {
+      toggleCompactMode(ui.optCompactMode.checked);
+    });
+
+    ui.optFsBgEnabled.addEventListener('change', () => {
+      state.settings.fullscreenBgEnabled = ui.optFsBgEnabled.checked;
+      saveSettings(state.settings);
+      applySettingsToUI();
+    });
+
+    ui.fsBgColorInput.addEventListener('input', () => {
+      state.settings.fullscreenBgColor = ui.fsBgColorInput.value;
+      saveSettings(state.settings);
+      applySettingsToUI();
+    });
+
+    ui.fsBgOpacitySlider.addEventListener('input', () => {
+      state.settings.fullscreenBgOpacity = Number(ui.fsBgOpacitySlider.value);
+      saveSettings(state.settings);
+      applySettingsToUI();
+    });
+
+    ui.fsTextOpacitySlider.addEventListener('input', () => {
+      state.settings.fullscreenTextOpacity = Number(ui.fsTextOpacitySlider.value);
+      saveSettings(state.settings);
+      applySettingsToUI();
+    });
+
+    ui.optFsTextOutline.addEventListener('change', () => {
+      state.settings.fullscreenTextOutline = ui.optFsTextOutline.checked;
+      saveSettings(state.settings);
+      applySettingsToUI();
+    });
+
+    ui.optFsHideControls.addEventListener('change', () => {
+      state.settings.fullscreenHideControls = ui.optFsHideControls.checked;
+      saveSettings(state.settings);
+      applySettingsToUI();
+    });
+
+    root.addEventListener('dblclick', (e) => {
+      e.stopPropagation();
+    });
+    for (const evtName of ['click', 'mousedown', 'pointerdown']) {
+      root.addEventListener(evtName, (e) => {
+        if (root.classList.contains('tcs-fullscreen-floating')) {
+          e.stopPropagation();
+        }
+      });
+    }
+
+    ui.header.addEventListener('pointerdown', (e) => {
+      if (!root.classList.contains('tcs-fullscreen-floating')) return;
+      if (e.button !== 0) return;
+      if (e.target.closest('button, input, a')) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const startRect = clampFullscreenRect(
+        state.settings.fullscreenRect || getDefaultFullscreenRect()
+      );
+      let currentRect = startRect;
+      root.classList.add('tcs-dragging');
+
+      const onMove = (moveEvent) => {
+        const dx = moveEvent.clientX - startX;
+        const dy = moveEvent.clientY - startY;
+        currentRect = clampFullscreenRect({
+          ...startRect,
+          left: startRect.left + dx,
+          top: startRect.top + dy,
+        });
+        applyFullscreenRect(currentRect);
+      };
+
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+        root.classList.remove('tcs-dragging');
+        state.settings.fullscreenRect = currentRect;
+        saveSettings(state.settings);
+      };
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    });
+
+    ui.resizeHandles.forEach((handle) => {
+      handle.addEventListener('pointerdown', (e) => {
+        if (!root.classList.contains('tcs-fullscreen-floating')) return;
+        if (e.button !== 0) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        const dir = handle.dataset.dir || '';
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const startRect = clampFullscreenRect(
+          state.settings.fullscreenRect || getDefaultFullscreenRect()
+        );
+        let currentRect = startRect;
+        root.classList.add('tcs-resizing');
+
+        const vw = Math.max(FULLSCREEN_MIN_WIDTH, window.innerWidth || 1280);
+        const vh = Math.max(FULLSCREEN_MIN_HEIGHT, window.innerHeight || 720);
+
+        const onMove = (moveEvent) => {
+          const dx = moveEvent.clientX - startX;
+          const dy = moveEvent.clientY - startY;
+          let left = startRect.left;
+          let top = startRect.top;
+          let width = startRect.width;
+          let height = startRect.height;
+
+          if (dir.includes('e')) {
+            const right = Math.min(
+              vw,
+              Math.max(
+                left + FULLSCREEN_MIN_WIDTH,
+                startRect.left + startRect.width + dx
+              )
+            );
+            width = right - left;
+          }
+          if (dir.includes('s')) {
+            const bottom = Math.min(
+              vh,
+              Math.max(
+                top + FULLSCREEN_MIN_HEIGHT,
+                startRect.top + startRect.height + dy
+              )
+            );
+            height = bottom - top;
+          }
+          if (dir.includes('w')) {
+            const right = startRect.left + startRect.width;
+            left = Math.max(
+              0,
+              Math.min(right - FULLSCREEN_MIN_WIDTH, startRect.left + dx)
+            );
+            width = right - left;
+          }
+          if (dir.includes('n')) {
+            const bottom = startRect.top + startRect.height;
+            top = Math.max(
+              0,
+              Math.min(bottom - FULLSCREEN_MIN_HEIGHT, startRect.top + dy)
+            );
+            height = bottom - top;
+          }
+
+          currentRect = clampFullscreenRect({ left, top, width, height });
+          applyFullscreenRect(currentRect);
+        };
+
+        const onUp = () => {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          window.removeEventListener('pointercancel', onUp);
+          root.classList.remove('tcs-resizing');
+          state.settings.fullscreenRect = currentRect;
+          saveSettings(state.settings);
+          if (state.isSynced && !state.isAutoScrollPaused) {
+            TCS.chat.renderer.scheduleScrollToBottom();
+          }
+        };
+
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
+      });
+    });
+
     ui.collapseBtn.addEventListener('click', () => {
       const collapsed = root.classList.toggle('tcs-collapsed');
       ui.collapseBtn.textContent = collapsed ? '+' : '−';
@@ -462,6 +902,9 @@
       state.dismissedAlertKey = state.activeAlertKey;
       state.activeAlertKey = null;
       ui.alertBanner.classList.add('hidden');
+      if (ui.statusDot && state.isSynced && !state.isSyncing) {
+        ui.statusDot.className = 'tcs-status-dot tcs-dot-synced';
+      }
     });
 
     ui.syncBtn.addEventListener('click', () => TCS.actions.startSyncFlow(0));
@@ -511,6 +954,8 @@
     setControlsDisabled,
     updateOffsetIndicators,
     applySettingsToUI,
+    applyFullscreenRect,
+    clearFullscreenInlineStyles,
     syncPanelHeightToPlayer,
     observePlayerHeight,
     notifyYoutubePlayerResize,
