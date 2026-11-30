@@ -230,7 +230,10 @@
 
         let fine = { refined: false, peakSim: 0, confirmedAnchors: 0 };
 
-        if (ENABLE_VIDEO_SEEK_REFINEMENT) {
+        if (
+          ENABLE_VIDEO_SEEK_REFINEMENT &&
+          matchConfidence >= LOW_MATCH_CONFIDENCE_THRESHOLD
+        ) {
           setStatus(
             'loading',
             t(
@@ -353,6 +356,33 @@
       }
       state.matchConfidence = matchConfidence;
 
+      if (matchConfidence < LOW_MATCH_CONFIDENCE_THRESHOLD) {
+        state.isSynced = false;
+        state.syncSegments = [];
+        setControlsDisabled(true);
+        setProgress(0);
+        if (state.ui?.chatList) {
+          state.ui.chatList.innerHTML = `<div class="tcs-chat-placeholder">${t('chatPlaceholder', [], 'Synced chat will appear here.')}</div>`;
+        }
+        setStatus(
+          'error',
+          t(
+            'errorLowMatchStatus',
+            [String(matchConfidence)],
+            `Low match (${matchConfidence}%). Sync cancelled.`
+          )
+        );
+        setAlert(
+          'low_match',
+          t(
+            'warnLowMatch',
+            [String(matchConfidence)],
+            `Low match (${matchConfidence}%). This link may not belong to this video, or the stream may have dropped and restarted in another VOD. Please check the link.`
+          )
+        );
+        return;
+      }
+
       const currentTwitchTime = getEffectiveTwitchTime(
         videoEl.currentTime || 0
       );
@@ -404,17 +434,6 @@
           `Synced at ${syncedLabel}${segNote} • (${state.matchConfidence}% match)`
         )
       );
-
-      if (state.matchConfidence < LOW_MATCH_CONFIDENCE_THRESHOLD) {
-        setAlert(
-          'low_match',
-          t(
-            'warnLowMatch',
-            [String(state.matchConfidence)],
-            `Low match (${state.matchConfidence}%). This link may not belong to this video, or the stream may have dropped and restarted in another VOD. Please check the link.`
-          )
-        );
-      }
 
       renderChatForCurrentTime(true);
     } catch (err) {

@@ -120,5 +120,9 @@
   "optFsTextOutline": { "message": "Text outline" },
   "optFsHideControls": { "message": "Hide controls until hover" },
   "compactBtnTitle": { "message": "Collapse / Expand sync controls" },
-  "optCompactMode": { "message": "Compact header (hide sync & controls)" }
+  "optCompactMode": { "message": "Compact header (hide sync & controls)" },
+  "errorLowMatchStatus": {
+    "message": "Low match ($CONF$%). Sync cancelled.",
+    "placeholders": { "conf": { "content": "$1" } }
+  }
 }

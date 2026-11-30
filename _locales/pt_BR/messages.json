@@ -1,6 +1,8 @@
 {
   "extName": { "message": "Twitch Chat Sync for YouTube" },
-  "extDescription": { "message": "Sincroniza automaticamente o chat de um VOD da Twitch com cortes no YouTube 100% client-side usando storyboards e correspondência visual." },
+  "extDescription": {
+    "message": "Sincroniza automaticamente o chat de um VOD da Twitch com cortes no YouTube 100% client-side usando storyboards e correspondência visual."
+  },
   "actionTitle": { "message": "Twitch Chat Sync — Exibir / fechar chat" },
   "panelTitle": { "message": "Twitch Chat Sync" },
   "settingsBtnTitle": { "message": "Configurações do chat" },
@@ -26,14 +28,22 @@
   "optHideSubs": { "message": "Ocultar mensagens de inscrição" },
   "overlayTitle": { "message": "Sincronizando chat da Twitch" },
   "overlayPreparing": { "message": "Preparando sincronização..." },
-  "overlayHint": { "message": "Controles do player bloqueados durante a sincronização" },
+  "overlayHint": {
+    "message": "Controles do player bloqueados durante a sincronização"
+  },
   "waitingMessages": {
     "message": "Aguardando mensagens em $TIME$...",
     "placeholders": { "time": { "content": "$1" } }
   },
-  "errorInvalidUrl": { "message": "URL inválida. Cole um link como https://www.twitch.tv/videos/123456789" },
-  "errorNoPlayer": { "message": "Player do YouTube não encontrado nesta página." },
-  "statusFetchingStoryboards": { "message": "Buscando storyboards da Twitch e do YouTube..." },
+  "errorInvalidUrl": {
+    "message": "URL inválida. Cole um link como https://www.twitch.tv/videos/123456789"
+  },
+  "errorNoPlayer": {
+    "message": "Player do YouTube não encontrado nesta página."
+  },
+  "statusFetchingStoryboards": {
+    "message": "Buscando storyboards da Twitch e do YouTube..."
+  },
   "statusDownloadingStoryboards": {
     "message": "Baixando storyboards ($TW$ Twitch + $YT$ YouTube)...",
     "placeholders": {
@@ -41,9 +51,15 @@
       "yt": { "content": "$2" }
     }
   },
-  "statusAligningTimeline": { "message": "Alinhando linha do tempo completa (multi-frame)..." },
-  "statusRefiningPrecision": { "message": "Refinando precisão para ±1 segundo (multi-âncora)..." },
-  "statusCapturingSamples": { "message": "Capturando amostras de frames do YouTube..." },
+  "statusAligningTimeline": {
+    "message": "Alinhando linha do tempo completa (multi-frame)..."
+  },
+  "statusRefiningPrecision": {
+    "message": "Refinando precisão para ±1 segundo (multi-âncora)..."
+  },
+  "statusCapturingSamples": {
+    "message": "Capturando amostras de frames do YouTube..."
+  },
   "statusComparingFrames": {
     "message": "Comparando frames ($COUNT$ sprites)...",
     "placeholders": { "count": { "content": "$1" } }
@@ -77,48 +93,80 @@
     "placeholders": { "count": { "content": "$1" } }
   },
   "errorSyncFailed": { "message": "Falha ao sincronizar o VOD." },
-  "errorChatLoadFailed": { "message": "Erro ao carregar mensagens para este instante." },
+  "errorChatLoadFailed": {
+    "message": "Erro ao carregar mensagens para este instante."
+  },
   "errorSyncCancelled": { "message": "Sincronização cancelada." },
-  "errorImageDecode": { "message": "Falha ao decodificar imagem do storyboard." },
-  "errorSeekTimeout": { "message": "Tempo esgotado aguardando o player do YouTube carregar o frame em 00:05." },
-  "errorAdShowing": { "message": "Um anúncio está tocando no YouTube. Aguarde ou pule o anúncio e tente novamente." },
-  "errorPlayerNotReady": { "message": "O player de vídeo do YouTube ainda não carregou." },
-  "errorNoStoryboardFrames": { "message": "Nenhum frame de storyboard pôde ser analisado." },
-  "errorAlignStoryboards": { "message": "Não foi possível alinhar os storyboards do YouTube e da Twitch." },
+  "errorImageDecode": {
+    "message": "Falha ao decodificar imagem do storyboard."
+  },
+  "errorSeekTimeout": {
+    "message": "Tempo esgotado aguardando o player do YouTube carregar o frame em 00:05."
+  },
+  "errorAdShowing": {
+    "message": "Um anúncio está tocando no YouTube. Aguarde ou pule o anúncio e tente novamente."
+  },
+  "errorPlayerNotReady": {
+    "message": "O player de vídeo do YouTube ainda não carregou."
+  },
+  "errorNoStoryboardFrames": {
+    "message": "Nenhum frame de storyboard pôde ser analisado."
+  },
+  "errorAlignStoryboards": {
+    "message": "Não foi possível alinhar os storyboards do YouTube e da Twitch."
+  },
   "errorUnknownWorker": { "message": "Erro desconhecido no service worker." },
   "bgVodNotFound": {
     "message": "VOD \"$VODID$\" não encontrado na Twitch (pode ter expirado, ser exclusivo para inscritos ou o ID está incorreto).",
     "placeholders": { "vodid": { "content": "$1" } }
   },
-  "bgMissingSeekPreviews": { "message": "A Twitch não retornou seekPreviewsURL para este VOD. O vídeo pode estar em processamento." },
+  "bgMissingSeekPreviews": {
+    "message": "A Twitch não retornou seekPreviewsURL para este VOD. O vídeo pode estar em processamento."
+  },
   "bgStoryboardManifestHttp": {
     "message": "Falha ao baixar manifesto de storyboards (HTTP $STATUS$).",
     "placeholders": { "status": { "content": "$1" } }
   },
-  "bgStoryboardManifestEmpty": { "message": "Manifesto de storyboards vazio ou em formato inesperado." },
-  "bgNoValidStoryboardTier": { "message": "Nenhum tier de storyboard válido encontrado no manifesto." },
+  "bgStoryboardManifestEmpty": {
+    "message": "Manifesto de storyboards vazio ou em formato inesperado."
+  },
+  "bgNoValidStoryboardTier": {
+    "message": "Nenhum tier de storyboard válido encontrado no manifesto."
+  },
   "bgYoutubeFetchHttp": {
     "message": "Falha ao buscar página do YouTube (HTTP $STATUS$).",
     "placeholders": { "status": { "content": "$1" } }
   },
-  "bgHlsNotEnabled": { "message": "Refinamento HLS ainda não ativado; usando offset dos storyboards." },
+  "bgHlsNotEnabled": {
+    "message": "Refinamento HLS ainda não ativado; usando offset dos storyboards."
+  },
   "bgUnknownAction": {
     "message": "Ação desconhecida: $ACTION$",
     "placeholders": { "action": { "content": "$1" } }
   },
   "anonymousAuthor": { "message": "Anônimo" },
   "warnLowMatch": {
-    "message": "Match muito baixo ($CONF$%). Possivelmente o link não está relacionado a este vídeo ou a live caiu e foi aberta outra. Verifique o link.",
+    "message": "Match muito baixo ($CONF$%). Possivelmente o link não está relacionado a este vídeo ou a live caiu e recomeçou em outra VOD. Verifique o link.",
     "placeholders": { "conf": { "content": "$1" } }
   },
-  "warnChatEnded": { "message": "O chat parou de retornar mensagens. Possivelmente a live caiu e esse link ficou obsoleto — verifique um novo link ou tente sincronizar novamente." },
+  "warnChatEnded": {
+    "message": "O chat parou de retornar mensagens. Possivelmente a live caiu e esse link ficou obsoleto — verifique um novo link ou tente sincronizar novamente."
+  },
   "fsSettingsTitle": { "message": "Modo tela cheia" },
   "optFsBgEnabled": { "message": "Cor de fundo no chat" },
   "fsBgColorLabel": { "message": "Cor de fundo" },
   "fsBgOpacityLabel": { "message": "Opacidade do fundo" },
   "fsTextOpacityLabel": { "message": "Opacidade das letras" },
   "optFsTextOutline": { "message": "Contorno das letras" },
-  "optFsHideControls": { "message": "Ocultar controles (mostrar ao passar o mouse)" },
+  "optFsHideControls": {
+    "message": "Ocultar controles (mostrar ao passar o mouse)"
+  },
   "compactBtnTitle": { "message": "Recolher / Expandir controles de sync" },
-  "optCompactMode": { "message": "Cabeçalho compacto (ocultar link e controles)" }
+  "optCompactMode": {
+    "message": "Cabeçalho compacto (ocultar link e controles)"
+  },
+  "errorLowMatchStatus": {
+    "message": "Match baixo ($CONF$%). Sincronização cancelada.",
+    "placeholders": { "conf": { "content": "$1" } }
+  }
 }

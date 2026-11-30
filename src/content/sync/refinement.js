@@ -238,6 +238,7 @@
     canvas.height = VIDEO_SAMPLE_H;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
+    const deadline = Date.now() + 15000;
     const sigCache = new Map();
     const getVideoSigAt = async (sec) => {
       const timeSec = Math.max(1, Math.min(duration - 1, Math.round(sec)));
@@ -245,7 +246,15 @@
       if (TCS.state.syncAbortId !== abortId) {
         throw new Error(t('errorSyncCancelled', [], 'Sync cancelled.'));
       }
-      await waitForSeekAndFrame(videoEl, timeSec, 4000);
+      if (Date.now() > deadline) {
+        return null;
+      }
+      try {
+        await waitForSeekAndFrame(videoEl, timeSec, 4000);
+      } catch (seekErr) {
+        if (TCS.state.syncAbortId !== abortId) throw seekErr;
+        return null;
+      }
       const sig = captureVideoFrameSignature(ctx, videoEl);
       sigCache.set(timeSec, sig);
       return sig;
@@ -260,17 +269,20 @@
       const maxT = Math.min(duration - 1, Math.ceil(centerYt + halfWin));
       for (let timeSec = minT; timeSec <= maxT; timeSec += step) {
         const sig = await getVideoSigAt(timeSec);
+        if (!sig) continue;
         const s = compareSignatures(sig, anchorSig);
         if (s > bestSim) {
           bestSim = s;
           bestT = timeSec;
         }
       }
+      if (bestSim < 0) return null;
       if (step > 1) {
         for (const d of [-1, 1]) {
           const timeSec = bestT + d;
           if (timeSec >= 1 && timeSec <= duration - 1) {
             const sig = await getVideoSigAt(timeSec);
+            if (!sig) continue;
             const s = compareSignatures(sig, anchorSig);
             if (s > bestSim) {
               bestSim = s;
@@ -357,15 +369,72 @@
         segments.find(
           (s) => originalTime >= s.ytStart && originalTime < s.ytEnd
         ) || segments[0];
-      const segsToRefine =
-        primarySeg === currentSeg ? [primarySeg] : [primarySeg, currentSeg];
+      const segsToRefine = [];
+      const seenSegs = new Set();
+      for (const s of [primarySeg, currentSeg, ...segments]) {
+        if (s && !seenSegs.has(s)) {
+          seenSegs.add(s);
+          segsToRefine.push(s);
+          if (segsToRefine.length >= 6) break;
+        }
+      }
 
       let anyRefined = false;
       let bestPeakSim = 0;
       let totalConfirmed = 0;
 
+      const buildSpacedAnchors = (seg, baseOffset, existingAnchors, maxCount = 3) => {
+        const segStart = Math.max(5, Number(seg.ytStart) || 0);
+        const segEnd = Math.min(
+          duration - 5,
+          Number.isFinite(seg.ytEnd) ? seg.ytEnd : duration - 5
+        );
+        if (segEnd <= segStart) return [];
+        const firstTw = Math.max(0, Math.ceil((baseOffset + segStart) / twInterval));
+        const lastTw = Math.min(
+          twSigs.length - 1,
+          Math.floor((baseOffset + segEnd) / twInterval)
+        );
+        if (lastTw < firstTw) return [];
+
+        const used = new Set((existingAnchors || []).map((a) => a.twIdx));
+        const candidates = [];
+        for (let i = firstTw; i <= lastTw; i++) {
+          if (!used.has(i) && twSigs[i] && twSigs[i].avgLum >= 8) {
+            candidates.push(i);
+          }
+        }
+        if (candidates.length === 0) return [];
+
+        const picked = [];
+        const step = Math.max(1, Math.floor(candidates.length / maxCount));
+        for (let k = 0; k < candidates.length && picked.length < maxCount; k += step) {
+          const twIdx = candidates[k];
+          picked.push({
+            twIdx,
+            estYtTime: twIdx * twInterval - baseOffset,
+            z: 1.5,
+          });
+        }
+        return picked;
+      };
+
       for (const seg of segsToRefine) {
-        const res = await refineSingleOffset(seg.offset, seg.anchors);
+        let res = await refineSingleOffset(seg.offset, seg.anchors);
+        if (!res || !res.confirmed || res.peakSim < 0.91) {
+          const baseOffset = res && res.confirmed ? res.offsetSeconds : seg.offset;
+          const extraAnchors = buildSpacedAnchors(seg, baseOffset, seg.anchors, 3);
+          if (extraAnchors.length > 0) {
+            const extraRes = await refineSingleOffset(baseOffset, extraAnchors);
+            if (
+              extraRes &&
+              extraRes.confirmed &&
+              (!res || !res.confirmed || extraRes.peakSim > res.peakSim)
+            ) {
+              res = extraRes;
+            }
+          }
+        }
         if (res && res.confirmed) {
           seg.offset = res.offsetSeconds;
           anyRefined = true;

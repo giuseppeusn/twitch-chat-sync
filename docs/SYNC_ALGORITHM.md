@@ -33,10 +33,10 @@ When the YouTube video provides its own storyboard (`GET_YT_STORYBOARDS`, typica
 ### Stage 3: multi-anchor player refinement (`refineOffsetWithVideoScan`)
 With `ENABLE_VIDEO_SEEK_REFINEMENT = true`, while the YouTube `<video>` is paused under `#tcs-player-overlay` (with original position and playback state restored in `finally`):
 
-1. Selects up to **3 well-spaced anchor frames** (`>= 60s` apart) with the highest z-scores in the primary segment (and in the player's current segment if different).
+1. Selects up to **3 well-spaced anchor frames** (`>= 60s` apart) with the highest z-scores for each detected segment (up to 6 segments, prioritizing the primary and current segments).
 2. **Anchor 1** scans `±10s` (step `2s`) + `±1s` using `captureVideoFrameSignature` (`128×72` → `16×16` box filter); **Anchors 2 and 3** confirm within a narrow `±2s` window (step `1s`) around the detected delta, taking the **median** of confirmed offsets (`sim >= 0.78`, consistency `<= 4s`).
-3. **False-positive rescue:** if the #1 global peak fails confirmation on `<video>`, the next 2 distinct peaks (`aligned.distinctTop`) are tested automatically.
-4. Automatically skipped if an ad is playing (`ad-showing`) or if the player is not ready, falling back to Stage 2.
+3. **Low-match extra-anchor pass & false-positive rescue:** if the initial 3 anchors fail confirmation or yield `peakSim < 0.91`, up to 3 additional spaced anchors across the segment are tested to maximize match quality; if the #1 global peak fails confirmation on `<video>`, the next 2 distinct peaks (`aligned.distinctTop`) are tested automatically.
+4. Automatically skipped if an ad is playing (`ad-showing`) or if the player is not ready, falling back to Stage 2 (individual frame seek timeouts are skipped gracefully without aborting remaining anchors).
 
 ### Fallback for short clips (`captureYoutubeTargetFrames` + `findCoarseOffsetViaStoryboards`)
 If YouTube returns no usable storyboard or the clip is too short (`< 1.5 * twInterval`):
