@@ -18,6 +18,29 @@ ytd-watch-flexy:not([theater]) #secondary:has(#tcs-root-panel) {
   max-width: 340px !important;
 }
 
+ytd-watch-flexy[theater]:not([fullscreen]):has(#tcs-root-panel:not(.tcs-collapsed)) #full-bleed-container {
+  width: calc(100% - 340px) !important;
+  max-width: calc(100% - 340px) !important;
+  margin-right: 340px !important;
+}
+
+ytd-watch-flexy[theater]:not([fullscreen]) #tcs-root-panel.tcs-panel {
+  position: fixed;
+  top: var(--ytd-toolbar-height, 56px);
+  right: 0;
+  width: 340px;
+  max-width: 340px;
+  z-index: 2020;
+  margin-bottom: 0;
+  border-radius: 0;
+  border-top: none;
+  border-right: none;
+}
+
+ytd-watch-flexy[fullscreen] #tcs-root-panel.tcs-panel {
+  display: none !important;
+}
+
 #tcs-root-panel.tcs-panel {
   --tcs-bg: #18181b;
   --tcs-surface: #1f1f23;

@@ -18,6 +18,7 @@
     getCachedVodForYoutube,
     saveCachedVodForYoutube,
     updateCachedManualAdjustment,
+    updateCachedPanelVisible,
   } = TCS.storage;
   const {
     sendBackgroundMessage,
@@ -370,7 +371,8 @@
           ytId,
           rawInput.trim(),
           vodId,
-          state.manualAdjustment
+          state.manualAdjustment,
+          state.isPanelVisible
         );
       }
       attachVideoListeners(videoEl);
@@ -479,40 +481,34 @@
 
   function closeChatPanel() {
     const state = TCS.state;
+    const ytId = getYoutubeVideoId() || state.currentYoutubeId;
     state.isPanelVisible = false;
     state.settings.panelVisible = false;
     saveSettings(state.settings);
+    if (ytId) {
+      updateCachedPanelVisible(ytId, false);
+    }
     if (state.isSyncing) {
       state.syncAbortId += 1;
       state.isSyncing = false;
       hidePlayerSyncOverlay();
     }
     unmountPanelElement();
+    notifyYoutubePlayerResize();
   }
 
   function toggleChatPanel() {
-    if (window.location.pathname !== '/watch' || !getYoutubeVideoId()) return;
+    const ytId = getYoutubeVideoId();
+    if (window.location.pathname !== '/watch' || !ytId) return;
     if (TCS.state.isPanelVisible) {
       closeChatPanel();
     } else {
       TCS.state.isPanelVisible = true;
       TCS.state.settings.panelVisible = true;
       saveSettings(TCS.state.settings);
+      updateCachedPanelVisible(ytId, true);
       mountPanelIfWatchPage();
     }
-  }
-
-  function exitTheaterModeIfNeeded() {
-    const watchFlexy = document.querySelector('ytd-watch-flexy');
-    if (!watchFlexy || !watchFlexy.hasAttribute('theater')) return;
-
-    const sizeBtn = document.querySelector('#movie_player .ytp-size-button');
-    if (sizeBtn) {
-      sizeBtn.click();
-    } else {
-      watchFlexy.removeAttribute('theater');
-    }
-    notifyYoutubePlayerResize();
   }
 
   function tryAutoSyncFromCache(ytId) {
@@ -555,17 +551,22 @@
       return;
     }
 
-    if (state.currentYoutubeId && state.currentYoutubeId !== ytId) {
-      resetSessionState();
+    if (state.currentYoutubeId !== ytId) {
+      if (state.currentYoutubeId) {
+        resetSessionState();
+      }
+      const cached = getCachedVodForYoutube(ytId);
+      state.isPanelVisible = cached
+        ? cached.panelVisible !== false
+        : Boolean(state.settings.panelVisible);
     }
     state.currentYoutubeId = ytId;
 
     if (!state.isPanelVisible) {
       unmountPanelElement();
+      notifyYoutubePlayerResize();
       return;
     }
-
-    exitTheaterModeIfNeeded();
 
     const secondaryContainer =
       document.querySelector('#secondary #secondary-inner') ||

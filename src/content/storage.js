@@ -80,7 +80,13 @@
       : null;
   }
 
-  function saveCachedVodForYoutube(ytId, vodUrl, vodId, manualAdjustment = 0) {
+  function saveCachedVodForYoutube(
+    ytId,
+    vodUrl,
+    vodId,
+    manualAdjustment = 0,
+    panelVisible = true
+  ) {
     if (!ytId || !vodUrl) return;
     try {
       const cache = readVodCache();
@@ -88,6 +94,7 @@
         vodUrl,
         vodId,
         manualAdjustment: Number(manualAdjustment) || 0,
+        panelVisible: Boolean(panelVisible),
         updatedAt: Date.now(),
       };
 
@@ -117,6 +124,18 @@
     }
   }
 
+  function updateCachedPanelVisible(ytId, panelVisible) {
+    if (!ytId) return;
+    try {
+      const cache = readVodCache();
+      if (!Object.prototype.hasOwnProperty.call(cache, ytId)) return;
+      cache[ytId].panelVisible = Boolean(panelVisible);
+      cache[ytId].updatedAt = Date.now();
+      localStorage.setItem(VOD_CACHE_STORAGE_KEY, JSON.stringify(cache));
+    } catch {
+    }
+  }
+
   TCS.storage = {
     loadSettings,
     saveSettings,
@@ -124,5 +143,6 @@
     getCachedVodForYoutube,
     saveCachedVodForYoutube,
     updateCachedManualAdjustment,
+    updateCachedPanelVisible,
   };
 })();
