@@ -602,18 +602,23 @@
     return chosen;
   }
 
-  function computeStoryboardConfidence(margin, strongMeanSim) {
+  function computeStoryboardConfidence(margin, strongMeanSim, strongRatio = 1) {
     const sepFactor = 1 / (1 + Math.exp(-(margin - 1.5) * 0.9));
     const baseSim = strongMeanSim > 0 ? strongMeanSim : 0.65;
-    if (margin >= 1.5) {
+    if (margin >= 2.5) {
       return Math.max(
         0,
         Math.min(95, Math.round((baseSim * 0.65 + sepFactor * 0.35) * 100))
       );
     }
+    const coverageScale =
+      strongRatio < 0.3 ? Math.max(0.5, strongRatio / 0.3) : 1;
     return Math.max(
       0,
-      Math.min(90, Math.round(Math.min(baseSim, sepFactor) * 100))
+      Math.min(
+        90,
+        Math.round(Math.min(baseSim, sepFactor) * coverageScale * 100)
+      )
     );
   }
 
@@ -741,7 +746,19 @@
       (a, b) => (b.sumZ > a.sumZ ? b : a),
       segments[0]
     );
-    const confidence = computeStoryboardConfidence(margin, primarySeg.meanSim);
+    const totalStrongFrames = segments.reduce(
+      (acc, s) => acc + (s.strongFrames || 0),
+      0
+    );
+    const strongRatio =
+      peaks[0].validCount >= 10
+        ? totalStrongFrames / peaks[0].validCount
+        : 1;
+    const confidence = computeStoryboardConfidence(
+      margin,
+      primarySeg.meanSim,
+      strongRatio
+    );
 
     return {
       twInterval,

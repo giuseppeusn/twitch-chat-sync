@@ -234,6 +234,7 @@
           peakSim: 0,
           confirmedAnchors: 0,
           confirmedSegments: 0,
+          evaluatedSegments: 0,
           testedSegments: 0,
         };
 
@@ -259,20 +260,33 @@
           );
           if (state.syncAbortId !== abortId) return;
 
+          const evalSegs = fine.evaluatedSegments || 0;
+          const testedSegs = fine.testedSegments || 1;
+          const confirmedSegs = fine.confirmedSegments || 0;
+          const hasSufficientBoostCoverage =
+            testedSegs <= 2 ||
+            confirmedSegs * 2 >= testedSegs ||
+            (fine.confirmedAnchors || 0) >= testedSegs;
+          const hasSufficientEvalCoverage =
+            evalSegs <= 2 ||
+            confirmedSegs * 2 >= evalSegs ||
+            (fine.confirmedAnchors || 0) >= evalSegs;
+
           if (fine.refined) {
             coarseStartOffset = aligned.segments[0].offset;
-            const testedSegs = fine.testedSegments || 1;
-            const confirmedSegs = fine.confirmedSegments || 0;
-            const hasSufficientCoverage =
-              testedSegs <= 2 ||
-              confirmedSegs * 2 >= testedSegs ||
-              (fine.confirmedAnchors || 0) >= testedSegs;
-            if (hasSufficientCoverage) {
+            if (hasSufficientBoostCoverage) {
               matchConfidence = Math.max(
                 matchConfidence,
                 Math.min(99, Math.round(fine.peakSim * 100))
               );
             }
+          }
+
+          if (!fine.reason && evalSegs >= 3 && !hasSufficientEvalCoverage) {
+            const coverage = confirmedSegs / evalSegs;
+            matchConfidence = Math.round(
+              matchConfidence * (0.2 + 0.8 * coverage)
+            );
           }
         }
 
@@ -295,8 +309,10 @@
           coarseOffset: formatTimestamp(aligned.winner.offset),
           fineRefined: fine.refined,
           fineConfirmedSegments: `${fine.confirmedSegments || 0}/${fine.testedSegments || 0}`,
+          fineEvaluatedSegments: fine.evaluatedSegments || 0,
           fineConfirmedAnchors: fine.confirmedAnchors || 0,
           finePeakSim: `${Math.round((fine.peakSim || 0) * 100)}%`,
+          matchConfidence: `${matchConfidence}%`,
           finalOffset: formatTimestamp(coarseStartOffset),
           segments: state.syncSegments.map((s) => ({
             ytRange: `${formatTimestamp(s.ytStart)}-${Number.isFinite(s.ytEnd) ? formatTimestamp(s.ytEnd) : 'end'}`,
