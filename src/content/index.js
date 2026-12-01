@@ -263,15 +263,18 @@
           const evalSegs = fine.evaluatedSegments || 0;
           const testedSegs = fine.testedSegments || 1;
           const confirmedSegs = fine.confirmedSegments || 0;
-          const denomSegs = evalSegs > 0 ? evalSegs : testedSegs;
-          const hasSufficientCoverage =
-            denomSegs <= 2 ||
-            confirmedSegs * 2 >= denomSegs ||
-            (fine.confirmedAnchors || 0) >= denomSegs;
+          const hasSufficientBoostCoverage =
+            testedSegs <= 2 ||
+            confirmedSegs * 2 >= testedSegs ||
+            (fine.confirmedAnchors || 0) >= testedSegs;
+          const hasSufficientEvalCoverage =
+            evalSegs <= 2 ||
+            confirmedSegs * 2 >= evalSegs ||
+            (fine.confirmedAnchors || 0) >= evalSegs;
 
           if (fine.refined) {
             coarseStartOffset = aligned.segments[0].offset;
-            if (hasSufficientCoverage) {
+            if (hasSufficientBoostCoverage) {
               matchConfidence = Math.max(
                 matchConfidence,
                 Math.min(99, Math.round(fine.peakSim * 100))
@@ -279,7 +282,7 @@
             }
           }
 
-          if (!fine.reason && evalSegs >= 3 && !hasSufficientCoverage) {
+          if (!fine.reason && evalSegs >= 3 && !hasSufficientEvalCoverage) {
             const coverage = confirmedSegs / evalSegs;
             matchConfidence = Math.round(
               matchConfidence * (0.2 + 0.8 * coverage)
@@ -305,7 +308,8 @@
           zMargin: Number((aligned.margin || 0).toFixed(2)),
           coarseOffset: formatTimestamp(aligned.winner.offset),
           fineRefined: fine.refined,
-          fineConfirmedSegments: `${fine.confirmedSegments || 0}/${fine.evaluatedSegments || fine.testedSegments || 0}`,
+          fineConfirmedSegments: `${fine.confirmedSegments || 0}/${fine.testedSegments || 0}`,
+          fineEvaluatedSegments: fine.evaluatedSegments || 0,
           fineConfirmedAnchors: fine.confirmedAnchors || 0,
           finePeakSim: `${Math.round((fine.peakSim || 0) * 100)}%`,
           matchConfidence: `${matchConfidence}%`,
