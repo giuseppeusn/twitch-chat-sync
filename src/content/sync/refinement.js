@@ -383,6 +383,7 @@
       let bestPeakSim = 0;
       let totalConfirmed = 0;
       let confirmedSegments = 0;
+      let evaluatedSegments = 0;
       const testedSegments = segsToRefine.length;
 
       const buildSpacedAnchors = (seg, baseOffset, existingAnchors, maxCount = 3) => {
@@ -423,11 +424,15 @@
 
       for (const seg of segsToRefine) {
         let res = await refineSingleOffset(seg.offset, seg.anchors);
+        let segEvaluated = Boolean(res && res.results && res.results.length > 0);
         if (!res || !res.confirmed || res.peakSim < 0.91) {
           const baseOffset = res && res.confirmed ? res.offsetSeconds : seg.offset;
           const extraAnchors = buildSpacedAnchors(seg, baseOffset, seg.anchors, 3);
           if (extraAnchors.length > 0) {
             const extraRes = await refineSingleOffset(baseOffset, extraAnchors);
+            if (extraRes && extraRes.results && extraRes.results.length > 0) {
+              segEvaluated = true;
+            }
             if (
               extraRes &&
               extraRes.confirmed &&
@@ -436,6 +441,9 @@
               res = extraRes;
             }
           }
+        }
+        if (segEvaluated) {
+          evaluatedSegments += 1;
         }
         if (res && res.confirmed) {
           seg.offset = res.offsetSeconds;
@@ -497,6 +505,7 @@
         peakSim: bestPeakSim,
         confirmedAnchors: totalConfirmed,
         confirmedSegments,
+        evaluatedSegments,
         testedSegments,
       };
     } catch (err) {
