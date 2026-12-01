@@ -229,7 +229,13 @@
         coarseStartOffset = aligned.winner.offset;
         matchConfidence = aligned.confidence;
 
-        let fine = { refined: false, peakSim: 0, confirmedAnchors: 0 };
+        let fine = {
+          refined: false,
+          peakSim: 0,
+          confirmedAnchors: 0,
+          confirmedSegments: 0,
+          testedSegments: 0,
+        };
 
         if (
           ENABLE_VIDEO_SEEK_REFINEMENT &&
@@ -255,10 +261,18 @@
 
           if (fine.refined) {
             coarseStartOffset = aligned.segments[0].offset;
-            matchConfidence = Math.max(
-              matchConfidence,
-              Math.min(99, Math.round(fine.peakSim * 100))
-            );
+            const testedSegs = fine.testedSegments || 1;
+            const confirmedSegs = fine.confirmedSegments || 0;
+            const hasSufficientCoverage =
+              testedSegs <= 2 ||
+              confirmedSegs * 2 >= testedSegs ||
+              (fine.confirmedAnchors || 0) >= testedSegs;
+            if (hasSufficientCoverage) {
+              matchConfidence = Math.max(
+                matchConfidence,
+                Math.min(99, Math.round(fine.peakSim * 100))
+              );
+            }
           }
         }
 
@@ -280,6 +294,7 @@
           zMargin: Number((aligned.margin || 0).toFixed(2)),
           coarseOffset: formatTimestamp(aligned.winner.offset),
           fineRefined: fine.refined,
+          fineConfirmedSegments: `${fine.confirmedSegments || 0}/${fine.testedSegments || 0}`,
           fineConfirmedAnchors: fine.confirmedAnchors || 0,
           finePeakSim: `${Math.round((fine.peakSim || 0) * 100)}%`,
           finalOffset: formatTimestamp(coarseStartOffset),

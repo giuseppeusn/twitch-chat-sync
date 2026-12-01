@@ -382,6 +382,8 @@
       let anyRefined = false;
       let bestPeakSim = 0;
       let totalConfirmed = 0;
+      let confirmedSegments = 0;
+      const testedSegments = segsToRefine.length;
 
       const buildSpacedAnchors = (seg, baseOffset, existingAnchors, maxCount = 3) => {
         const segStart = Math.max(5, Number(seg.ytStart) || 0);
@@ -440,6 +442,7 @@
           anyRefined = true;
           bestPeakSim = Math.max(bestPeakSim, res.peakSim);
           totalConfirmed += res.confirmedCount;
+          confirmedSegments += 1;
         }
       }
 
@@ -482,6 +485,7 @@
             anyRefined = true;
             bestPeakSim = res.peakSim;
             totalConfirmed = res.confirmedCount;
+            confirmedSegments = 1;
             break;
           }
         }
@@ -492,6 +496,8 @@
         offsetSeconds: segments[0].offset,
         peakSim: bestPeakSim,
         confirmedAnchors: totalConfirmed,
+        confirmedSegments,
+        testedSegments,
       };
     } catch (err) {
       if (TCS.state.syncAbortId !== abortId) throw err;

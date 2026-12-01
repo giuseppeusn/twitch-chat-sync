@@ -652,7 +652,7 @@
         (peaks[0].score > bestRun.peaks[0].score * 1.05 &&
           peaks[0].score > bestRun.peaks[0].score + 0.5)
       ) {
-        bestRun = { twInterval, peaks };
+        bestRun = { twInterval, peaks, scan };
       }
     }
 
@@ -713,7 +713,30 @@
         p !== peaks[0] &&
         segments.every((s) => Math.abs(s.offset - p.offset) > unrelatedSep)
     );
-    const margin = peaks[0].score - (competitor ? competitor.score : 0);
+    let competitorScore = competitor ? competitor.score : null;
+    if (competitorScore === null) {
+      let bestUnrelated = -Infinity;
+      const { scores, oMin, step } = bestRun.scan;
+      for (let k = 0; k < scores.length; k++) {
+        const sc = scores[k];
+        if (!Number.isFinite(sc) || sc <= bestUnrelated) continue;
+        const off = oMin + k * step;
+        if (
+          Math.abs(off - peaks[0].offset) > unrelatedSep &&
+          segments.every((s) => Math.abs(s.offset - off) > unrelatedSep)
+        ) {
+          bestUnrelated = sc;
+        }
+      }
+      if (Number.isFinite(bestUnrelated)) {
+        competitorScore = bestUnrelated;
+      } else if (peaks.length > 1) {
+        competitorScore = peaks[peaks.length - 1].score;
+      } else {
+        competitorScore = 0;
+      }
+    }
+    const margin = peaks[0].score - competitorScore;
     const primarySeg = segments.reduce(
       (a, b) => (b.sumZ > a.sumZ ? b : a),
       segments[0]
