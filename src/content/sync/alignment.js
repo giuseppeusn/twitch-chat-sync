@@ -555,6 +555,39 @@
       }
     }
 
+    for (let i = 1; i < fused.length - 1; ) {
+      const prev = fused[i - 1];
+      const mid = fused[i];
+      const next = fused[i + 1];
+      const avgFlank = (prev.offset + next.offset) * 0.5;
+      if (
+        Math.abs(prev.offset - next.offset) < 8 &&
+        Math.abs(mid.offset - avgFlank) <= 25 &&
+        mid.strong < prev.strong + next.strong
+      ) {
+        const wl = Math.max(1, prev.strong);
+        const wr = Math.max(1, next.strong);
+        prev.offset = (prev.offset * wl + next.offset * wr) / (wl + wr);
+        prev.jEnd = next.jEnd;
+        prev.meanSim = (prev.meanSim * wl + next.meanSim * wr) / (wl + wr);
+        const mergedEv = collectSegmentEvidence(
+          z,
+          matrix,
+          twInterval,
+          ytInterval,
+          prev.offset,
+          prev.jStart,
+          prev.jEnd
+        );
+        prev.evidence = mergedEv;
+        prev.strong = mergedEv.filter((e) => e.z >= SYNC_EVIDENCE_Z).length;
+        prev.sumZ = mergedEv.reduce((acc, e) => acc + e.z, 0);
+        fused.splice(i, 2);
+      } else {
+        i += 1;
+      }
+    }
+
     for (let s = 1; s < fused.length; s++) {
       const prev = fused[s - 1];
       const cur = fused[s];
