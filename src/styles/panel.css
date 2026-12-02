@@ -1013,36 +1013,42 @@ body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flex
   border: none;
   border-radius: 50%;
   background: transparent;
+  color: var(--yt-spec-text-primary, #f1f1f1);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
-  transition:
-    background-color 0.15s ease,
-    box-shadow 0.15s ease;
+  transition: background-color 0.15s ease;
+}
+
+html:not([dark]) .tcs-header-toggle-btn {
+  color: var(--yt-spec-text-primary, #0f0f0f);
 }
 
 .tcs-header-toggle-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--yt-spec-10-percent-layer, rgba(255, 255, 255, 0.1));
 }
 
 html:not([dark]) .tcs-header-toggle-btn:hover {
   background: rgba(0, 0, 0, 0.05);
 }
 
-.tcs-header-toggle-btn.tcs-active {
-  background: rgba(145, 70, 255, 0.2);
-  box-shadow: inset 0 0 0 1px rgba(145, 70, 255, 0.55);
-}
-
-.tcs-header-toggle-btn.tcs-active:hover {
-  background: rgba(145, 70, 255, 0.3);
-}
-
-.tcs-header-toggle-btn img {
-  width: 22px;
-  height: 22px;
+.tcs-header-toggle-btn svg {
+  width: 24px;
+  height: 24px;
   display: block;
   pointer-events: none;
+}
+
+.tcs-header-toggle-btn.tcs-active .tcs-header-icon-bubble {
+  fill: currentColor;
+}
+
+.tcs-header-toggle-btn.tcs-active .tcs-header-icon-play {
+  fill: var(--yt-spec-base-background, #0f0f0f);
+}
+
+html:not([dark]) .tcs-header-toggle-btn.tcs-active .tcs-header-icon-play {
+  fill: #ffffff;
 }

@@ -1044,11 +1044,12 @@
       btn.title = title;
       btn.setAttribute("aria-label", title);
 
-      const icon = document.createElement("img");
-      icon.src = chrome.runtime.getURL("assets/icons/icon32.png");
-      icon.alt = "";
-      icon.draggable = false;
-      btn.appendChild(icon);
+      btn.innerHTML = `
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" shape-rendering="geometricPrecision" aria-hidden="true">
+          <path class="tcs-header-icon-bubble" d="M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-8l-4 4v-4H6a3 3 0 0 1-3-3V7z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+          <path class="tcs-header-icon-play" d="M10 7l5 3-5 3V7z" fill="currentColor"/>
+        </svg>
+      `;
 
       btn.addEventListener("click", () => {
         TCS.actions.toggleChatPanel();
