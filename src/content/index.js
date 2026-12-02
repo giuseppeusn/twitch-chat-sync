@@ -7,6 +7,7 @@
   const TCS = (globalThis.TCS = globalThis.TCS || {});
   const {
     PANEL_ID,
+    HEADER_BTN_ID,
     LOG_PREFIX,
     MAX_YT_STORYBOARD_FRAMES,
     ENABLE_VIDEO_SEEK_REFINEMENT,
@@ -52,6 +53,7 @@
     observePlayerHeight,
     notifyYoutubePlayerResize,
     unmountPanelElement,
+    syncHeaderToggleButton,
     buildPanelUI,
   } = TCS.ui.panel;
   const { attachVideoListeners, detachVideoListeners } = TCS.player;
@@ -560,8 +562,6 @@
     const state = TCS.state;
     const ytId = getYoutubeVideoId() || state.currentYoutubeId;
     state.isPanelVisible = false;
-    state.settings.panelVisible = false;
-    saveSettings(state.settings);
     if (ytId) {
       updateCachedPanelVisible(ytId, false);
     }
@@ -571,6 +571,7 @@
       hidePlayerSyncOverlay();
     }
     unmountPanelElement();
+    syncHeaderToggleButton();
     notifyYoutubePlayerResize();
   }
 
@@ -581,8 +582,6 @@
       closeChatPanel();
     } else {
       TCS.state.isPanelVisible = true;
-      TCS.state.settings.panelVisible = true;
-      saveSettings(TCS.state.settings);
       updateCachedPanelVisible(ytId, true);
       mountPanelIfWatchPage();
     }
@@ -622,9 +621,14 @@
     const ytId = getYoutubeVideoId();
 
     if (!isWatchPage || !ytId) {
+      if (state.currentYoutubeId !== null || state.isSynced || state.isSyncing) {
+        resetSessionState();
+      }
       unmountPanelElement();
+      state.isPanelVisible = false;
       state.currentYoutubeId = null;
       detachVideoListeners();
+      syncHeaderToggleButton();
       return;
     }
 
@@ -633,11 +637,10 @@
         resetSessionState();
       }
       const cached = getCachedVodForYoutube(ytId);
-      state.isPanelVisible = cached
-        ? cached.panelVisible !== false
-        : Boolean(state.settings.panelVisible);
+      state.isPanelVisible = cached ? cached.panelVisible !== false : false;
     }
     state.currentYoutubeId = ytId;
+    syncHeaderToggleButton();
 
     if (!state.isPanelVisible) {
       unmountPanelElement();
@@ -743,6 +746,12 @@
 
   const domObserver = new MutationObserver(() => {
     if (window.location.pathname === '/watch') {
+      if (
+        !TCS.state.settings.hideHeaderButton &&
+        !document.getElementById(HEADER_BTN_ID)
+      ) {
+        syncHeaderToggleButton();
+      }
       if (TCS.state.isPanelVisible) {
         const panelEl = document.getElementById(PANEL_ID);
         const watchFlexy = document.querySelector('ytd-watch-flexy');

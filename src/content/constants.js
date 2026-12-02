@@ -5,6 +5,7 @@
 
   TCS.constants = {
     PANEL_ID: 'tcs-root-panel',
+    HEADER_BTN_ID: 'tcs-header-toggle-btn',
     PLAYER_OVERLAY_ID: 'tcs-player-overlay',
     LOG_PREFIX: '[TwitchChatSync]',
     SIG_GRID_W: 16,
@@ -41,7 +42,7 @@
       hideSubscriptions: false,
       readableColors: true,
       compactMode: false,
-      panelVisible: false,
+      hideHeaderButton: false,
       fullscreenBgEnabled: true,
       fullscreenBgColor: '#18181b',
       fullscreenBgOpacity: 80,

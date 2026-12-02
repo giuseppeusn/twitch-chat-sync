@@ -25,7 +25,7 @@
   "optBttvEmotes": { "message": "Emotes do BTTV" },
   "opt7tvEmotes": { "message": "Emotes do 7TV" },
   "optTimestamps": { "message": "Minutagem das mensagens" },
-  "optHideSubs": { "message": "Ocultar mensagens de inscrição" },
+  "optHideSubs": { "message": "Mensagens de inscrição" },
   "overlayTitle": { "message": "Sincronizando chat da Twitch" },
   "overlayPreparing": { "message": "Preparando sincronização..." },
   "overlayHint": {
@@ -169,5 +169,45 @@
   "optReadableColors": { "message": "Cores legíveis" },
   "optReadableColorsDesc": {
     "message": "Exibe cores dos nomes com maior contraste (evita nomes difíceis de ler)."
+  },
+  "optHideHeaderButton": { "message": "Ocultar botão no cabeçalho do YouTube" },
+  "generalSettingsTitle": { "message": "Geral" },
+  "chatSettingsTitle": { "message": "Chat e aparência" },
+  "previewSubText": { "message": "se inscreveu com Prime." },
+  "optHideHeaderButtonDesc": {
+    "message": "Oculta o botão de abrir/fechar o chat ao lado do botão Criar no cabeçalho do YouTube."
+  },
+  "fontSizeDesc": {
+    "message": "Ajusta proporcionalmente o tamanho da fonte das mensagens, minutagem, badges e emotes."
+  },
+  "optTwitchEmotesDesc": {
+    "message": "Exibe os emotes nativos da Twitch como imagens em vez de texto."
+  },
+  "optBttvEmotesDesc": {
+    "message": "Exibe os emotes globais e do canal do BetterTTV (BTTV) como imagens."
+  },
+  "opt7tvEmotesDesc": {
+    "message": "Exibe os emotes globais e do canal do 7TV como imagens."
+  },
+  "optTimestampsDesc": {
+    "message": "Exibe o horário do VOD da Twitch antes de cada mensagem do chat."
+  },
+  "optHideSubsDesc": {
+    "message": "Exibe ou oculta avisos de inscrição e Prime no chat."
+  },
+  "optFsBgEnabledDesc": {
+    "message": "Ativa ou desativa a cor de fundo da caixa do chat no modo tela cheia."
+  },
+  "optFsTextOutlineDesc": {
+    "message": "Adiciona contorno escuro ao texto do chat no modo tela cheia para melhorar a leitura."
+  },
+  "optFsHideControlsDesc": {
+    "message": "Mantém o cabeçalho e os controles ocultos em tela cheia até você passar o mouse sobre o painel."
+  },
+  "fsBgOpacityDesc": {
+    "message": "Controla a transparência do fundo do chat no modo tela cheia."
+  },
+  "fsTextOpacityDesc": {
+    "message": "Controla a transparência das mensagens do chat no modo tela cheia."
   }
 }

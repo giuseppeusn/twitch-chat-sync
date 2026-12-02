@@ -858,6 +858,10 @@ body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flex
   padding: 0;
 }
 
+.tcs-preview-msg + .tcs-preview-msg {
+  margin-top: 4px;
+}
+
 .tcs-preview-emote {
   display: inline-block;
   width: var(--tcs-chat-emote-size);
@@ -999,4 +1003,46 @@ body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flex
   font-size: 11.5px;
   color: #adadb8;
   margin-top: 2px;
+}
+
+.tcs-header-toggle-btn {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  margin: 0 4px 0 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.tcs-header-toggle-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+html:not([dark]) .tcs-header-toggle-btn:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.tcs-header-toggle-btn.tcs-active {
+  background: rgba(145, 70, 255, 0.2);
+  box-shadow: inset 0 0 0 1px rgba(145, 70, 255, 0.55);
+}
+
+.tcs-header-toggle-btn.tcs-active:hover {
+  background: rgba(145, 70, 255, 0.3);
+}
+
+.tcs-header-toggle-btn img {
+  width: 22px;
+  height: 22px;
+  display: block;
+  pointer-events: none;
 }

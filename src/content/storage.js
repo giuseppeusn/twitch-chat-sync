@@ -45,7 +45,7 @@
         hideSubscriptions: Boolean(parsed.hideSubscriptions),
         readableColors: parsed.readableColors !== false,
         compactMode: Boolean(parsed.compactMode),
-        panelVisible: Boolean(parsed.panelVisible),
+        hideHeaderButton: Boolean(parsed.hideHeaderButton),
         fullscreenBgEnabled: parsed.fullscreenBgEnabled !== false,
         fullscreenBgColor: /^#[0-9a-fA-F]{6}$/.test(parsed.fullscreenBgColor)
           ? parsed.fullscreenBgColor

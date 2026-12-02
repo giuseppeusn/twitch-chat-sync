@@ -11,7 +11,7 @@
     isSyncing: false,
     syncAbortId: 0,
     isSynced: false,
-    isPanelVisible: Boolean(initialSettings.panelVisible),
+    isPanelVisible: false,
     autoSyncedYoutubeId: null,
 
     calculatedOffset: 0,
