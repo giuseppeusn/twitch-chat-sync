@@ -14,7 +14,8 @@
   } = TCS.constants;
   const { t } = TCS.i18n;
   const { saveSettings, clearVodCache } = TCS.storage;
-  const { formatTimestamp, buildTwitchTimestampUrl, getReadableColor } = TCS.utils;
+  const { formatTimestamp, buildTwitchTimestampUrl, getReadableColor } =
+    TCS.utils;
 
   function hexToRgb(hex) {
     const clean = String(hex || "").replace("#", "");
@@ -101,7 +102,9 @@
     const state = TCS.state;
     if (!state.ui) return;
     const effectiveKind =
-      kind === "synced" && state.activeAlertKey && state.activeAlertType !== "info"
+      kind === "synced" &&
+      state.activeAlertKey &&
+      state.activeAlertType !== "info"
         ? "warn"
         : kind;
     state.ui.statusDot.className = `tcs-status-dot tcs-dot-${effectiveKind}`;
@@ -273,7 +276,12 @@
 
   function setVodMeta(vodMeta) {
     const state = TCS.state;
-    if (!state.ui?.vodMetaBar || !state.ui?.vodChannelLabel || !state.ui?.vodTitleLabel) return;
+    if (
+      !state.ui?.vodMetaBar ||
+      !state.ui?.vodChannelLabel ||
+      !state.ui?.vodTitleLabel
+    )
+      return;
     if (!vodMeta || (!vodMeta.channel && !vodMeta.title)) {
       state.ui.vodChannelLabel.textContent = "";
       state.ui.vodChannelLabel.removeAttribute("href");
@@ -317,7 +325,7 @@
       state.ui.vodTimeLabel.title = t(
         "openTwitchTimestampTitle",
         [formatted],
-        `Open Twitch VOD at ${formatted}`
+        `Open Twitch VOD at ${formatted}`,
       );
     } else {
       state.ui.vodTimeLabel.removeAttribute("href");
@@ -363,6 +371,20 @@
     if (state.ui.optFfzEmotes) {
       state.ui.optFfzEmotes.checked = s.showFfzEmotes;
     }
+    if (state.ui.optAllEmotes) {
+      const allEmotesOn =
+        s.showTwitchEmotes &&
+        s.showBttvEmotes &&
+        s.show7tvEmotes &&
+        s.showFfzEmotes;
+      const someEmotesOn =
+        s.showTwitchEmotes ||
+        s.showBttvEmotes ||
+        s.show7tvEmotes ||
+        s.showFfzEmotes;
+      state.ui.optAllEmotes.checked = allEmotesOn;
+      state.ui.optAllEmotes.indeterminate = someEmotesOn && !allEmotesOn;
+    }
     if (state.ui.optTimestamps) {
       state.ui.optTimestamps.checked = s.showTimestamps;
     }
@@ -405,6 +427,13 @@
       state.ui.preview7tvEmote.classList.toggle(
         "tcs-preview-is-text",
         !s.show7tvEmotes,
+      );
+    }
+    if (state.ui.previewFfzEmote) {
+      state.ui.previewFfzEmote.textContent = s.showFfzEmotes ? "" : "CatBag";
+      state.ui.previewFfzEmote.classList.toggle(
+        "tcs-preview-is-text",
+        !s.showFfzEmotes,
       );
     }
 
@@ -590,7 +619,7 @@
         </div>
         <div class="tcs-header-actions">
           <button type="button" class="tcs-icon-btn tcs-compact-btn" title="${t("compactBtnTitle", [], "Collapse / Expand sync controls")}">▴</button>
-          <button type="button" class="tcs-icon-btn tcs-settings-btn" title="${t("settingsBtnTitle", [], "Chat Settings")}">⚙</button>
+          <button type="button" class="tcs-icon-btn tcs-settings-btn" title="${t("settingsBtnTitle", [], "Settings")}">⚙</button>
           <button type="button" class="tcs-collapse-btn" title="${t("collapseBtnTitle", [], "Collapse / Expand")}">−</button>
           <button type="button" class="tcs-close-btn" title="${t("closeBtnTitle", [], "Close chat")}">✕</button>
         </div>
@@ -669,7 +698,7 @@
 
           <div class="tcs-settings-panel hidden">
             <div class="tcs-settings-header">
-              <span>${t("settingsTitle", [], "Chat Settings")}</span>
+              <span>${t("settingsTitle", [], "Settings")}</span>
               <button type="button" class="tcs-settings-close" title="${t("closeLabel", [], "Close")}">✕</button>
             </div>
 
@@ -711,6 +740,7 @@
                   <span class="tcs-preview-emote tcs-preview-twitch" title="Twitch Emote"></span>
                   <span class="tcs-preview-emote tcs-preview-bttv" title="BTTV Emote"></span>
                   <span class="tcs-preview-emote tcs-preview-7tv" title="7TV Emote"></span>
+                  <span class="tcs-preview-emote tcs-preview-ffz" title="FFZ Emote"></span>
                 </span>
               </div>
               <div class="tcs-chat-msg tcs-chat-sub tcs-preview-msg">
@@ -721,6 +751,10 @@
             </div>
 
             <div class="tcs-setting-checks">
+              <label class="tcs-check-item" title="${t("optAllEmotesDesc", [], "Toggles all emote providers at once.")}">
+                <input type="checkbox" class="tcs-opt-all-emotes" checked />
+                <span>${t("optAllEmotes", [], "All emotes")}</span>
+              </label>
               <label class="tcs-check-item" title="${t("optTwitchEmotesDesc", [], "Displays native Twitch emotes as images instead of plain text.")}">
                 <input type="checkbox" class="tcs-opt-twitch-emotes" checked />
                 <span>${t("optTwitchEmotes", [], "Twitch Emotes")}</span>
@@ -872,6 +906,7 @@
       optBttvEmotes: root.querySelector(".tcs-opt-bttv-emotes"),
       opt7tvEmotes: root.querySelector(".tcs-opt-7tv-emotes"),
       optFfzEmotes: root.querySelector(".tcs-opt-ffz-emotes"),
+      optAllEmotes: root.querySelector(".tcs-opt-all-emotes"),
       optTimestamps: root.querySelector(".tcs-opt-timestamps"),
       optHideSubs: root.querySelector(".tcs-opt-hide-subs"),
       optReadableColors: root.querySelector(".tcs-opt-readable-colors"),
@@ -896,6 +931,7 @@
       previewTwitchEmote: root.querySelector(".tcs-preview-twitch"),
       previewBttvEmote: root.querySelector(".tcs-preview-bttv"),
       preview7tvEmote: root.querySelector(".tcs-preview-7tv"),
+      previewFfzEmote: root.querySelector(".tcs-preview-ffz"),
     };
 
     ui.settingsBtn.addEventListener("click", () => {
@@ -918,6 +954,7 @@
             ui.preview7tvEmote,
             "https://cdn.7tv.app/emote/01F6MQ33FG000FFJ97ZB8MWV52/1x.webp",
           ],
+          [ui.previewFfzEmote, "https://cdn.frankerfacez.com/emote/25927/1"],
         ];
         for (const [el, url] of previewMap) {
           if (el && !el.dataset.loaded) {
@@ -952,6 +989,17 @@
         if (state.isSynced) TCS.chat.renderer.renderChatForCurrentTime(true);
       });
     };
+
+    ui.optAllEmotes.addEventListener("change", () => {
+      const enabled = ui.optAllEmotes.checked;
+      state.settings.showTwitchEmotes = enabled;
+      state.settings.showBttvEmotes = enabled;
+      state.settings.show7tvEmotes = enabled;
+      state.settings.showFfzEmotes = enabled;
+      saveSettings(state.settings);
+      applySettingsToUI();
+      if (state.isSynced) TCS.chat.renderer.renderChatForCurrentTime(true);
+    });
 
     bindEmoteCheckbox(ui.optTwitchEmotes, "showTwitchEmotes");
     bindEmoteCheckbox(ui.optBttvEmotes, "showBttvEmotes");

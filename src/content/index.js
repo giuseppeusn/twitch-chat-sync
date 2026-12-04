@@ -24,7 +24,6 @@
     updateCachedManualAdjustment,
     updateCachedPanelVisible,
     removeCachedVodForYoutube,
-    saveRecentVod,
     getLastSeenVersion,
     setLastSeenVersion,
   } = TCS.storage;
@@ -482,12 +481,6 @@
           state.isPanelVisible
         );
       }
-      saveRecentVod({
-        vodId,
-        vodUrl: rawInput.trim(),
-        title: vod.title,
-        channel: vod.channel,
-      });
       attachVideoListeners(videoEl);
       setProgress(100);
       setControlsDisabled(false);

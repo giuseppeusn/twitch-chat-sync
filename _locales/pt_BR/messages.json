@@ -5,7 +5,7 @@
   },
   "actionTitle": { "message": "Twitch Chat Sync — Exibir / fechar chat" },
   "panelTitle": { "message": "Twitch Chat Sync" },
-  "settingsBtnTitle": { "message": "Configurações do chat" },
+  "settingsBtnTitle": { "message": "Configurações" },
   "collapseBtnTitle": { "message": "Recolher / expandir" },
   "closeBtnTitle": { "message": "Fechar chat" },
   "urlPlaceholder": { "message": "Cole o link do VOD da Twitch..." },
@@ -16,7 +16,7 @@
   "manualAdjustTitle": { "message": "Ajuste fino manual" },
   "chatPlaceholder": { "message": "O chat sincronizado aparecerá aqui." },
   "resumeScroll": { "message": "Chat pausado • Retomar rolagem" },
-  "settingsTitle": { "message": "Configurações do chat" },
+  "settingsTitle": { "message": "Configurações" },
   "closeLabel": { "message": "Fechar" },
   "fontSizeLabel": { "message": "Tamanho do texto" },
   "previewLabel": { "message": "Preview" },
@@ -266,5 +266,11 @@
   },
   "emoteDirectLink": {
     "message": "Abrir imagem do emote"
+  },
+  "optAllEmotes": {
+    "message": "Todos os emotes"
+  },
+  "optAllEmotesDesc": {
+    "message": "Ativa ou desativa todos os provedores de emotes de uma vez."
   }
 }

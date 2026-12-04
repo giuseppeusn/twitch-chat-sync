@@ -5,7 +5,7 @@
   },
   "actionTitle": { "message": "Twitch Chat Sync — Show / hide chat" },
   "panelTitle": { "message": "Twitch Chat Sync" },
-  "settingsBtnTitle": { "message": "Chat settings" },
+  "settingsBtnTitle": { "message": "Settings" },
   "collapseBtnTitle": { "message": "Collapse / expand" },
   "closeBtnTitle": { "message": "Close chat" },
   "urlPlaceholder": { "message": "Paste Twitch VOD link..." },
@@ -16,7 +16,7 @@
   "manualAdjustTitle": { "message": "Manual fine-tuning" },
   "chatPlaceholder": { "message": "Synced chat will appear here." },
   "resumeScroll": { "message": "Chat paused • Resume scrolling" },
-  "settingsTitle": { "message": "Chat settings" },
+  "settingsTitle": { "message": "Settings" },
   "closeLabel": { "message": "Close" },
   "fontSizeLabel": { "message": "Text size" },
   "previewLabel": { "message": "Preview" },
@@ -256,5 +256,11 @@
   },
   "emoteDirectLink": {
     "message": "Open emote image"
+  },
+  "optAllEmotes": {
+    "message": "All emotes"
+  },
+  "optAllEmotesDesc": {
+    "message": "Toggles all emote providers at once."
   }
 }
