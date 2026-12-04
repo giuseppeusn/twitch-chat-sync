@@ -8,6 +8,7 @@
     VOD_CACHE_STORAGE_KEY,
     VOD_CACHE_TTL_MS,
     VOD_CACHE_MAX_ENTRIES,
+    LAST_SEEN_VERSION_STORAGE_KEY,
   } = TCS.constants;
 
   function loadSettings() {
@@ -169,6 +170,22 @@
     }
   }
 
+  function getLastSeenVersion() {
+    try {
+      return localStorage.getItem(LAST_SEEN_VERSION_STORAGE_KEY) || null;
+    } catch {
+      return null;
+    }
+  }
+
+  function setLastSeenVersion(version) {
+    if (!version) return;
+    try {
+      localStorage.setItem(LAST_SEEN_VERSION_STORAGE_KEY, String(version));
+    } catch {
+    }
+  }
+
   TCS.storage = {
     loadSettings,
     saveSettings,
@@ -177,5 +194,7 @@
     saveCachedVodForYoutube,
     updateCachedManualAdjustment,
     updateCachedPanelVisible,
+    getLastSeenVersion,
+    setLastSeenVersion,
   };
 })();

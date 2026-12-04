@@ -199,5 +199,12 @@
   },
   "fsTextOpacityDesc": {
     "message": "Controls the transparency of chat messages in fullscreen mode."
+  },
+  "alertExtensionUpdated": {
+    "message": "Extension updated to v$VERSION$.",
+    "placeholders": { "version": { "content": "$1" } }
+  },
+  "alertViewChanges": {
+    "message": "See what's new"
   }
 }

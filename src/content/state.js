@@ -29,6 +29,7 @@
     isFetchingChat: false,
     chatEndedOffset: null,
     activeAlertKey: null,
+    activeAlertType: null,
     dismissedAlertKey: null,
 
     badgesMap: {},

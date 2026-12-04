@@ -209,5 +209,12 @@
   },
   "fsTextOpacityDesc": {
     "message": "Controla a transparência das mensagens do chat no modo tela cheia."
+  },
+  "alertExtensionUpdated": {
+    "message": "Extensão atualizada para a v$VERSION$.",
+    "placeholders": { "version": { "content": "$1" } }
+  },
+  "alertViewChanges": {
+    "message": "Ver alterações"
   }
 }

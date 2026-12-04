@@ -70,6 +70,12 @@ body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flex
   border-right: 1px solid rgba(255, 183, 77, 0.35);
 }
 
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating .tcs-alert-banner.tcs-alert-info {
+  background: rgba(16, 32, 38, 0.92);
+  border-left-color: rgba(34, 211, 238, 0.35);
+  border-right-color: rgba(34, 211, 238, 0.35);
+}
+
 #tcs-root-panel.tcs-panel.tcs-fullscreen-floating .tcs-controls-bar {
   background: var(--tcs-surface);
   border-left: 1px solid var(--tcs-border);
@@ -239,6 +245,7 @@ body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flex
   --tcs-success: #00e676;
   --tcs-error: #ff5252;
   --tcs-warn: #ffb74d;
+  --tcs-info: #22d3ee;
   --tcs-chat-font-size: 14px;
   --tcs-chat-time-size: 12px;
   --tcs-chat-emote-size: 22px;
@@ -493,6 +500,8 @@ body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flex
 }
 
 .tcs-alert-banner {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -506,6 +515,17 @@ body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flex
   line-height: 1.4;
 }
 
+.tcs-alert-banner.tcs-alert-info {
+  background: rgba(34, 211, 238, 0.12);
+  border-top-color: rgba(34, 211, 238, 0.35);
+  border-bottom-color: rgba(34, 211, 238, 0.35);
+  color: var(--tcs-info);
+}
+
+.tcs-alert-banner.tcs-alert-has-timer {
+  padding-bottom: 11px;
+}
+
 .tcs-alert-banner.hidden {
   display: none;
 }
@@ -514,10 +534,21 @@ body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flex
   flex: 1;
 }
 
+.tcs-alert-link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.tcs-alert-link:hover {
+  opacity: 0.85;
+}
+
 .tcs-alert-close {
   background: transparent;
   border: none;
-  color: var(--tcs-warn);
+  color: inherit;
   cursor: pointer;
   padding: 0 2px;
   font-size: 14px;
@@ -527,6 +558,38 @@ body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flex
 
 .tcs-alert-close:hover {
   opacity: 1;
+}
+
+.tcs-alert-timer-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(34, 211, 238, 0.15);
+  overflow: hidden;
+  display: none;
+}
+
+.tcs-alert-banner.tcs-alert-has-timer .tcs-alert-timer-track {
+  display: block;
+}
+
+.tcs-alert-timer-bar {
+  width: 100%;
+  height: 100%;
+  background: var(--tcs-info);
+  transform-origin: left center;
+  transform: scaleX(1);
+}
+
+@keyframes tcs-alert-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
 }
 
 .tcs-controls-bar {

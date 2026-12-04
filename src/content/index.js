@@ -13,6 +13,8 @@
     ENABLE_VIDEO_SEEK_REFINEMENT,
     CHAT_PREFETCH_WINDOW_SEC,
     LOW_MATCH_CONFIDENCE_THRESHOLD,
+    INFO_ALERT_DURATION_MS,
+    RELEASES_URL,
   } = TCS.constants;
   const { t } = TCS.i18n;
   const {
@@ -21,6 +23,8 @@
     saveCachedVodForYoutube,
     updateCachedManualAdjustment,
     updateCachedPanelVisible,
+    getLastSeenVersion,
+    setLastSeenVersion,
   } = TCS.storage;
   const {
     sendBackgroundMessage,
@@ -535,13 +539,14 @@
     state.pendingChatSeekTime = null;
     state.chatEndedOffset = null;
     state.activeAlertKey = null;
+    state.activeAlertType = null;
     state.dismissedAlertKey = null;
     state.badgesMap = {};
     state.emotesMap = {};
     state.lastRenderedIndex = -1;
     state.isAutoScrollPaused = false;
     state.autoSyncedYoutubeId = null;
-    setAlert(null, '');
+    setAlert(null, '', { force: true });
     hidePlayerSyncOverlay();
     detachVideoListeners();
 
@@ -558,6 +563,33 @@
       setProgress(0);
       setControlsDisabled(true);
       applySettingsToUI();
+    }
+  }
+
+  function checkAndShowUpdateAlert() {
+    try {
+      const currentVersion = chrome.runtime.getManifest()?.version;
+      if (!currentVersion) return;
+      if (getLastSeenVersion() === currentVersion) return;
+
+      setLastSeenVersion(currentVersion);
+      setAlert(
+        'extension_updated',
+        t(
+          'alertExtensionUpdated',
+          [currentVersion],
+          `Extension updated to v${currentVersion}.`
+        ),
+        {
+          type: 'info',
+          link: {
+            text: t('alertViewChanges', [], "See what's new"),
+            href: RELEASES_URL,
+          },
+          autoCloseMs: INFO_ALERT_DURATION_MS,
+        }
+      );
+    } catch {
     }
   }
 
@@ -729,6 +761,9 @@
 
       if (isNewMount || movedContainer || wasFullscreen !== isFullscreen) {
         applySettingsToUI();
+        if (isNewMount) {
+          checkAndShowUpdateAlert();
+        }
         if (isFullscreen) {
           applyFullscreenRect();
         } else {
