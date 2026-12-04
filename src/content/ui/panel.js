@@ -10,6 +10,7 @@
     FULLSCREEN_MIN_HEIGHT,
     FULLSCREEN_DEFAULT_WIDTH,
     FULLSCREEN_DEFAULT_HEIGHT,
+    RELEASES_URL,
   } = TCS.constants;
   const { t } = TCS.i18n;
   const { saveSettings } = TCS.storage;
@@ -500,6 +501,12 @@
 
   function buildPanelUI() {
     const state = TCS.state;
+    let manifestVersion = "";
+    try {
+      manifestVersion = chrome.runtime.getManifest()?.version || "";
+    } catch {
+      manifestVersion = "";
+    }
     const root = document.createElement("section");
     root.id = PANEL_ID;
     root.className = "tcs-panel";
@@ -715,6 +722,13 @@
                 step="5"
                 value="100"
               />
+            </div>
+
+            <div class="tcs-settings-footer">
+              <span class="tcs-settings-version">
+                ${t("settingsVersionLabel", [], "Version")}
+                ${manifestVersion ? `<a class="tcs-settings-version-link" href="${RELEASES_URL}" target="_blank" rel="noopener noreferrer" title="${t("settingsChangelogTitle", [], "View releases and changelog")}"><strong>${manifestVersion}</strong></a>` : ""}
+              </span>
             </div>
           </div>
         </div>

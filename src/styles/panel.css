@@ -881,6 +881,25 @@ body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flex
   color: var(--tcs-text-muted);
 }
 
+.tcs-settings-footer {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--tcs-border);
+  text-align: center;
+  font-size: 12px;
+  color: var(--tcs-text-muted);
+}
+
+.tcs-settings-version-link {
+  color: var(--tcs-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.tcs-settings-version-link:hover {
+  color: #bf94ff;
+}
+
 .tcs-fs-bg-color {
   width: 28px;
   height: 22px;

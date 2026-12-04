@@ -206,5 +206,11 @@
   },
   "alertViewChanges": {
     "message": "See what's new"
+  },
+  "settingsVersionLabel": {
+    "message": "Version"
+  },
+  "settingsChangelogTitle": {
+    "message": "View releases and changelog"
   }
 }
