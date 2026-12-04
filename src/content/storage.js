@@ -8,6 +8,8 @@
     VOD_CACHE_STORAGE_KEY,
     VOD_CACHE_TTL_MS,
     VOD_CACHE_MAX_ENTRIES,
+    RECENT_VODS_STORAGE_KEY,
+    RECENT_VODS_MAX_ENTRIES,
     LAST_SEEN_VERSION_STORAGE_KEY,
   } = TCS.constants;
 
@@ -171,6 +173,55 @@
     }
   }
 
+  function removeCachedVodForYoutube(ytId) {
+    if (!ytId) return;
+    try {
+      const cache = readVodCache();
+      if (!Object.prototype.hasOwnProperty.call(cache, ytId)) return;
+      delete cache[ytId];
+      localStorage.setItem(VOD_CACHE_STORAGE_KEY, JSON.stringify(cache));
+    } catch {
+    }
+  }
+
+  function loadRecentVods() {
+    try {
+      const raw = localStorage.getItem(RECENT_VODS_STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(
+        (item) =>
+          item &&
+          typeof item.vodId === 'string' &&
+          typeof item.vodUrl === 'string'
+      );
+    } catch {
+      return [];
+    }
+  }
+
+  function saveRecentVod({ vodId, vodUrl, title, channel }) {
+    if (!vodId || !vodUrl) return;
+    try {
+      const existing = loadRecentVods().filter(
+        (item) => item.vodId !== String(vodId)
+      );
+      const next = [
+        {
+          vodId: String(vodId),
+          vodUrl: String(vodUrl),
+          title: String(title || `VOD ${vodId}`),
+          channel: String(channel || 'Twitch'),
+          updatedAt: Date.now(),
+        },
+        ...existing,
+      ].slice(0, RECENT_VODS_MAX_ENTRIES);
+      localStorage.setItem(RECENT_VODS_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+    }
+  }
+
   function getLastSeenVersion() {
     try {
       return localStorage.getItem(LAST_SEEN_VERSION_STORAGE_KEY) || null;
@@ -195,6 +246,9 @@
     saveCachedVodForYoutube,
     updateCachedManualAdjustment,
     updateCachedPanelVisible,
+    removeCachedVodForYoutube,
+    loadRecentVods,
+    saveRecentVod,
     getLastSeenVersion,
     setLastSeenVersion,
   };

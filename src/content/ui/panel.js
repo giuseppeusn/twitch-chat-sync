@@ -13,8 +13,8 @@
     RELEASES_URL,
   } = TCS.constants;
   const { t } = TCS.i18n;
-  const { saveSettings } = TCS.storage;
-  const { formatTimestamp, getReadableColor } = TCS.utils;
+  const { saveSettings, loadRecentVods } = TCS.storage;
+  const { formatTimestamp, buildTwitchTimestampUrl, getReadableColor } = TCS.utils;
 
   function hexToRgb(hex) {
     const clean = String(hex || "").replace("#", "");
@@ -260,12 +260,103 @@
     state.ui.nudgeButtons.forEach((btn) => {
       btn.disabled = disabled;
     });
+    syncClearButtonVisibility();
+  }
+
+  function syncClearButtonVisibility() {
+    const state = TCS.state;
+    if (!state.ui?.clearVodBtn || !state.ui?.urlInput) return;
+    const hasValue = Boolean(state.ui.urlInput.value.trim());
+    const show = (hasValue || state.isSynced) && !state.isSyncing;
+    state.ui.clearVodBtn.classList.toggle("hidden", !show);
+  }
+
+  function setVodMeta(vodMeta) {
+    const state = TCS.state;
+    if (!state.ui?.vodMetaBar || !state.ui?.vodChannelLabel || !state.ui?.vodTitleLabel) return;
+    if (!vodMeta || (!vodMeta.channel && !vodMeta.title)) {
+      state.ui.vodChannelLabel.textContent = "";
+      state.ui.vodTitleLabel.textContent = "";
+      state.ui.vodMetaBar.title = "";
+      state.ui.vodMetaBar.classList.add("hidden");
+      return;
+    }
+    const channel = vodMeta.channel || "Twitch";
+    const title = vodMeta.title || `VOD ${vodMeta.id || ""}`;
+    state.ui.vodChannelLabel.textContent = channel;
+    state.ui.vodTitleLabel.textContent = title;
+    state.ui.vodMetaBar.title = `${channel} — ${title}`;
+    state.ui.vodMetaBar.classList.remove("hidden");
+  }
+
+  function closeRecentVodsDropdown() {
+    const state = TCS.state;
+    if (!state.ui?.recentVodsDropdown || !state.ui?.historyBtn) return;
+    state.ui.recentVodsDropdown.classList.add("hidden");
+    state.ui.historyBtn.classList.remove("active");
+  }
+
+  function renderRecentVodsDropdown() {
+    const state = TCS.state;
+    const dropdown = state.ui?.recentVodsDropdown;
+    if (!dropdown) return;
+    dropdown.textContent = "";
+
+    const recent = loadRecentVods();
+    if (recent.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "tcs-recent-empty";
+      empty.textContent = t("recentVodsEmpty", [], "No recent VODs yet.");
+      dropdown.appendChild(empty);
+      return;
+    }
+
+    for (const item of recent) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tcs-recent-vod-item";
+      btn.title = item.title || item.vodUrl;
+
+      const ch = document.createElement("span");
+      ch.className = "tcs-recent-vod-channel";
+      ch.textContent = item.channel || "Twitch";
+
+      const title = document.createElement("span");
+      title.className = "tcs-recent-vod-title";
+      title.textContent = item.title || `VOD ${item.vodId}`;
+
+      btn.appendChild(ch);
+      btn.appendChild(title);
+      btn.addEventListener("click", () => {
+        if (!state.ui?.urlInput || state.isSyncing) return;
+        state.ui.urlInput.value = item.vodUrl;
+        syncClearButtonVisibility();
+        closeRecentVodsDropdown();
+        TCS.actions.startSyncFlow(0);
+      });
+      dropdown.appendChild(btn);
+    }
   }
 
   function updateOffsetIndicators(twitchTime) {
     const state = TCS.state;
     if (!state.ui) return;
-    state.ui.vodTimeLabel.textContent = formatTimestamp(twitchTime);
+    const formatted = formatTimestamp(twitchTime);
+    state.ui.vodTimeLabel.textContent = formatted;
+    if (state.isSynced && state.vodId) {
+      const url = buildTwitchTimestampUrl(state.vodId, twitchTime);
+      state.ui.vodTimeLabel.href = url;
+      state.ui.vodTimeLabel.dataset.vodLinked = "1";
+      state.ui.vodTimeLabel.title = t(
+        "openTwitchTimestampTitle",
+        [formatted],
+        `Open Twitch VOD at ${formatted}`
+      );
+    } else {
+      state.ui.vodTimeLabel.removeAttribute("href");
+      delete state.ui.vodTimeLabel.dataset.vodLinked;
+      state.ui.vodTimeLabel.removeAttribute("title");
+    }
     const sign = state.manualAdjustment > 0 ? "+" : "";
     state.ui.adjustLabel.textContent = `${sign}${state.manualAdjustment}s`;
   }
@@ -540,13 +631,18 @@
 
       <div class="tcs-body">
         <div class="tcs-input-row">
-          <input
-            type="text"
-            class="tcs-url-input"
-            placeholder="${t("urlPlaceholder", [], "Paste Twitch VOD link...")}"
-            autocomplete="off"
-            spellcheck="false"
-          />
+          <div class="tcs-input-wrap">
+            <input
+              type="text"
+              class="tcs-url-input"
+              placeholder="${t("urlPlaceholder", [], "Paste Twitch VOD link...")}"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="button" class="tcs-input-clear-btn hidden" title="${t("clearVodTitle", [], "Clear / switch VOD")}">✕</button>
+            <button type="button" class="tcs-history-btn" title="${t("recentVodsTitle", [], "Recent VODs")}">▾</button>
+            <div class="tcs-recent-vods-dropdown hidden"></div>
+          </div>
           <button type="button" class="tcs-sync-btn">${t("syncBtn", [], "Sync")}</button>
         </div>
 
@@ -557,11 +653,15 @@
         <div class="tcs-progress-wrap">
           <div class="tcs-progress-bar"></div>
         </div>
+        <div class="tcs-vod-meta hidden">
+          <span class="tcs-vod-channel"></span>
+          <span class="tcs-vod-title"></span>
+        </div>
 
         <div class="tcs-controls-bar">
           <div class="tcs-offset-info">
             <span class="tcs-meta-label">${t("vodLabel", [], "VOD")}</span>
-            <strong class="tcs-vod-time">00:00:00</strong>
+            <a class="tcs-vod-time" target="_blank" rel="noopener noreferrer">00:00:00</a>
             <span class="tcs-adjust-pill" title="${t("manualAdjustTitle", [], "Manual fine-tuning")}">0s</span>
           </div>
           <div class="tcs-nudge-group">
@@ -750,12 +850,19 @@
       compactBtn: root.querySelector(".tcs-compact-btn"),
       collapseBtn: root.querySelector(".tcs-collapse-btn"),
       closeBtn: root.querySelector(".tcs-close-btn"),
+      inputWrap: root.querySelector(".tcs-input-wrap"),
       urlInput: root.querySelector(".tcs-url-input"),
+      clearVodBtn: root.querySelector(".tcs-input-clear-btn"),
+      historyBtn: root.querySelector(".tcs-history-btn"),
+      recentVodsDropdown: root.querySelector(".tcs-recent-vods-dropdown"),
       syncBtn: root.querySelector(".tcs-sync-btn"),
       statusDot: root.querySelector(".tcs-status-dot"),
       statusText: root.querySelector(".tcs-status-text"),
       progressWrap: root.querySelector(".tcs-progress-wrap"),
       progressBar: root.querySelector(".tcs-progress-bar"),
+      vodMetaBar: root.querySelector(".tcs-vod-meta"),
+      vodChannelLabel: root.querySelector(".tcs-vod-channel"),
+      vodTitleLabel: root.querySelector(".tcs-vod-title"),
       alertBanner: root.querySelector(".tcs-alert-banner"),
       alertText: root.querySelector(".tcs-alert-text"),
       alertCloseBtn: root.querySelector(".tcs-alert-close"),
@@ -1123,15 +1230,48 @@
       }, alertTimerRemainingMs);
     });
 
-    ui.syncBtn.addEventListener("click", () => TCS.actions.startSyncFlow(0));
+    ui.syncBtn.addEventListener("click", () => {
+      closeRecentVodsDropdown();
+      TCS.actions.startSyncFlow(0);
+    });
+    ui.urlInput.addEventListener("input", () => {
+      syncClearButtonVisibility();
+    });
     ui.urlInput.addEventListener("keydown", (e) => {
       e.stopPropagation();
       if (e.key === "Enter") {
+        closeRecentVodsDropdown();
         TCS.actions.startSyncFlow(0);
+      } else if (e.key === "Escape") {
+        closeRecentVodsDropdown();
       }
     });
     ui.urlInput.addEventListener("keyup", (e) => e.stopPropagation());
     ui.urlInput.addEventListener("keypress", (e) => e.stopPropagation());
+
+    ui.clearVodBtn.addEventListener("click", () => {
+      closeRecentVodsDropdown();
+      TCS.actions.clearVodSelection();
+    });
+
+    ui.historyBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (state.isSyncing) return;
+      const isHidden = ui.recentVodsDropdown.classList.contains("hidden");
+      if (isHidden) {
+        renderRecentVodsDropdown();
+        ui.recentVodsDropdown.classList.remove("hidden");
+        ui.historyBtn.classList.add("active");
+      } else {
+        closeRecentVodsDropdown();
+      }
+    });
+
+    document.addEventListener("click", (e) => {
+      if (ui.inputWrap && !ui.inputWrap.contains(e.target)) {
+        closeRecentVodsDropdown();
+      }
+    });
 
     ui.nudgeButtons.forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1242,6 +1382,8 @@
     setStatus,
     setAlert,
     setProgress,
+    setVodMeta,
+    syncClearButtonVisibility,
     setControlsDisabled,
     updateOffsetIndicators,
     applySettingsToUI,

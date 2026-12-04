@@ -8,6 +8,7 @@
   const {
     sendBackgroundMessage,
     formatTimestamp,
+    buildTwitchTimestampUrl,
     pickFallbackColor,
     getReadableColor,
     getEffectiveTwitchTime,
@@ -64,10 +65,29 @@
       ? 'tcs-chat-msg tcs-chat-sub'
       : 'tcs-chat-msg';
 
-    const timeSpan = document.createElement('span');
-    timeSpan.className = 'tcs-chat-time';
-    timeSpan.textContent = formatTimestamp(msg.offsetSeconds);
-    row.appendChild(timeSpan);
+    const formattedTime = formatTimestamp(msg.offsetSeconds);
+    const timestampUrl = buildTwitchTimestampUrl(
+      state.vodId,
+      msg.offsetSeconds
+    );
+    let timeEl;
+    if (timestampUrl) {
+      timeEl = document.createElement('a');
+      timeEl.className = 'tcs-chat-time tcs-chat-time-link';
+      timeEl.href = timestampUrl;
+      timeEl.target = '_blank';
+      timeEl.rel = 'noopener noreferrer';
+      timeEl.title = t(
+        'openTwitchTimestampTitle',
+        [formattedTime],
+        `Open Twitch VOD at ${formattedTime}`
+      );
+    } else {
+      timeEl = document.createElement('span');
+      timeEl.className = 'tcs-chat-time';
+    }
+    timeEl.textContent = formattedTime;
+    row.appendChild(timeEl);
 
     if (Array.isArray(msg.badges) && msg.badges.length > 0) {
       const badgesWrap = document.createElement('span');

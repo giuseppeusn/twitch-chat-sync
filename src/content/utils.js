@@ -63,6 +63,15 @@
     return `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
   }
 
+  function buildTwitchTimestampUrl(vodId, totalSeconds) {
+    if (!vodId) return '';
+    const safe = Math.max(0, Math.floor(totalSeconds || 0));
+    const hrs = Math.floor(safe / 3600);
+    const mins = Math.floor((safe % 3600) / 60);
+    const secs = safe % 60;
+    return `https://www.twitch.tv/videos/${encodeURIComponent(vodId)}?t=${hrs}h${mins}m${secs}s`;
+  }
+
   function pickFallbackColor(username) {
     let hash = 0;
     for (let i = 0; i < username.length; i++) {
@@ -224,6 +233,7 @@
     extractVodId,
     getYoutubeVideoId,
     formatTimestamp,
+    buildTwitchTimestampUrl,
     pickFallbackColor,
     getReadableColor,
     getSegmentOffsetAt,

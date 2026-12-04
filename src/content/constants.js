@@ -55,6 +55,8 @@
     VOD_CACHE_STORAGE_KEY: 'tcs_vod_cache_v1',
     VOD_CACHE_TTL_MS: 7 * 24 * 60 * 60 * 1000,
     VOD_CACHE_MAX_ENTRIES: 200,
+    RECENT_VODS_STORAGE_KEY: 'tcs_recent_vods_v1',
+    RECENT_VODS_MAX_ENTRIES: 12,
     LAST_SEEN_VERSION_STORAGE_KEY: 'tcs_last_seen_version_v1',
     INFO_ALERT_DURATION_MS: 10000,
     RELEASES_URL: 'https://github.com/giuseppeusn/twitch-chat-sync/releases',

@@ -231,5 +231,18 @@
   },
   "optFfzEmotesDesc": {
     "message": "Displays FrankerFaceZ (FFZ) channel and global emotes as images."
+  },
+  "clearVodTitle": {
+    "message": "Clear / switch VOD"
+  },
+  "recentVodsTitle": {
+    "message": "Recent VODs"
+  },
+  "recentVodsEmpty": {
+    "message": "No recent VODs yet."
+  },
+  "openTwitchTimestampTitle": {
+    "message": "Open Twitch VOD at $TIME$",
+    "placeholders": { "time": { "content": "$1" } }
   }
 }

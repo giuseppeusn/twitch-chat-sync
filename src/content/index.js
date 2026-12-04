@@ -23,6 +23,8 @@
     saveCachedVodForYoutube,
     updateCachedManualAdjustment,
     updateCachedPanelVisible,
+    removeCachedVodForYoutube,
+    saveRecentVod,
     getLastSeenVersion,
     setLastSeenVersion,
   } = TCS.storage;
@@ -49,6 +51,8 @@
     setStatus,
     setAlert,
     setProgress,
+    setVodMeta,
+    syncClearButtonVisibility,
     setControlsDisabled,
     applySettingsToUI,
     applyFullscreenRect,
@@ -111,6 +115,7 @@
     state.emotesMap = {};
     state.lastRenderedIndex = -1;
     setAlert(null, '');
+    setVodMeta(null);
 
     setControlsDisabled(true);
     applySettingsToUI();
@@ -174,6 +179,7 @@
       );
       if (state.syncAbortId !== abortId) return;
       state.vodMeta = vod;
+      setVodMeta(vod);
 
       const assetsPromise = sendBackgroundMessage({
         type: 'GET_CHAT_ASSETS',
@@ -476,6 +482,12 @@
           state.isPanelVisible
         );
       }
+      saveRecentVod({
+        vodId,
+        vodUrl: rawInput.trim(),
+        title: vod.title,
+        channel: vod.channel,
+      });
       attachVideoListeners(videoEl);
       setProgress(100);
       setControlsDisabled(false);
@@ -607,7 +619,12 @@
       state.ui.chatList.innerHTML = `<div class="tcs-chat-placeholder">${t('chatPlaceholder', [], 'Synced chat will appear here.')}</div>`;
       state.ui.resumeScrollBtn.classList.add('hidden');
       state.ui.vodTimeLabel.textContent = '00:00:00';
+      state.ui.vodTimeLabel.removeAttribute('href');
+      delete state.ui.vodTimeLabel.dataset.vodLinked;
+      state.ui.vodTimeLabel.removeAttribute('title');
       state.ui.adjustLabel.textContent = '0s';
+      setVodMeta(null);
+      syncClearButtonVisibility();
       setStatus(
         'idle',
         t('statusIdle', [], 'Paste a Twitch VOD URL to start.')
@@ -684,6 +701,7 @@
 
     state.autoSyncedYoutubeId = ytId;
     state.ui.urlInput.value = cached.vodUrl;
+    syncClearButtonVisibility();
     const savedAdjust = Number(cached.manualAdjustment) || 0;
 
     if (document.querySelector('video.html5-main-video')) {
@@ -899,10 +917,28 @@
     }, delayMs);
   }
 
+  function clearVodSelection() {
+    const state = TCS.state;
+    const ytId = getYoutubeVideoId() || state.currentYoutubeId;
+    if (state.isSyncing) {
+      state.syncAbortId += 1;
+      state.isSyncing = false;
+      hidePlayerSyncOverlay();
+    }
+    if (ytId) {
+      removeCachedVodForYoutube(ytId);
+    }
+    resetSessionState();
+    if (state.ui?.urlInput) {
+      state.ui.urlInput.focus();
+    }
+  }
+
   TCS.actions = {
     startSyncFlow,
     applyManualAdjustment,
     resetSessionState,
+    clearVodSelection,
     closeChatPanel,
     toggleChatPanel,
   };
