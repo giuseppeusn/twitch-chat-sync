@@ -242,7 +242,7 @@
     if (!state.ui) return;
     const clamped = Math.max(0, Math.min(100, percent));
     state.ui.progressBar.style.width = `${clamped}%`;
-    state.ui.progressWrap.style.opacity =
+    state.ui.progressBar.style.opacity =
       clamped > 0 && clamped < 100 ? "1" : "0";
 
     if (state.isSyncing) {
