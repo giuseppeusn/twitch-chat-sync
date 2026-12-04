@@ -296,11 +296,18 @@
       const poll = setInterval(check, 150);
       const timer = setTimeout(() => {
         const res = inspect();
-        finish(
-          res.status === 'pending'
-            ? { status: 'video-not-ready', videoEl: res.videoEl }
-            : res
-        );
+        if (res.status === 'pending') {
+          const el = res.videoEl;
+          const diag = el
+            ? `rs=${el.readyState},w=${el.videoWidth},d=${Number.isFinite(el.duration) ? Math.round(el.duration) : el.duration},p=${el.paused}`
+            : 'no-el';
+          finish({
+            status: `video-not-ready(${diag})`,
+            videoEl: el,
+          });
+        } else {
+          finish(res);
+        }
       }, timeoutMs);
     });
   }

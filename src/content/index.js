@@ -114,15 +114,36 @@
 
     setControlsDisabled(true);
     applySettingsToUI();
+    const isVideoMetadataReady = (el) =>
+      Boolean(
+        el &&
+          el.readyState >= 1 &&
+          el.videoWidth > 0 &&
+          Number.isFinite(el.duration) &&
+          el.duration > 0
+      );
+
     let shouldResumeAfterSync = !videoEl.paused && !videoEl.ended;
     const onSyncPreventPlay = () => {
       if (!state.isSyncing || state.syncAbortId !== abortId) return;
       shouldResumeAfterSync = true;
-      videoEl.pause();
+      if (isVideoMetadataReady(videoEl)) {
+        videoEl.pause();
+      }
+    };
+    const onMetadataReadyPause = () => {
+      if (!state.isSyncing || state.syncAbortId !== abortId) return;
+      if (!videoEl.paused && !videoEl.ended && isVideoMetadataReady(videoEl)) {
+        shouldResumeAfterSync = true;
+        videoEl.pause();
+      }
     };
     videoEl.addEventListener('play', onSyncPreventPlay);
     videoEl.addEventListener('playing', onSyncPreventPlay);
-    if (shouldResumeAfterSync) {
+    videoEl.addEventListener('loadedmetadata', onMetadataReadyPause);
+    videoEl.addEventListener('loadeddata', onMetadataReadyPause);
+    videoEl.addEventListener('canplay', onMetadataReadyPause);
+    if (shouldResumeAfterSync && isVideoMetadataReady(videoEl)) {
       videoEl.pause();
     }
     showPlayerSyncOverlay();
@@ -490,6 +511,9 @@
     } finally {
       videoEl.removeEventListener('play', onSyncPreventPlay);
       videoEl.removeEventListener('playing', onSyncPreventPlay);
+      videoEl.removeEventListener('loadedmetadata', onMetadataReadyPause);
+      videoEl.removeEventListener('loadeddata', onMetadataReadyPause);
+      videoEl.removeEventListener('canplay', onMetadataReadyPause);
       if (state.syncAbortId === abortId) {
         state.isSyncing = false;
         hidePlayerSyncOverlay();
