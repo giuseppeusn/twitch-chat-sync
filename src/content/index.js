@@ -162,9 +162,14 @@
         t('statusIdle', [], 'Paste a Twitch VOD URL to start.')
       );
       if (state.ui) {
+        if (state.ui.urlInput) {
+          state.ui.urlInput.disabled = false;
+        }
         state.ui.syncBtn.disabled = false;
+        state.ui.syncBtn.classList.remove('tcs-sync-cancel');
         state.ui.syncBtn.textContent = t('syncBtn', [], 'Sync');
       }
+      syncClearButtonVisibility();
     };
 
     videoEl.addEventListener('play', onSyncPreventPlay);
@@ -576,7 +581,11 @@
           videoEl.play().catch(() => {});
         }
         if (state.ui) {
+          if (state.ui.urlInput) {
+            state.ui.urlInput.disabled = false;
+          }
           state.ui.syncBtn.disabled = false;
+          state.ui.syncBtn.classList.remove('tcs-sync-cancel');
           state.ui.syncBtn.textContent = t('syncBtn', [], 'Sync');
         }
         syncClearButtonVisibility();
@@ -679,6 +688,19 @@
     }
   }
 
+  function cancelSync() {
+    const state = TCS.state;
+    if (!state.isSyncing) return;
+    state.syncAbortId += 1;
+    state.isSyncing = false;
+    hidePlayerSyncOverlay();
+    if (typeof state.onSyncAbort === 'function') {
+      const abortFn = state.onSyncAbort;
+      state.onSyncAbort = null;
+      abortFn();
+    }
+  }
+
   function closeChatPanel() {
     const state = TCS.state;
     const ytId = getYoutubeVideoId() || state.currentYoutubeId;
@@ -686,16 +708,7 @@
     if (ytId) {
       updateCachedPanelVisible(ytId, false);
     }
-    if (state.isSyncing) {
-      state.syncAbortId += 1;
-      state.isSyncing = false;
-      hidePlayerSyncOverlay();
-      if (typeof state.onSyncAbort === 'function') {
-        const abortFn = state.onSyncAbort;
-        state.onSyncAbort = null;
-        abortFn();
-      }
-    }
+    cancelSync();
     unmountPanelElement();
     syncHeaderToggleButton();
     notifyYoutubePlayerResize();
@@ -942,16 +955,7 @@
   function clearVodSelection() {
     const state = TCS.state;
     const ytId = getYoutubeVideoId() || state.currentYoutubeId;
-    if (state.isSyncing) {
-      state.syncAbortId += 1;
-      state.isSyncing = false;
-      hidePlayerSyncOverlay();
-      if (typeof state.onSyncAbort === 'function') {
-        const abortFn = state.onSyncAbort;
-        state.onSyncAbort = null;
-        abortFn();
-      }
-    }
+    cancelSync();
     if (ytId) {
       removeCachedVodForYoutube(ytId);
     }
@@ -963,6 +967,7 @@
 
   TCS.actions = {
     startSyncFlow,
+    cancelSync,
     applyManualAdjustment,
     resetSessionState,
     clearVodSelection,

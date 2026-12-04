@@ -256,9 +256,13 @@
   function setControlsDisabled(disabled) {
     const state = TCS.state;
     if (!state.ui) return;
-    state.ui.syncBtn.disabled = state.isSyncing;
+    if (state.ui.urlInput) {
+      state.ui.urlInput.disabled = state.isSyncing;
+    }
+    state.ui.syncBtn.disabled = false;
+    state.ui.syncBtn.classList.toggle("tcs-sync-cancel", state.isSyncing);
     state.ui.syncBtn.textContent = state.isSyncing
-      ? t("syncingBtn", [], "Syncing...")
+      ? t("cancelLabel", [], "Cancel")
       : t("syncBtn", [], "Sync");
     state.ui.nudgeButtons.forEach((btn) => {
       btn.disabled = disabled;
@@ -1283,6 +1287,10 @@
     });
 
     ui.syncBtn.addEventListener("click", () => {
+      if (state.isSyncing) {
+        TCS.actions.cancelSync();
+        return;
+      }
       TCS.actions.startSyncFlow(0);
     });
     ui.urlInput.addEventListener("input", () => {
