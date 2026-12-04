@@ -235,5 +235,11 @@
   },
   "alertVodRestricted": {
     "message": "Esta VOD é restrita (ex.: apenas para inscritos) e não pode ser acessada sem autenticação na Twitch."
+  },
+  "optFfzEmotes": {
+    "message": "Emotes FFZ"
+  },
+  "optFfzEmotesDesc": {
+    "message": "Exibe os emotes globais e do canal do FrankerFaceZ (FFZ) como imagens."
   }
 }

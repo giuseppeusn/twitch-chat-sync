@@ -47,11 +47,13 @@ Queries `video(id: $id)` requesting `id`, `title`, `lengthSeconds`, `seekPreview
   "https://api.betterttv.net/*",
   "https://cdn.betterttv.net/*",
   "https://7tv.io/*",
-  "https://cdn.7tv.app/*"
+  "https://cdn.7tv.app/*",
+  "https://api.frankerfacez.com/*",
+  "https://cdn.frankerfacez.com/*"
 ]
 ```
 
-## 4. Badges and emotes (Twitch, BTTV, and 7TV)
+## 4. Badges and emotes (Twitch, BTTV, 7TV, and FFZ)
 
 - **Twitch badges:**
   - Global: GQL query `badges { setID version imageURL(size: NORMAL) title }`.
@@ -65,5 +67,9 @@ Queries `video(id: $id)` requesting `id`, `title`, `lengthSeconds`, `seekPreview
   - Global: `https://7tv.io/v3/emote-sets/global`
   - Channel: `https://7tv.io/v3/users/twitch/<channelId>` (`emote_set.emotes`)
   - Images: `https:<host.url>/1x.webp`
+- **FrankerFaceZ (FFZ):**
+  - Global: `https://api.frankerfacez.com/v1/set/global`
+  - Channel: `https://api.frankerfacez.com/v1/room/id/<channelId>`
+  - Images: `https://cdn.frankerfacez.com/emoticon/<id>/1` (from `urls["1"]`)
 
 Any new CDN domain (e.g., `cdn.frankerfacez.com`) will require adding it to `host_permissions` in `manifest.json` if fetched through the service worker.

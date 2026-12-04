@@ -27,7 +27,9 @@
     "https://api.betterttv.net/*",
     "https://cdn.betterttv.net/*",
     "https://7tv.io/*",
-    "https://cdn.7tv.app/*"
+    "https://cdn.7tv.app/*",
+    "https://api.frankerfacez.com/*",
+    "https://cdn.frankerfacez.com/*"
   ],
   "background": {
     "service_worker": "src/background/index.js",

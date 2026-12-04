@@ -38,6 +38,7 @@
       showTwitchEmotes: true,
       showBttvEmotes: true,
       show7tvEmotes: true,
+      showFfzEmotes: true,
       showTimestamps: true,
       hideSubscriptions: false,
       readableColors: true,

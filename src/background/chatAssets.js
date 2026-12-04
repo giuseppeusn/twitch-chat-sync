@@ -4,6 +4,7 @@ import { arrayBufferToBase64, fetchJsonSafe, twitchGqlRequest } from './utils.js
 let globalBadgesCache = null;
 let globalBttvCache = null;
 let global7tvCache = null;
+let globalFfzCache = null;
 const imageDataUrlCache = new Map();
 
 async function getTwitchGlobalBadges() {
@@ -65,30 +66,68 @@ function parse7tvEmoteSet(emotes, emotesMap) {
   }
 }
 
+function parseFfzSets(data, emotesMap, onlyDefaultSets = false) {
+  const sets = data?.sets;
+  if (!sets || typeof sets !== 'object') return;
+  const setKeys =
+    onlyDefaultSets && Array.isArray(data.default_sets)
+      ? data.default_sets.map((id) => String(id))
+      : Object.keys(sets);
+
+  for (const key of setKeys) {
+    const emoticons = sets[key]?.emoticons;
+    if (!Array.isArray(emoticons)) continue;
+    for (const e of emoticons) {
+      const code = e?.name;
+      const rawUrl = e?.urls?.['1'] || e?.urls?.['2'] || e?.urls?.['4'];
+      if (!code || !rawUrl) continue;
+      const url = rawUrl.startsWith('//') ? `https:${rawUrl}` : rawUrl;
+      emotesMap[code] = { url, provider: 'FFZ' };
+    }
+  }
+}
+
 export async function fetchChannelChatAssets(channelId) {
-  const [globalBadges, channelBadges, bttvGlobal, bttvChannel, sevenTvGlobal, sevenTvChannel] =
-    await Promise.all([
-      getTwitchGlobalBadges(),
-      getTwitchChannelBadges(channelId),
-      globalBttvCache
-        ? Promise.resolve(globalBttvCache)
-        : fetchJsonSafe('https://api.betterttv.net/3/cached/emotes/global').then((d) => {
-            if (Array.isArray(d)) globalBttvCache = d;
-            return d;
-          }),
-      channelId
-        ? fetchJsonSafe(`https://api.betterttv.net/3/cached/users/twitch/${encodeURIComponent(channelId)}`)
-        : Promise.resolve(null),
-      global7tvCache
-        ? Promise.resolve(global7tvCache)
-        : fetchJsonSafe('https://7tv.io/v3/emote-sets/global').then((d) => {
-            if (d?.emotes) global7tvCache = d;
-            return d;
-          }),
-      channelId
-        ? fetchJsonSafe(`https://7tv.io/v3/users/twitch/${encodeURIComponent(channelId)}`)
-        : Promise.resolve(null),
-    ]);
+  const [
+    globalBadges,
+    channelBadges,
+    bttvGlobal,
+    bttvChannel,
+    sevenTvGlobal,
+    sevenTvChannel,
+    ffzGlobal,
+    ffzChannel,
+  ] = await Promise.all([
+    getTwitchGlobalBadges(),
+    getTwitchChannelBadges(channelId),
+    globalBttvCache
+      ? Promise.resolve(globalBttvCache)
+      : fetchJsonSafe('https://api.betterttv.net/3/cached/emotes/global').then((d) => {
+          if (Array.isArray(d)) globalBttvCache = d;
+          return d;
+        }),
+    channelId
+      ? fetchJsonSafe(`https://api.betterttv.net/3/cached/users/twitch/${encodeURIComponent(channelId)}`)
+      : Promise.resolve(null),
+    global7tvCache
+      ? Promise.resolve(global7tvCache)
+      : fetchJsonSafe('https://7tv.io/v3/emote-sets/global').then((d) => {
+          if (d?.emotes) global7tvCache = d;
+          return d;
+        }),
+    channelId
+      ? fetchJsonSafe(`https://7tv.io/v3/users/twitch/${encodeURIComponent(channelId)}`)
+      : Promise.resolve(null),
+    globalFfzCache
+      ? Promise.resolve(globalFfzCache)
+      : fetchJsonSafe('https://api.frankerfacez.com/v1/set/global').then((d) => {
+          if (d?.sets) globalFfzCache = d;
+          return d;
+        }),
+    channelId
+      ? fetchJsonSafe(`https://api.frankerfacez.com/v1/room/id/${encodeURIComponent(channelId)}`)
+      : Promise.resolve(null),
+  ]);
 
   const badgesMap = Object.create(null);
   for (const b of globalBadges) {
@@ -124,6 +163,8 @@ export async function fetchChannelChatAssets(channelId) {
 
   parse7tvEmoteSet(sevenTvGlobal?.emotes, emotesMap);
   parse7tvEmoteSet(sevenTvChannel?.emote_set?.emotes, emotesMap);
+  parseFfzSets(ffzGlobal, emotesMap, true);
+  parseFfzSets(ffzChannel, emotesMap, false);
 
   return { badgesMap, emotesMap };
 }

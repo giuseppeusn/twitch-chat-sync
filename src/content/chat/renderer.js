@@ -162,7 +162,8 @@
         const providerEnabled =
           thirdParty &&
           ((thirdParty.provider === 'BTTV' && state.settings.showBttvEmotes) ||
-            (thirdParty.provider === '7TV' && state.settings.show7tvEmotes));
+            (thirdParty.provider === '7TV' && state.settings.show7tvEmotes) ||
+            (thirdParty.provider === 'FFZ' && state.settings.showFfzEmotes));
 
         if (providerEnabled && thirdParty.url) {
           const img = document.createElement('img');

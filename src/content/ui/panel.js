@@ -302,6 +302,9 @@
     if (state.ui.opt7tvEmotes) {
       state.ui.opt7tvEmotes.checked = s.show7tvEmotes;
     }
+    if (state.ui.optFfzEmotes) {
+      state.ui.optFfzEmotes.checked = s.showFfzEmotes;
+    }
     if (state.ui.optTimestamps) {
       state.ui.optTimestamps.checked = s.showTimestamps;
     }
@@ -654,6 +657,10 @@
                 <input type="checkbox" class="tcs-opt-7tv-emotes" checked />
                 <span>${t("opt7tvEmotes", [], "7TV Emotes")}</span>
               </label>
+              <label class="tcs-check-item" title="${t("optFfzEmotesDesc", [], "Displays FrankerFaceZ (FFZ) channel and global emotes as images.")}">
+                <input type="checkbox" class="tcs-opt-ffz-emotes" checked />
+                <span>${t("optFfzEmotes", [], "FFZ Emotes")}</span>
+              </label>
               <label class="tcs-check-item" title="${t("optTimestampsDesc", [], "Shows the Twitch VOD timestamp before each chat message.")}">
                 <input type="checkbox" class="tcs-opt-timestamps" checked />
                 <span>${t("optTimestamps", [], "Message timestamps")}</span>
@@ -766,6 +773,7 @@
       optTwitchEmotes: root.querySelector(".tcs-opt-twitch-emotes"),
       optBttvEmotes: root.querySelector(".tcs-opt-bttv-emotes"),
       opt7tvEmotes: root.querySelector(".tcs-opt-7tv-emotes"),
+      optFfzEmotes: root.querySelector(".tcs-opt-ffz-emotes"),
       optTimestamps: root.querySelector(".tcs-opt-timestamps"),
       optHideSubs: root.querySelector(".tcs-opt-hide-subs"),
       optReadableColors: root.querySelector(".tcs-opt-readable-colors"),
@@ -846,6 +854,7 @@
     bindEmoteCheckbox(ui.optTwitchEmotes, "showTwitchEmotes");
     bindEmoteCheckbox(ui.optBttvEmotes, "showBttvEmotes");
     bindEmoteCheckbox(ui.opt7tvEmotes, "show7tvEmotes");
+    bindEmoteCheckbox(ui.optFfzEmotes, "showFfzEmotes");
 
     ui.optTimestamps.addEventListener("change", () => {
       state.settings.showTimestamps = ui.optTimestamps.checked;
