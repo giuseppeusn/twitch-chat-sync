@@ -288,6 +288,7 @@ body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flex
 }
 
 .tcs-body {
+  container-type: inline-size;
   flex: 1;
   min-height: 0;
   display: flex;
@@ -696,9 +697,16 @@ body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flex
   border-bottom: 1px solid var(--tcs-border);
 }
 
+@container (max-width: 390px) {
+  .tcs-controls-bar {
+    justify-content: center;
+  }
+}
+
 .tcs-offset-info {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   font-size: 12px;
 }
