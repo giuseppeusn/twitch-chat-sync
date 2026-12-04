@@ -121,7 +121,7 @@
     const isVideoMetadataReady = (el) =>
       Boolean(
         el &&
-          el.readyState >= 1 &&
+          el.readyState >= 2 &&
           el.videoWidth > 0 &&
           Number.isFinite(el.duration) &&
           el.duration > 0
