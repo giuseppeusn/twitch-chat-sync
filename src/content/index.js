@@ -579,6 +579,7 @@
           state.ui.syncBtn.disabled = false;
           state.ui.syncBtn.textContent = t('syncBtn', [], 'Sync');
         }
+        syncClearButtonVisibility();
       }
     }
   }

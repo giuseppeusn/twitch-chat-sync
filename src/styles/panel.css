@@ -404,7 +404,7 @@ body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flex
   width: 100%;
   min-width: 0;
   height: 34px;
-  padding: 0 30px 0 10px;
+  padding: 0 10px;
   border-radius: 6px;
   border: 1px solid var(--tcs-border);
   background: #0e0e10;
@@ -412,6 +412,10 @@ body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flex
   font-size: 12.5px;
   outline: none;
   transition: border-color 0.15s ease;
+}
+
+.tcs-input-wrap:has(.tcs-input-clear-btn:not(.hidden)) .tcs-url-input {
+  padding-right: 30px;
 }
 
 .tcs-input-clear-btn {
