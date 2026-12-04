@@ -72,12 +72,14 @@
           finish();
         } else {
           videoEl.addEventListener('loadeddata', finish, { once: true });
+          videoEl.addEventListener('canplay', finish, { once: true });
         }
       };
 
       const cleanup = () => {
         videoEl.removeEventListener('seeked', onSeeked);
         videoEl.removeEventListener('loadeddata', finish);
+        videoEl.removeEventListener('canplay', finish);
       };
 
       if (
@@ -207,21 +209,116 @@
     );
   }
 
-  async function refineOffsetWithVideoScan(videoEl, aligned, twSigs, abortId) {
+  function isAdShowing() {
     const playerContainer = document.querySelector('.html5-video-player');
-    if (playerContainer && playerContainer.classList.contains('ad-showing')) {
-      return { refined: false, peakSim: 0, reason: 'ad-showing' };
+    return Boolean(
+      playerContainer && playerContainer.classList.contains('ad-showing')
+    );
+  }
+
+  function resolveActiveVideoEl(videoEl) {
+    if (videoEl && videoEl.isConnected) return videoEl;
+    return document.querySelector('video.html5-main-video') || videoEl || null;
+  }
+
+  function waitForVideoMetadataReady(videoEl, abortId, timeoutMs = 5000) {
+    const inspect = () => {
+      if (TCS.state.syncAbortId !== abortId) {
+        return { status: 'aborted' };
+      }
+      if (isAdShowing()) {
+        return { status: 'ad-showing' };
+      }
+      const el = resolveActiveVideoEl(videoEl);
+      const duration = Number.isFinite(el?.duration) ? el.duration : 0;
+      if (el && el.readyState >= 1 && el.videoWidth > 0 && duration > 0) {
+        if (duration < 15) {
+          return { status: 'video-too-short', videoEl: el };
+        }
+        return { status: 'ready', videoEl: el };
+      }
+      return { status: 'pending', videoEl: el };
+    };
+
+    const initial = inspect();
+    if (initial.status !== 'pending') {
+      return Promise.resolve(initial);
     }
 
-    const duration = Number.isFinite(videoEl?.duration) ? videoEl.duration : 0;
-    if (
-      !videoEl ||
-      videoEl.readyState < 1 ||
-      !videoEl.videoWidth ||
-      duration < 15
-    ) {
-      return { refined: false, peakSim: 0, reason: 'video-not-ready' };
+    return new Promise((resolve) => {
+      let settled = false;
+      let listenedEl = initial.videoEl;
+      const events = [
+        'loadedmetadata',
+        'loadeddata',
+        'canplay',
+        'durationchange',
+        'resize',
+      ];
+
+      const detach = (el) => {
+        if (!el) return;
+        for (const ev of events) {
+          el.removeEventListener(ev, check);
+        }
+      };
+
+      const attach = (el) => {
+        if (!el) return;
+        for (const ev of events) {
+          el.addEventListener(ev, check);
+        }
+      };
+
+      const finish = (result) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        clearInterval(poll);
+        detach(listenedEl);
+        resolve(result);
+      };
+
+      const check = () => {
+        const res = inspect();
+        if (res.status !== 'pending') {
+          finish(res);
+          return;
+        }
+        if (res.videoEl !== listenedEl) {
+          detach(listenedEl);
+          listenedEl = res.videoEl;
+          attach(listenedEl);
+        }
+      };
+
+      attach(listenedEl);
+      const poll = setInterval(check, 150);
+      const timer = setTimeout(() => {
+        const res = inspect();
+        finish(
+          res.status === 'pending'
+            ? { status: 'video-not-ready', videoEl: res.videoEl }
+            : res
+        );
+      }, timeoutMs);
+    });
+  }
+
+  async function refineOffsetWithVideoScan(videoEl, aligned, twSigs, abortId) {
+    const readiness = await waitForVideoMetadataReady(videoEl, abortId, 5000);
+    if (readiness.status === 'aborted') {
+      throw new Error(t('errorSyncCancelled', [], 'Sync cancelled.'));
     }
+    if (readiness.status === 'ad-showing') {
+      return { refined: false, peakSim: 0, reason: 'ad-showing' };
+    }
+    if (readiness.status !== 'ready') {
+      return { refined: false, peakSim: 0, reason: readiness.status };
+    }
+
+    videoEl = readiness.videoEl;
+    const duration = Number.isFinite(videoEl?.duration) ? videoEl.duration : 0;
 
     const twInterval = aligned.twInterval;
     const segments = aligned.segments || [];

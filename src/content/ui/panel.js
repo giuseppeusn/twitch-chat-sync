@@ -368,12 +368,25 @@
     state.playerResizeObserver.observe(playerEl);
   }
 
+  let resizeRafId = null;
+  let resizeTimerId = null;
+
   function notifyYoutubePlayerResize() {
-    requestAnimationFrame(() => {
+    if (resizeRafId !== null) {
+      cancelAnimationFrame(resizeRafId);
+      resizeRafId = null;
+    }
+    if (resizeTimerId !== null) {
+      clearTimeout(resizeTimerId);
+      resizeTimerId = null;
+    }
+    resizeRafId = requestAnimationFrame(() => {
+      resizeRafId = null;
       window.dispatchEvent(new Event("resize"));
       syncPanelHeightToPlayer();
     });
-    setTimeout(() => {
+    resizeTimerId = setTimeout(() => {
+      resizeTimerId = null;
       window.dispatchEvent(new Event("resize"));
       syncPanelHeightToPlayer();
     }, 180);
@@ -382,14 +395,15 @@
   function unmountPanelElement() {
     const state = TCS.state;
     const existing = document.getElementById(PANEL_ID);
+    const hadPanel = Boolean(existing);
     if (existing) {
       existing.remove();
-      window.dispatchEvent(new Event("resize"));
     }
     if (state.playerResizeObserver) {
       state.playerResizeObserver.disconnect();
       state.playerResizeObserver = null;
     }
+    return hadPanel;
   }
 
   function buildPanelUI() {

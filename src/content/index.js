@@ -255,7 +255,9 @@
           setProgress(76);
 
           fine = await refineOffsetWithVideoScan(
-            videoEl,
+            videoEl && videoEl.isConnected
+              ? videoEl
+              : document.querySelector('video.html5-main-video') || videoEl,
             aligned,
             twExtracted.signatures,
             abortId
@@ -310,6 +312,7 @@
           zMargin: Number((aligned.margin || 0).toFixed(2)),
           coarseOffset: formatTimestamp(aligned.winner.offset),
           fineRefined: fine.refined,
+          fineSkipReason: fine.reason || null,
           fineConfirmedSegments: `${fine.confirmedSegments || 0}/${fine.testedSegments || 0}`,
           fineEvaluatedSegments: fine.evaluatedSegments || 0,
           fineConfirmedAnchors: fine.confirmedAnchors || 0,
@@ -615,99 +618,198 @@
     }
   }
 
+  let isMutatingDom = false;
+  let domSyncTimer = null;
+  let isBootstrapped = false;
+
+  function runWithDomMutationGuard(fn) {
+    isMutatingDom = true;
+    try {
+      return fn();
+    } finally {
+      isMutatingDom = false;
+    }
+  }
+
+  function isOwnExtensionNode(node) {
+    if (!node) return false;
+    const el = node.nodeType === 1 ? node : node.parentElement;
+    if (!el || typeof el.closest !== 'function') return false;
+    return Boolean(
+      el.closest(`#${PANEL_ID}, #${HEADER_BTN_ID}, #tcs-player-overlay`)
+    );
+  }
+
   function mountPanelIfWatchPage() {
-    const state = TCS.state;
-    const isWatchPage = window.location.pathname === '/watch';
-    const ytId = getYoutubeVideoId();
+    runWithDomMutationGuard(() => {
+      const state = TCS.state;
+      const isWatchPage = window.location.pathname === '/watch';
+      const ytId = getYoutubeVideoId();
 
-    if (!isWatchPage || !ytId) {
-      if (state.currentYoutubeId !== null || state.isSynced || state.isSyncing) {
-        resetSessionState();
+      if (!isWatchPage || !ytId) {
+        if (
+          state.currentYoutubeId !== null ||
+          state.isSynced ||
+          state.isSyncing
+        ) {
+          resetSessionState();
+        }
+        const wasMounted = unmountPanelElement();
+        if (wasMounted) {
+          notifyYoutubePlayerResize();
+        }
+        state.isPanelVisible = false;
+        state.currentYoutubeId = null;
+        detachVideoListeners();
+        syncHeaderToggleButton();
+        return;
       }
-      unmountPanelElement();
-      state.isPanelVisible = false;
-      state.currentYoutubeId = null;
-      detachVideoListeners();
+
+      if (state.currentYoutubeId !== ytId) {
+        if (state.currentYoutubeId) {
+          resetSessionState();
+        }
+        const cached = getCachedVodForYoutube(ytId);
+        state.isPanelVisible = cached ? cached.panelVisible !== false : false;
+      }
+      state.currentYoutubeId = ytId;
       syncHeaderToggleButton();
+
+      if (!state.isPanelVisible) {
+        const wasMounted = unmountPanelElement();
+        if (wasMounted) {
+          notifyYoutubePlayerResize();
+        }
+        return;
+      }
+
+      const secondaryContainer =
+        document.querySelector('#secondary #secondary-inner') ||
+        document.querySelector('#secondary');
+
+      if (!secondaryContainer) return;
+
+      const watchFlexy = document.querySelector('ytd-watch-flexy');
+      const isFullscreen = Boolean(
+        (watchFlexy && watchFlexy.hasAttribute('fullscreen')) ||
+          document.fullscreenElement
+      );
+      const isTheater = Boolean(
+        watchFlexy && watchFlexy.hasAttribute('theater') && !isFullscreen
+      );
+
+      const isNewMount = !document.getElementById(PANEL_ID);
+      if (isNewMount && !state.ui) {
+        state.ui = buildPanelUI();
+      }
+
+      const wasFullscreen = state.ui.root.classList.contains(
+        'tcs-fullscreen-floating'
+      );
+      state.ui.root.classList.toggle('tcs-theater-fixed', isTheater);
+      state.ui.root.classList.toggle('tcs-fullscreen-floating', isFullscreen);
+
+      if (!isFullscreen && wasFullscreen) {
+        clearFullscreenInlineStyles();
+      }
+
+      const targetParent = isFullscreen
+        ? document.fullscreenElement || watchFlexy || document.body
+        : isTheater
+          ? document.body
+          : secondaryContainer;
+      const movedContainer = state.ui.root.parentElement !== targetParent;
+      if (movedContainer) {
+        if (isFullscreen || isTheater) {
+          targetParent.appendChild(state.ui.root);
+        } else {
+          targetParent.prepend(state.ui.root);
+        }
+      }
+
+      if (isNewMount || movedContainer || wasFullscreen !== isFullscreen) {
+        applySettingsToUI();
+        if (isFullscreen) {
+          applyFullscreenRect();
+        } else {
+          observePlayerHeight();
+          notifyYoutubePlayerResize();
+        }
+        if (state.isSynced) {
+          renderChatForCurrentTime(true);
+        }
+        tryAutoSyncFromCache(ytId);
+      } else {
+        syncPanelHeightToPlayer();
+        tryAutoSyncFromCache(ytId);
+      }
+    });
+  }
+
+  function reconcileDomState() {
+    if (window.location.pathname !== '/watch') {
+      if (
+        TCS.state.currentYoutubeId !== null ||
+        document.getElementById(PANEL_ID) ||
+        document.getElementById(HEADER_BTN_ID)
+      ) {
+        mountPanelIfWatchPage();
+      }
       return;
     }
 
-    if (state.currentYoutubeId !== ytId) {
-      if (state.currentYoutubeId) {
-        resetSessionState();
-      }
-      const cached = getCachedVodForYoutube(ytId);
-      state.isPanelVisible = cached ? cached.panelVisible !== false : false;
-    }
-    state.currentYoutubeId = ytId;
-    syncHeaderToggleButton();
-
-    if (!state.isPanelVisible) {
-      unmountPanelElement();
-      notifyYoutubePlayerResize();
-      return;
+    if (
+      !TCS.state.settings.hideHeaderButton &&
+      !document.getElementById(HEADER_BTN_ID)
+    ) {
+      runWithDomMutationGuard(() => syncHeaderToggleButton());
     }
 
-    const secondaryContainer =
-      document.querySelector('#secondary #secondary-inner') ||
-      document.querySelector('#secondary');
-
-    if (!secondaryContainer) return;
-
-    const watchFlexy = document.querySelector('ytd-watch-flexy');
-    const isFullscreen = Boolean(
-      (watchFlexy && watchFlexy.hasAttribute('fullscreen')) ||
-        document.fullscreenElement
-    );
-    const isTheater = Boolean(
-      watchFlexy && watchFlexy.hasAttribute('theater') && !isFullscreen
-    );
-
-    const isNewMount = !document.getElementById(PANEL_ID);
-    if (isNewMount && !state.ui) {
-      state.ui = buildPanelUI();
-    }
-
-    const wasFullscreen = state.ui.root.classList.contains(
-      'tcs-fullscreen-floating'
-    );
-    state.ui.root.classList.toggle('tcs-theater-fixed', isTheater);
-    state.ui.root.classList.toggle('tcs-fullscreen-floating', isFullscreen);
-
-    if (!isFullscreen && wasFullscreen) {
-      clearFullscreenInlineStyles();
-    }
-
-    const targetParent = isFullscreen
-      ? document.fullscreenElement || watchFlexy || document.body
-      : isTheater
-        ? document.body
-        : secondaryContainer;
-    const movedContainer = state.ui.root.parentElement !== targetParent;
-    if (movedContainer) {
-      if (isFullscreen || isTheater) {
-        targetParent.appendChild(state.ui.root);
-      } else {
-        targetParent.prepend(state.ui.root);
+    if (TCS.state.isPanelVisible) {
+      const panelEl = document.getElementById(PANEL_ID);
+      const watchFlexy = document.querySelector('ytd-watch-flexy');
+      const shouldBeFullscreen = Boolean(
+        (watchFlexy && watchFlexy.hasAttribute('fullscreen')) ||
+          document.fullscreenElement
+      );
+      const shouldBeTheater = Boolean(
+        watchFlexy &&
+          watchFlexy.hasAttribute('theater') &&
+          !shouldBeFullscreen
+      );
+      const isTheaterFixed = Boolean(
+        panelEl && panelEl.classList.contains('tcs-theater-fixed')
+      );
+      const isFullscreenFloating = Boolean(
+        panelEl && panelEl.classList.contains('tcs-fullscreen-floating')
+      );
+      if (
+        !panelEl ||
+        shouldBeTheater !== isTheaterFixed ||
+        shouldBeFullscreen !== isFullscreenFloating
+      ) {
+        mountPanelIfWatchPage();
       }
     }
 
-    if (isNewMount || movedContainer || wasFullscreen !== isFullscreen) {
-      applySettingsToUI();
-      if (isFullscreen) {
-        applyFullscreenRect();
-      } else {
-        observePlayerHeight();
-        notifyYoutubePlayerResize();
-      }
-      if (state.isSynced) {
+    if (
+      TCS.state.isSynced &&
+      (!TCS.state.videoEl || !TCS.state.videoEl.isConnected)
+    ) {
+      const currentVideo = document.querySelector('video.html5-main-video');
+      if (currentVideo) {
+        attachVideoListeners(currentVideo);
         renderChatForCurrentTime(true);
       }
-      tryAutoSyncFromCache(ytId);
-    } else {
-      syncPanelHeightToPlayer();
-      tryAutoSyncFromCache(ytId);
     }
+  }
+
+  function scheduleDomSync(delayMs = 150) {
+    if (domSyncTimer !== null) return;
+    domSyncTimer = setTimeout(() => {
+      domSyncTimer = null;
+      reconcileDomState();
+    }, delayMs);
   }
 
   TCS.actions = {
@@ -726,7 +828,11 @@
   });
 
   window.addEventListener('yt-navigate-finish', () => {
-    setTimeout(mountPanelIfWatchPage, 300);
+    if (!isBootstrapped) {
+      bootstrapExtension();
+      return;
+    }
+    setTimeout(mountPanelIfWatchPage, 250);
   });
 
   document.addEventListener('fullscreenchange', () => {
@@ -744,59 +850,91 @@
     }
   });
 
-  const domObserver = new MutationObserver(() => {
-    if (window.location.pathname === '/watch') {
-      if (
-        !TCS.state.settings.hideHeaderButton &&
-        !document.getElementById(HEADER_BTN_ID)
-      ) {
-        syncHeaderToggleButton();
-      }
-      if (TCS.state.isPanelVisible) {
-        const panelEl = document.getElementById(PANEL_ID);
-        const watchFlexy = document.querySelector('ytd-watch-flexy');
-        const shouldBeFullscreen = Boolean(
-          (watchFlexy && watchFlexy.hasAttribute('fullscreen')) ||
-            document.fullscreenElement
-        );
-        const shouldBeTheater = Boolean(
-          watchFlexy &&
-            watchFlexy.hasAttribute('theater') &&
-            !shouldBeFullscreen
-        );
-        const isTheaterFixed = Boolean(
-          panelEl && panelEl.classList.contains('tcs-theater-fixed')
-        );
-        const isFullscreenFloating = Boolean(
-          panelEl && panelEl.classList.contains('tcs-fullscreen-floating')
-        );
-        if (
-          !panelEl ||
-          shouldBeTheater !== isTheaterFixed ||
-          shouldBeFullscreen !== isFullscreenFloating
-        ) {
-          mountPanelIfWatchPage();
-        }
-      }
-      if (
-        TCS.state.isSynced &&
-        (!TCS.state.videoEl || !TCS.state.videoEl.isConnected)
-      ) {
-        const currentVideo = document.querySelector('video.html5-main-video');
-        if (currentVideo) {
-          attachVideoListeners(currentVideo);
-          renderChatForCurrentTime(true);
-        }
+  const domObserver = new MutationObserver((mutations) => {
+    if (isMutatingDom) return;
+    let hasRelevantMutation = false;
+    for (let i = 0; i < mutations.length; i++) {
+      if (!isOwnExtensionNode(mutations[i].target)) {
+        hasRelevantMutation = true;
+        break;
       }
     }
+    if (!hasRelevantMutation) return;
+    scheduleDomSync(150);
   });
 
-  domObserver.observe(document.documentElement, {
-    childList: true,
-    subtree: true,
-    attributes: true,
-    attributeFilter: ['theater', 'fullscreen'],
-  });
+  function isYoutubeShellReady() {
+    if (!document.body) return false;
+    if (window.location.pathname !== '/watch') {
+      return Boolean(document.querySelector('ytd-app'));
+    }
+    const hasWatchShell = Boolean(
+      document.querySelector('ytd-watch-flexy') &&
+        (document.querySelector('#movie_player') ||
+          document.querySelector('video.html5-main-video'))
+    );
+    return hasWatchShell;
+  }
 
-  mountPanelIfWatchPage();
+  function bootstrapExtension() {
+    if (isBootstrapped) return;
+    isBootstrapped = true;
+
+    const observeTarget = document.body || document.documentElement;
+    if (observeTarget) {
+      domObserver.observe(observeTarget, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['theater', 'fullscreen'],
+      });
+    }
+
+    mountPanelIfWatchPage();
+  }
+
+  function scheduleBootstrap() {
+    const startWhenShellReady = () => {
+      if (isBootstrapped) return;
+      if (isYoutubeShellReady()) {
+        requestAnimationFrame(bootstrapExtension);
+        return;
+      }
+      const startedAt = Date.now();
+      const poll = setInterval(() => {
+        if (isBootstrapped) {
+          clearInterval(poll);
+          return;
+        }
+        if (isYoutubeShellReady() || Date.now() - startedAt >= 4000) {
+          clearInterval(poll);
+          requestAnimationFrame(bootstrapExtension);
+        }
+      }, 200);
+    };
+
+    if (document.readyState === 'complete') {
+      startWhenShellReady();
+      return;
+    }
+
+    let loadFallbackTimer = setTimeout(() => {
+      loadFallbackTimer = null;
+      startWhenShellReady();
+    }, 3500);
+
+    window.addEventListener(
+      'load',
+      () => {
+        if (loadFallbackTimer !== null) {
+          clearTimeout(loadFallbackTimer);
+          loadFallbackTimer = null;
+        }
+        startWhenShellReady();
+      },
+      { once: true }
+    );
+  }
+
+  scheduleBootstrap();
 })();
