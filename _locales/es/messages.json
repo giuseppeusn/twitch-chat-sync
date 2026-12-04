@@ -247,14 +247,26 @@
   "clearVodTitle": {
     "message": "Limpiar / cambiar VOD"
   },
-  "recentVodsTitle": {
-    "message": "VODs recientes"
+  "clearHistoryBtn": {
+    "message": "Limpiar historial de VODs"
   },
-  "recentVodsEmpty": {
-    "message": "Aún no hay VODs recientes."
+  "clearHistoryModalTitle": {
+    "message": "¿Limpiar historial de VODs?"
+  },
+  "clearHistoryModalDesc": {
+    "message": "Esto eliminará todos los enlaces de VODs de Twitch y ajustes manuales guardados para los videos de YouTube."
+  },
+  "cancelLabel": {
+    "message": "Cancelar"
+  },
+  "clearHistoryConfirmBtn": {
+    "message": "Limpiar"
   },
   "openTwitchTimestampTitle": {
     "message": "Abrir VOD en Twitch en $TIME$",
     "placeholders": { "time": { "content": "$1" } }
+  },
+  "emoteDirectLink": {
+    "message": "Abrir imagen del emote"
   }
 }

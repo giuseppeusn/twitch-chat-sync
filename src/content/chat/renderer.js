@@ -58,6 +58,14 @@
     });
   }
 
+  function getLargeEmoteUrl(url, provider) {
+    if (!url) return '';
+    if (provider === 'BTTV') return url.replace(/\/1x$/, '/3x');
+    if (provider === '7TV') return url.replace(/\/1x\.webp$/, '/3x.webp');
+    if (provider === 'FFZ') return url.replace(/\/1$/, '/4');
+    return url;
+  }
+
   function createMessageElement(msg) {
     const state = TCS.state;
     const row = document.createElement('div');
@@ -120,14 +128,23 @@
       }
     }
 
-    const authorSpan = document.createElement('span');
-    authorSpan.className = 'tcs-chat-author';
+    let authorEl;
+    if (msg.authorLogin) {
+      authorEl = document.createElement('a');
+      authorEl.className = 'tcs-chat-author tcs-chat-author-link';
+      authorEl.href = `https://www.twitch.tv/${encodeURIComponent(msg.authorLogin)}`;
+      authorEl.target = '_blank';
+      authorEl.rel = 'noopener noreferrer';
+    } else {
+      authorEl = document.createElement('span');
+      authorEl.className = 'tcs-chat-author';
+    }
     const rawColor = msg.color || pickFallbackColor(msg.author);
-    authorSpan.style.color =
+    authorEl.style.color =
       state.settings.readableColors !== false
         ? getReadableColor(rawColor)
         : rawColor;
-    authorSpan.textContent = msg.author;
+    authorEl.textContent = msg.author;
 
     const sepSpan = document.createElement('span');
     sepSpan.className = 'tcs-chat-sep';
@@ -148,12 +165,19 @@
           continue;
         }
         const img = document.createElement('img');
-        img.className = 'tcs-chat-emote';
+        img.className = 'tcs-chat-emote tcs-chat-emote-clickable';
         img.alt = frag.text || 'emote';
         img.title = frag.text || 'Twitch Emote';
         const twitchEmoteUrl = `https://static-cdn.jtvnw.net/emoticons/v2/${encodeURIComponent(
           frag.emoteId
         )}/default/dark/1.0`;
+        const twitchLargeUrl = `https://static-cdn.jtvnw.net/emoticons/v2/${encodeURIComponent(
+          frag.emoteId
+        )}/default/dark/3.0`;
+        img.dataset.emoteName = frag.text || 'Twitch Emote';
+        img.dataset.emoteProvider = 'Twitch';
+        img.dataset.emoteUrl = twitchEmoteUrl;
+        img.dataset.emoteLargeUrl = twitchLargeUrl;
         bindAssetImage(img, twitchEmoteUrl, () => {
           if (!state.isAutoScrollPaused) scheduleScrollToBottom();
         });
@@ -187,9 +211,16 @@
 
         if (providerEnabled && thirdParty.url) {
           const img = document.createElement('img');
-          img.className = 'tcs-chat-emote';
+          img.className = 'tcs-chat-emote tcs-chat-emote-clickable';
           img.alt = token;
           img.title = `${token} (${thirdParty.provider})`;
+          img.dataset.emoteName = token;
+          img.dataset.emoteProvider = thirdParty.provider;
+          img.dataset.emoteUrl = thirdParty.url;
+          img.dataset.emoteLargeUrl = getLargeEmoteUrl(
+            thirdParty.url,
+            thirdParty.provider
+          );
           bindAssetImage(img, thirdParty.url, () => {
             if (!state.isAutoScrollPaused) scheduleScrollToBottom();
           });
@@ -200,7 +231,7 @@
       }
     }
 
-    row.append(authorSpan, sepSpan, textSpan);
+    row.append(authorEl, sepSpan, textSpan);
     return row;
   }
 

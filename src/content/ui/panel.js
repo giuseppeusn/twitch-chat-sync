@@ -13,7 +13,7 @@
     RELEASES_URL,
   } = TCS.constants;
   const { t } = TCS.i18n;
-  const { saveSettings, loadRecentVods } = TCS.storage;
+  const { saveSettings, clearVodCache } = TCS.storage;
   const { formatTimestamp, buildTwitchTimestampUrl, getReadableColor } = TCS.utils;
 
   function hexToRgb(hex) {
@@ -276,66 +276,33 @@
     if (!state.ui?.vodMetaBar || !state.ui?.vodChannelLabel || !state.ui?.vodTitleLabel) return;
     if (!vodMeta || (!vodMeta.channel && !vodMeta.title)) {
       state.ui.vodChannelLabel.textContent = "";
+      state.ui.vodChannelLabel.removeAttribute("href");
       state.ui.vodTitleLabel.textContent = "";
+      state.ui.vodTitleLabel.removeAttribute("href");
       state.ui.vodMetaBar.title = "";
       state.ui.vodMetaBar.classList.add("hidden");
       return;
     }
     const channel = vodMeta.channel || "Twitch";
+    const channelSlug = vodMeta.channelLogin || vodMeta.channel;
     const title = vodMeta.title || `VOD ${vodMeta.id || ""}`;
+
     state.ui.vodChannelLabel.textContent = channel;
+    if (channelSlug) {
+      state.ui.vodChannelLabel.href = `https://www.twitch.tv/${encodeURIComponent(channelSlug)}`;
+    } else {
+      state.ui.vodChannelLabel.removeAttribute("href");
+    }
+
     state.ui.vodTitleLabel.textContent = title;
+    if (vodMeta.id) {
+      state.ui.vodTitleLabel.href = `https://www.twitch.tv/videos/${encodeURIComponent(vodMeta.id)}`;
+    } else {
+      state.ui.vodTitleLabel.removeAttribute("href");
+    }
+
     state.ui.vodMetaBar.title = `${channel} — ${title}`;
     state.ui.vodMetaBar.classList.remove("hidden");
-  }
-
-  function closeRecentVodsDropdown() {
-    const state = TCS.state;
-    if (!state.ui?.recentVodsDropdown || !state.ui?.historyBtn) return;
-    state.ui.recentVodsDropdown.classList.add("hidden");
-    state.ui.historyBtn.classList.remove("active");
-  }
-
-  function renderRecentVodsDropdown() {
-    const state = TCS.state;
-    const dropdown = state.ui?.recentVodsDropdown;
-    if (!dropdown) return;
-    dropdown.textContent = "";
-
-    const recent = loadRecentVods();
-    if (recent.length === 0) {
-      const empty = document.createElement("div");
-      empty.className = "tcs-recent-empty";
-      empty.textContent = t("recentVodsEmpty", [], "No recent VODs yet.");
-      dropdown.appendChild(empty);
-      return;
-    }
-
-    for (const item of recent) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "tcs-recent-vod-item";
-      btn.title = item.title || item.vodUrl;
-
-      const ch = document.createElement("span");
-      ch.className = "tcs-recent-vod-channel";
-      ch.textContent = item.channel || "Twitch";
-
-      const title = document.createElement("span");
-      title.className = "tcs-recent-vod-title";
-      title.textContent = item.title || `VOD ${item.vodId}`;
-
-      btn.appendChild(ch);
-      btn.appendChild(title);
-      btn.addEventListener("click", () => {
-        if (!state.ui?.urlInput || state.isSyncing) return;
-        state.ui.urlInput.value = item.vodUrl;
-        syncClearButtonVisibility();
-        closeRecentVodsDropdown();
-        TCS.actions.startSyncFlow(0);
-      });
-      dropdown.appendChild(btn);
-    }
   }
 
   function updateOffsetIndicators(twitchTime) {
@@ -640,22 +607,20 @@
               spellcheck="false"
             />
             <button type="button" class="tcs-input-clear-btn hidden" title="${t("clearVodTitle", [], "Clear / switch VOD")}">✕</button>
-            <button type="button" class="tcs-history-btn" title="${t("recentVodsTitle", [], "Recent VODs")}">▾</button>
-            <div class="tcs-recent-vods-dropdown hidden"></div>
           </div>
           <button type="button" class="tcs-sync-btn">${t("syncBtn", [], "Sync")}</button>
         </div>
 
+        <div class="tcs-vod-meta hidden">
+          <a class="tcs-vod-channel" target="_blank" rel="noopener noreferrer"></a>
+          <a class="tcs-vod-title" target="_blank" rel="noopener noreferrer"></a>
+        </div>
         <div class="tcs-status-bar">
           <span class="tcs-status-dot tcs-dot-idle"></span>
           <span class="tcs-status-text">${t("statusIdle", [], "Paste a Twitch VOD URL to start.")}</span>
         </div>
         <div class="tcs-progress-wrap">
           <div class="tcs-progress-bar"></div>
-        </div>
-        <div class="tcs-vod-meta hidden">
-          <span class="tcs-vod-channel"></span>
-          <span class="tcs-vod-title"></span>
         </div>
 
         <div class="tcs-controls-bar">
@@ -692,6 +657,16 @@
             ${t("resumeScroll", [], "Chat paused • Resume scrolling")}
           </button>
 
+          <div class="tcs-emote-modal hidden" role="dialog" aria-modal="false">
+            <div class="tcs-emote-modal-card">
+              <button type="button" class="tcs-emote-modal-close" title="${t("closeLabel", [], "Close")}">✕</button>
+              <img class="tcs-emote-modal-img" alt="" />
+              <div class="tcs-emote-modal-name"></div>
+              <div class="tcs-emote-modal-origin"></div>
+              <a class="tcs-emote-modal-link" target="_blank" rel="noopener noreferrer">${t("emoteDirectLink", [], "Open emote image")}</a>
+            </div>
+          </div>
+
           <div class="tcs-settings-panel hidden">
             <div class="tcs-settings-header">
               <span>${t("settingsTitle", [], "Chat Settings")}</span>
@@ -704,6 +679,7 @@
                 <input type="checkbox" class="tcs-opt-hide-header-button" />
                 <span>${t("optHideHeaderButton", [], "Hide YouTube header button")}</span>
               </label>
+              <button type="button" class="tcs-clear-history-btn">${t("clearHistoryBtn", [], "Clear VOD history")}</button>
             </div>
 
             <div class="tcs-settings-divider"></div>
@@ -840,6 +816,16 @@
               </span>
             </div>
           </div>
+          <div class="tcs-confirm-modal hidden" role="dialog" aria-modal="true">
+            <div class="tcs-confirm-card">
+              <div class="tcs-confirm-title">${t("clearHistoryModalTitle", [], "Clear VOD history?")}</div>
+              <div class="tcs-confirm-desc">${t("clearHistoryModalDesc", [], "This will remove all saved Twitch VOD links and manual adjustments for YouTube videos.")}</div>
+              <div class="tcs-confirm-actions">
+                <button type="button" class="tcs-confirm-cancel">${t("cancelLabel", [], "Cancel")}</button>
+                <button type="button" class="tcs-confirm-ok">${t("clearHistoryConfirmBtn", [], "Clear")}</button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     `;
@@ -853,8 +839,6 @@
       inputWrap: root.querySelector(".tcs-input-wrap"),
       urlInput: root.querySelector(".tcs-url-input"),
       clearVodBtn: root.querySelector(".tcs-input-clear-btn"),
-      historyBtn: root.querySelector(".tcs-history-btn"),
-      recentVodsDropdown: root.querySelector(".tcs-recent-vods-dropdown"),
       syncBtn: root.querySelector(".tcs-sync-btn"),
       statusDot: root.querySelector(".tcs-status-dot"),
       statusText: root.querySelector(".tcs-status-text"),
@@ -872,6 +856,13 @@
       nudgeButtons: Array.from(root.querySelectorAll(".tcs-nudge-btn")),
       chatList: root.querySelector(".tcs-chat-list"),
       resumeScrollBtn: root.querySelector(".tcs-resume-scroll"),
+      emoteModal: root.querySelector(".tcs-emote-modal"),
+      emoteModalCard: root.querySelector(".tcs-emote-modal-card"),
+      emoteModalCloseBtn: root.querySelector(".tcs-emote-modal-close"),
+      emoteModalImg: root.querySelector(".tcs-emote-modal-img"),
+      emoteModalName: root.querySelector(".tcs-emote-modal-name"),
+      emoteModalOrigin: root.querySelector(".tcs-emote-modal-origin"),
+      emoteModalLink: root.querySelector(".tcs-emote-modal-link"),
       settingsBtn: root.querySelector(".tcs-settings-btn"),
       settingsPanel: root.querySelector(".tcs-settings-panel"),
       settingsCloseBtn: root.querySelector(".tcs-settings-close"),
@@ -885,6 +876,10 @@
       optHideSubs: root.querySelector(".tcs-opt-hide-subs"),
       optReadableColors: root.querySelector(".tcs-opt-readable-colors"),
       optHideHeaderButton: root.querySelector(".tcs-opt-hide-header-button"),
+      clearHistoryBtn: root.querySelector(".tcs-clear-history-btn"),
+      confirmModal: root.querySelector(".tcs-confirm-modal"),
+      confirmCancelBtn: root.querySelector(".tcs-confirm-cancel"),
+      confirmOkBtn: root.querySelector(".tcs-confirm-ok"),
       optFsBgEnabled: root.querySelector(".tcs-opt-fs-bg-enabled"),
       fsBgColorInput: root.querySelector(".tcs-fs-bg-color"),
       fsBgOpacitySlider: root.querySelector(".tcs-fs-bg-opacity-slider"),
@@ -1231,7 +1226,6 @@
     });
 
     ui.syncBtn.addEventListener("click", () => {
-      closeRecentVodsDropdown();
       TCS.actions.startSyncFlow(0);
     });
     ui.urlInput.addEventListener("input", () => {
@@ -1240,37 +1234,34 @@
     ui.urlInput.addEventListener("keydown", (e) => {
       e.stopPropagation();
       if (e.key === "Enter") {
-        closeRecentVodsDropdown();
         TCS.actions.startSyncFlow(0);
-      } else if (e.key === "Escape") {
-        closeRecentVodsDropdown();
       }
     });
     ui.urlInput.addEventListener("keyup", (e) => e.stopPropagation());
     ui.urlInput.addEventListener("keypress", (e) => e.stopPropagation());
 
     ui.clearVodBtn.addEventListener("click", () => {
-      closeRecentVodsDropdown();
       TCS.actions.clearVodSelection();
     });
 
-    ui.historyBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (state.isSyncing) return;
-      const isHidden = ui.recentVodsDropdown.classList.contains("hidden");
-      if (isHidden) {
-        renderRecentVodsDropdown();
-        ui.recentVodsDropdown.classList.remove("hidden");
-        ui.historyBtn.classList.add("active");
-      } else {
-        closeRecentVodsDropdown();
+    ui.clearHistoryBtn.addEventListener("click", () => {
+      ui.confirmModal.classList.remove("hidden");
+    });
+
+    ui.confirmCancelBtn.addEventListener("click", () => {
+      ui.confirmModal.classList.add("hidden");
+    });
+
+    ui.confirmModal.addEventListener("click", (e) => {
+      if (e.target === ui.confirmModal) {
+        ui.confirmModal.classList.add("hidden");
       }
     });
 
-    document.addEventListener("click", (e) => {
-      if (ui.inputWrap && !ui.inputWrap.contains(e.target)) {
-        closeRecentVodsDropdown();
-      }
+    ui.confirmOkBtn.addEventListener("click", () => {
+      clearVodCache();
+      state.autoSyncedYoutubeId = null;
+      ui.confirmModal.classList.add("hidden");
     });
 
     ui.nudgeButtons.forEach((btn) => {
@@ -1290,6 +1281,48 @@
       if (shouldPause !== state.isAutoScrollPaused) {
         state.isAutoScrollPaused = shouldPause;
         ui.resumeScrollBtn.classList.toggle("hidden", !shouldPause);
+      }
+    });
+
+    const closeEmoteModal = () => {
+      ui.emoteModal.classList.add("hidden");
+      ui.emoteModalImg.removeAttribute("src");
+    };
+
+    ui.chatList.addEventListener("click", (e) => {
+      const emoteEl = e.target.closest?.(".tcs-chat-emote-clickable");
+      if (!emoteEl) return;
+      const name = emoteEl.dataset.emoteName || "";
+      const provider = emoteEl.dataset.emoteProvider || "";
+      const url = emoteEl.dataset.emoteUrl || "";
+      const largeUrl = emoteEl.dataset.emoteLargeUrl || url;
+
+      ui.emoteModalName.textContent = name;
+      ui.emoteModalOrigin.textContent = provider;
+      ui.emoteModalLink.href = url;
+      ui.emoteModalImg.alt = name;
+      ui.emoteModalImg.removeAttribute("src");
+      ui.emoteModal.classList.remove("hidden");
+
+      TCS.chat.renderer.resolveAssetDataUrl(largeUrl).then((dataUrl) => {
+        if (dataUrl && !ui.emoteModal.classList.contains("hidden")) {
+          ui.emoteModalImg.src = dataUrl;
+          return;
+        }
+        if (url && url !== largeUrl) {
+          TCS.chat.renderer.resolveAssetDataUrl(url).then((fallbackUrl) => {
+            if (fallbackUrl && !ui.emoteModal.classList.contains("hidden")) {
+              ui.emoteModalImg.src = fallbackUrl;
+            }
+          });
+        }
+      });
+    });
+
+    ui.emoteModalCloseBtn.addEventListener("click", closeEmoteModal);
+    ui.emoteModal.addEventListener("click", (e) => {
+      if (e.target === ui.emoteModal) {
+        closeEmoteModal();
       }
     });
 

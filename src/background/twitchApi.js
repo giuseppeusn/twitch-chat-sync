@@ -118,6 +118,7 @@ export async function fetchVodMetadataAndStoryboards(vodId) {
       title: video.title || `VOD ${video.id}`,
       lengthSeconds: Number(video.lengthSeconds) || 0,
       channel: video.owner?.displayName || video.owner?.login || 'Twitch',
+      channelLogin: video.owner?.login || null,
       channelId: video.owner?.id || null,
     },
     storyboard: {
@@ -283,6 +284,7 @@ function normalizeCommentNode(edge) {
 
   const author =
     node.commenter?.displayName || node.commenter?.login || t('anonymousAuthor', [], 'Anonymous');
+  const authorLogin = node.commenter?.login || null;
 
   const createdAtMs = node.createdAt ? Date.parse(node.createdAt) : NaN;
 
@@ -291,6 +293,7 @@ function normalizeCommentNode(edge) {
     offsetSeconds: Number(node.contentOffsetSeconds) || 0,
     createdAtMs: Number.isFinite(createdAtMs) ? createdAtMs : null,
     author,
+    authorLogin,
     color: node.message.userColor || null,
     badges,
     fragments,

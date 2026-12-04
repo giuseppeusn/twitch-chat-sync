@@ -235,14 +235,26 @@
   "clearVodTitle": {
     "message": "Clear / switch VOD"
   },
-  "recentVodsTitle": {
-    "message": "Recent VODs"
+  "clearHistoryBtn": {
+    "message": "Clear VOD history"
   },
-  "recentVodsEmpty": {
-    "message": "No recent VODs yet."
+  "clearHistoryModalTitle": {
+    "message": "Clear VOD history?"
+  },
+  "clearHistoryModalDesc": {
+    "message": "This will remove all saved Twitch VOD links and manual adjustments for YouTube videos."
+  },
+  "cancelLabel": {
+    "message": "Cancel"
+  },
+  "clearHistoryConfirmBtn": {
+    "message": "Clear"
   },
   "openTwitchTimestampTitle": {
     "message": "Open Twitch VOD at $TIME$",
     "placeholders": { "time": { "content": "$1" } }
+  },
+  "emoteDirectLink": {
+    "message": "Open emote image"
   }
 }
