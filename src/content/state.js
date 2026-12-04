@@ -10,8 +10,9 @@
     vodMeta: null,
     isSyncing: false,
     syncAbortId: 0,
+    onSyncAbort: null,
     isSynced: false,
-    isPanelVisible: Boolean(initialSettings.panelVisible),
+    isPanelVisible: false,
     autoSyncedYoutubeId: null,
 
     calculatedOffset: 0,
@@ -29,6 +30,7 @@
     isFetchingChat: false,
     chatEndedOffset: null,
     activeAlertKey: null,
+    activeAlertType: null,
     dismissedAlertKey: null,
 
     badgesMap: {},

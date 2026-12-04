@@ -555,6 +555,39 @@
       }
     }
 
+    for (let i = 1; i < fused.length - 1; ) {
+      const prev = fused[i - 1];
+      const mid = fused[i];
+      const next = fused[i + 1];
+      const avgFlank = (prev.offset + next.offset) * 0.5;
+      if (
+        Math.abs(prev.offset - next.offset) < 8 &&
+        Math.abs(mid.offset - avgFlank) <= 25 &&
+        mid.strong < prev.strong + next.strong
+      ) {
+        const wl = Math.max(1, prev.strong);
+        const wr = Math.max(1, next.strong);
+        prev.offset = (prev.offset * wl + next.offset * wr) / (wl + wr);
+        prev.jEnd = next.jEnd;
+        prev.meanSim = (prev.meanSim * wl + next.meanSim * wr) / (wl + wr);
+        const mergedEv = collectSegmentEvidence(
+          z,
+          matrix,
+          twInterval,
+          ytInterval,
+          prev.offset,
+          prev.jStart,
+          prev.jEnd
+        );
+        prev.evidence = mergedEv;
+        prev.strong = mergedEv.filter((e) => e.z >= SYNC_EVIDENCE_Z).length;
+        prev.sumZ = mergedEv.reduce((acc, e) => acc + e.z, 0);
+        fused.splice(i, 2);
+      } else {
+        i += 1;
+      }
+    }
+
     for (let s = 1; s < fused.length; s++) {
       const prev = fused[s - 1];
       const cur = fused[s];
@@ -602,18 +635,23 @@
     return chosen;
   }
 
-  function computeStoryboardConfidence(margin, strongMeanSim) {
+  function computeStoryboardConfidence(margin, strongMeanSim, strongRatio = 1) {
     const sepFactor = 1 / (1 + Math.exp(-(margin - 1.5) * 0.9));
     const baseSim = strongMeanSim > 0 ? strongMeanSim : 0.65;
-    if (margin >= 1.5) {
+    if (margin >= 2.5) {
       return Math.max(
         0,
         Math.min(95, Math.round((baseSim * 0.65 + sepFactor * 0.35) * 100))
       );
     }
+    const coverageScale =
+      strongRatio < 0.3 ? Math.max(0.5, strongRatio / 0.3) : 1;
     return Math.max(
       0,
-      Math.min(90, Math.round(Math.min(baseSim, sepFactor) * 100))
+      Math.min(
+        90,
+        Math.round(Math.min(baseSim, sepFactor) * coverageScale * 100)
+      )
     );
   }
 
@@ -652,7 +690,7 @@
         (peaks[0].score > bestRun.peaks[0].score * 1.05 &&
           peaks[0].score > bestRun.peaks[0].score + 0.5)
       ) {
-        bestRun = { twInterval, peaks };
+        bestRun = { twInterval, peaks, scan };
       }
     }
 
@@ -713,12 +751,47 @@
         p !== peaks[0] &&
         segments.every((s) => Math.abs(s.offset - p.offset) > unrelatedSep)
     );
-    const margin = peaks[0].score - (competitor ? competitor.score : 0);
+    let competitorScore = competitor ? competitor.score : null;
+    if (competitorScore === null) {
+      let bestUnrelated = -Infinity;
+      const { scores, oMin, step } = bestRun.scan;
+      for (let k = 0; k < scores.length; k++) {
+        const sc = scores[k];
+        if (!Number.isFinite(sc) || sc <= bestUnrelated) continue;
+        const off = oMin + k * step;
+        if (
+          Math.abs(off - peaks[0].offset) > unrelatedSep &&
+          segments.every((s) => Math.abs(s.offset - off) > unrelatedSep)
+        ) {
+          bestUnrelated = sc;
+        }
+      }
+      if (Number.isFinite(bestUnrelated)) {
+        competitorScore = bestUnrelated;
+      } else if (peaks.length > 1) {
+        competitorScore = peaks[peaks.length - 1].score;
+      } else {
+        competitorScore = 0;
+      }
+    }
+    const margin = peaks[0].score - competitorScore;
     const primarySeg = segments.reduce(
       (a, b) => (b.sumZ > a.sumZ ? b : a),
       segments[0]
     );
-    const confidence = computeStoryboardConfidence(margin, primarySeg.meanSim);
+    const totalStrongFrames = segments.reduce(
+      (acc, s) => acc + (s.strongFrames || 0),
+      0
+    );
+    const strongRatio =
+      peaks[0].validCount >= 10
+        ? totalStrongFrames / peaks[0].validCount
+        : 1;
+    const confidence = computeStoryboardConfidence(
+      margin,
+      primarySeg.meanSim,
+      strongRatio
+    );
 
     return {
       twInterval,

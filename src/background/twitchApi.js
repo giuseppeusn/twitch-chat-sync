@@ -12,6 +12,9 @@ export async function fetchVodMetadataAndStoryboards(vodId) {
         lengthSeconds
         seekPreviewsURL
         animatedPreviewURL
+        resourceRestriction {
+          type
+        }
         owner {
           id
           login
@@ -29,18 +32,32 @@ export async function fetchVodMetadataAndStoryboards(vodId) {
 
   const video = gqlResult?.data?.video;
   if (!video) {
-    throw new Error(t('bgVodNotFound', [String(vodId)], `VOD "${vodId}" not found on Twitch.`));
+    const err = new Error(t('bgVodNotFound', [String(vodId)], `VOD "${vodId}" not found on Twitch.`));
+    err.code = 'VOD_NOT_FOUND';
+    throw err;
   }
 
   if (!video.seekPreviewsURL) {
-    throw new Error(t('bgMissingSeekPreviews', [], 'Twitch did not return seekPreviewsURL for this VOD.'));
+    const restrictionType = video.resourceRestriction?.type || '';
+    const isSubOnly = restrictionType.toUpperCase().includes('SUB');
+    const err = new Error(
+      isSubOnly
+        ? t('bgVodSubOnly', [], 'This VOD is restricted to subscribers only and cannot be accessed.')
+        : t('bgMissingSeekPreviews', [], 'Twitch did not return seekPreviewsURL for this VOD.')
+    );
+    err.code = isSubOnly ? 'VOD_SUB_ONLY' : 'VOD_NO_STORYBOARDS';
+    throw err;
   }
 
   const specResponse = await fetch(video.seekPreviewsURL);
   if (!specResponse.ok) {
-    throw new Error(
+    const err = new Error(
       t('bgStoryboardManifestHttp', [String(specResponse.status)], `Failed to download storyboard manifest (HTTP ${specResponse.status}).`)
     );
+    if (specResponse.status === 401 || specResponse.status === 403) {
+      err.code = 'VOD_RESTRICTED';
+    }
+    throw err;
   }
 
   const specs = await specResponse.json();
@@ -101,6 +118,7 @@ export async function fetchVodMetadataAndStoryboards(vodId) {
       title: video.title || `VOD ${video.id}`,
       lengthSeconds: Number(video.lengthSeconds) || 0,
       channel: video.owner?.displayName || video.owner?.login || 'Twitch',
+      channelLogin: video.owner?.login || null,
       channelId: video.owner?.id || null,
     },
     storyboard: {
@@ -266,6 +284,7 @@ function normalizeCommentNode(edge) {
 
   const author =
     node.commenter?.displayName || node.commenter?.login || t('anonymousAuthor', [], 'Anonymous');
+  const authorLogin = node.commenter?.login || null;
 
   const createdAtMs = node.createdAt ? Date.parse(node.createdAt) : NaN;
 
@@ -274,6 +293,7 @@ function normalizeCommentNode(edge) {
     offsetSeconds: Number(node.contentOffsetSeconds) || 0,
     createdAtMs: Number.isFinite(createdAtMs) ? createdAtMs : null,
     author,
+    authorLogin,
     color: node.message.userColor || null,
     badges,
     fragments,

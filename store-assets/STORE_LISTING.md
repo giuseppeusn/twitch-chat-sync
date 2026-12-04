@@ -9,7 +9,7 @@ Simply paste a Twitch VOD URL or ID while watching a YouTube video, and the exte
 Key features:
 • Automatic visual synchronization using hybrid storyboard matching and ±1s video-frame refinement
 • Automatic detection of edited cuts in YouTube highlights
-• Full support for Twitch global/channel badges, native Twitch emotes, BetterTTV (BTTV), and 7TV emotes
+• Full support for Twitch global/channel badges, native Twitch emotes, BetterTTV (BTTV), 7TV, and FrankerFaceZ (FFZ) emotes
 • Manual fine-tuning controls (-30s, -5s, -1s, +1s, +5s, +30s) and smart auto-scroll pause
 • Customizable dark mode panel with adjustable font size, timestamp toggle, and subscription message filter
 • 7-day per-video cache so previously synced videos load automatically
@@ -32,7 +32,7 @@ Basta colar o link ou ID do VOD da Twitch enquanto assiste a um vídeo no YouTub
 Principais recursos:
 • Sincronização visual automática com refinamento de ±1s nos frames do vídeo
 • Detecção automática de cortes editados no vídeo do YouTube
-• Suporte completo a badges globais/do canal da Twitch, emotes nativos da Twitch, BetterTTV (BTTV) e 7TV
+• Suporte completo a badges globais/do canal da Twitch, emotes nativos da Twitch, BetterTTV (BTTV), 7TV e FrankerFaceZ (FFZ)
 • Controles de ajuste fino manual (-30s, -5s, -1s, +1s, +5s, +30s) e pausa inteligente de auto-scroll
 • Painel dark mode personalizável com tamanho de texto ajustável, opção de ocultar minutagem e filtro de inscrições
 • Cache local de 7 dias por vídeo para restaurar sincronizações anteriores automaticamente
@@ -55,7 +55,7 @@ Solo pega el enlace o ID del VOD de Twitch mientras ves un video en YouTube: la 
 Características principales:
 • Sincronización visual automática con refinamiento de ±1s en los fotogramas del video
 • Detección automática de cortes editados en videos de YouTube
-• Compatibilidad completa con insignias globales y de canal de Twitch, emotes nativos de Twitch, BetterTTV (BTTV) y 7TV
+• Compatibilidad completa con insignias globales y de canal de Twitch, emotes nativos de Twitch, BetterTTV (BTTV), 7TV y FrankerFaceZ (FFZ)
 • Controles de ajuste fino manual (-30s, -5s, -1s, +1s, +5s, +30s) y pausa inteligente de desplazamiento automático
 • Panel en modo oscuro personalizable con tamaño de texto ajustable, marcas de tiempo y filtro de suscripciones
 • Caché local de 7 días por video para restaurar sincronizaciones anteriores automáticamente

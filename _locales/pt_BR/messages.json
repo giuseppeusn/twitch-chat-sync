@@ -5,7 +5,7 @@
   },
   "actionTitle": { "message": "Twitch Chat Sync — Exibir / fechar chat" },
   "panelTitle": { "message": "Twitch Chat Sync" },
-  "settingsBtnTitle": { "message": "Configurações do chat" },
+  "settingsBtnTitle": { "message": "Configurações" },
   "collapseBtnTitle": { "message": "Recolher / expandir" },
   "closeBtnTitle": { "message": "Fechar chat" },
   "urlPlaceholder": { "message": "Cole o link do VOD da Twitch..." },
@@ -16,7 +16,7 @@
   "manualAdjustTitle": { "message": "Ajuste fino manual" },
   "chatPlaceholder": { "message": "O chat sincronizado aparecerá aqui." },
   "resumeScroll": { "message": "Chat pausado • Retomar rolagem" },
-  "settingsTitle": { "message": "Configurações do chat" },
+  "settingsTitle": { "message": "Configurações" },
   "closeLabel": { "message": "Fechar" },
   "fontSizeLabel": { "message": "Tamanho do texto" },
   "previewLabel": { "message": "Preview" },
@@ -25,7 +25,7 @@
   "optBttvEmotes": { "message": "Emotes do BTTV" },
   "opt7tvEmotes": { "message": "Emotes do 7TV" },
   "optTimestamps": { "message": "Minutagem das mensagens" },
-  "optHideSubs": { "message": "Ocultar mensagens de inscrição" },
+  "optHideSubs": { "message": "Mensagens de inscrição" },
   "overlayTitle": { "message": "Sincronizando chat da Twitch" },
   "overlayPreparing": { "message": "Preparando sincronização..." },
   "overlayHint": {
@@ -169,5 +169,108 @@
   "optReadableColors": { "message": "Cores legíveis" },
   "optReadableColorsDesc": {
     "message": "Exibe cores dos nomes com maior contraste (evita nomes difíceis de ler)."
+  },
+  "optHideHeaderButton": { "message": "Ocultar botão no cabeçalho do YouTube" },
+  "generalSettingsTitle": { "message": "Geral" },
+  "chatSettingsTitle": { "message": "Chat e aparência" },
+  "previewSubText": { "message": "se inscreveu com Prime." },
+  "optHideHeaderButtonDesc": {
+    "message": "Oculta o botão de abrir/fechar o chat ao lado do botão Criar no cabeçalho do YouTube."
+  },
+  "fontSizeDesc": {
+    "message": "Ajusta proporcionalmente o tamanho da fonte das mensagens, minutagem, badges e emotes."
+  },
+  "optTwitchEmotesDesc": {
+    "message": "Exibe os emotes nativos da Twitch como imagens em vez de texto."
+  },
+  "optBttvEmotesDesc": {
+    "message": "Exibe os emotes globais e do canal do BetterTTV (BTTV) como imagens."
+  },
+  "opt7tvEmotesDesc": {
+    "message": "Exibe os emotes globais e do canal do 7TV como imagens."
+  },
+  "optTimestampsDesc": {
+    "message": "Exibe o horário do VOD da Twitch antes de cada mensagem do chat."
+  },
+  "optHideSubsDesc": {
+    "message": "Exibe ou oculta avisos de inscrição e Prime no chat."
+  },
+  "optFsBgEnabledDesc": {
+    "message": "Ativa ou desativa a cor de fundo da caixa do chat no modo tela cheia."
+  },
+  "optFsTextOutlineDesc": {
+    "message": "Adiciona contorno escuro ao texto do chat no modo tela cheia para melhorar a leitura."
+  },
+  "optFsHideControlsDesc": {
+    "message": "Mantém o cabeçalho e os controles ocultos em tela cheia até você passar o mouse sobre o painel."
+  },
+  "fsBgOpacityDesc": {
+    "message": "Controla a transparência do fundo do chat no modo tela cheia."
+  },
+  "fsTextOpacityDesc": {
+    "message": "Controla a transparência das mensagens do chat no modo tela cheia."
+  },
+  "alertExtensionUpdated": {
+    "message": "Extensão atualizada para a v$VERSION$.",
+    "placeholders": { "version": { "content": "$1" } }
+  },
+  "alertViewChanges": {
+    "message": "Ver alterações"
+  },
+  "settingsVersionLabel": {
+    "message": "Versão"
+  },
+  "settingsChangelogTitle": {
+    "message": "Ver releases e changelog"
+  },
+  "bgVodSubOnly": {
+    "message": "Esta VOD é restrita apenas para inscritos (subscribers) e não pode ser acessada."
+  },
+  "errorExtensionContextInvalidated": {
+    "message": "A extensão foi atualizada ou recarregada. Recarregue esta página do YouTube e tente novamente."
+  },
+  "alertVodNotFound": {
+    "message": "VOD \"$VOD_ID$\" não encontrada na Twitch. Verifique se o link é válido ou se a VOD foi excluída.",
+    "placeholders": { "vod_id": { "content": "$1" } }
+  },
+  "alertVodRestricted": {
+    "message": "Esta VOD é restrita (ex.: apenas para inscritos) e não pode ser acessada sem autenticação na Twitch."
+  },
+  "optFfzEmotes": {
+    "message": "Emotes FFZ"
+  },
+  "optFfzEmotesDesc": {
+    "message": "Exibe os emotes globais e do canal do FrankerFaceZ (FFZ) como imagens."
+  },
+  "clearVodTitle": {
+    "message": "Limpar / trocar VOD"
+  },
+  "clearHistoryBtn": {
+    "message": "Limpar histórico de VODs"
+  },
+  "clearHistoryModalTitle": {
+    "message": "Limpar histórico de VODs?"
+  },
+  "clearHistoryModalDesc": {
+    "message": "Isso removerá todos os links de VODs da Twitch e ajustes manuais salvos para os vídeos do YouTube."
+  },
+  "cancelLabel": {
+    "message": "Cancelar"
+  },
+  "clearHistoryConfirmBtn": {
+    "message": "Limpar"
+  },
+  "openTwitchTimestampTitle": {
+    "message": "Abrir VOD na Twitch em $TIME$",
+    "placeholders": { "time": { "content": "$1" } }
+  },
+  "emoteDirectLink": {
+    "message": "Abrir imagem do emote"
+  },
+  "optAllEmotes": {
+    "message": "Todos os emotes"
+  },
+  "optAllEmotesDesc": {
+    "message": "Ativa ou desativa todos os provedores de emotes de uma vez."
   }
 }

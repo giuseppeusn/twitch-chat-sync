@@ -72,13 +72,22 @@
           finish();
         } else {
           videoEl.addEventListener('loadeddata', finish, { once: true });
+          videoEl.addEventListener('canplay', finish, { once: true });
+          videoEl.addEventListener('canplaythrough', finish, { once: true });
         }
       };
 
       const cleanup = () => {
         videoEl.removeEventListener('seeked', onSeeked);
         videoEl.removeEventListener('loadeddata', finish);
+        videoEl.removeEventListener('canplay', finish);
+        videoEl.removeEventListener('canplaythrough', finish);
       };
+
+      if (!videoEl.isConnected) {
+        reject(new Error('Video element disconnected.'));
+        return;
+      }
 
       if (
         Math.abs(videoEl.currentTime - targetTime) < 0.2 &&
@@ -207,21 +216,125 @@
     );
   }
 
-  async function refineOffsetWithVideoScan(videoEl, aligned, twSigs, abortId) {
+  function isAdShowing() {
     const playerContainer = document.querySelector('.html5-video-player');
-    if (playerContainer && playerContainer.classList.contains('ad-showing')) {
-      return { refined: false, peakSim: 0, reason: 'ad-showing' };
+    return Boolean(
+      playerContainer && playerContainer.classList.contains('ad-showing')
+    );
+  }
+
+  function resolveActiveVideoEl(videoEl) {
+    if (videoEl && videoEl.isConnected) return videoEl;
+    return document.querySelector('video.html5-main-video') || videoEl || null;
+  }
+
+  function waitForVideoMetadataReady(videoEl, abortId, timeoutMs = 6000) {
+    const inspect = (allowMetadataOnly = false) => {
+      if (TCS.state.syncAbortId !== abortId) {
+        return { status: 'aborted' };
+      }
+      if (isAdShowing()) {
+        return { status: 'ad-showing' };
+      }
+      const el = resolveActiveVideoEl(videoEl);
+      const duration = Number.isFinite(el?.duration) ? el.duration : 0;
+      const minReadyState = allowMetadataOnly ? 1 : 2;
+      if (el && el.readyState >= minReadyState && el.videoWidth > 0 && duration > 0) {
+        if (duration < 15) {
+          return { status: 'video-too-short', videoEl: el };
+        }
+        return { status: 'ready', videoEl: el };
+      }
+      return { status: 'pending', videoEl: el };
+    };
+
+    const initial = inspect(false);
+    if (initial.status !== 'pending') {
+      return Promise.resolve(initial);
     }
 
-    const duration = Number.isFinite(videoEl?.duration) ? videoEl.duration : 0;
-    if (
-      !videoEl ||
-      videoEl.readyState < 1 ||
-      !videoEl.videoWidth ||
-      duration < 15
-    ) {
-      return { refined: false, peakSim: 0, reason: 'video-not-ready' };
+    return new Promise((resolve) => {
+      let settled = false;
+      let listenedEl = initial.videoEl;
+      const events = [
+        'loadedmetadata',
+        'loadeddata',
+        'canplay',
+        'canplaythrough',
+        'durationchange',
+        'resize',
+      ];
+
+      const detach = (el) => {
+        if (!el) return;
+        for (const ev of events) {
+          el.removeEventListener(ev, check);
+        }
+      };
+
+      const attach = (el) => {
+        if (!el) return;
+        for (const ev of events) {
+          el.addEventListener(ev, check);
+        }
+      };
+
+      const finish = (result) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        clearInterval(poll);
+        detach(listenedEl);
+        resolve(result);
+      };
+
+      const check = () => {
+        const res = inspect();
+        if (res.status !== 'pending') {
+          finish(res);
+          return;
+        }
+        if (res.videoEl !== listenedEl) {
+          detach(listenedEl);
+          listenedEl = res.videoEl;
+          attach(listenedEl);
+        }
+      };
+
+      attach(listenedEl);
+      const poll = setInterval(check, 150);
+      const timer = setTimeout(() => {
+        const res = inspect(true);
+        if (res.status === 'pending') {
+          const el = res.videoEl;
+          const diag = el
+            ? `rs=${el.readyState},w=${el.videoWidth},d=${Number.isFinite(el.duration) ? Math.round(el.duration) : el.duration},p=${el.paused}`
+            : 'no-el';
+          finish({
+            status: `video-not-ready(${diag})`,
+            videoEl: el,
+          });
+        } else {
+          finish(res);
+        }
+      }, timeoutMs);
+    });
+  }
+
+  async function refineOffsetWithVideoScan(videoEl, aligned, twSigs, abortId) {
+    const readiness = await waitForVideoMetadataReady(videoEl, abortId, 6000);
+    if (readiness.status === 'aborted') {
+      throw new Error(t('errorSyncCancelled', [], 'Sync cancelled.'));
     }
+    if (readiness.status === 'ad-showing') {
+      return { refined: false, peakSim: 0, reason: 'ad-showing' };
+    }
+    if (readiness.status !== 'ready') {
+      return { refined: false, peakSim: 0, reason: readiness.status };
+    }
+
+    videoEl = readiness.videoEl;
+    const duration = Number.isFinite(videoEl?.duration) ? videoEl.duration : 0;
 
     const twInterval = aligned.twInterval;
     const segments = aligned.segments || [];
@@ -238,7 +351,7 @@
     canvas.height = VIDEO_SAMPLE_H;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
-    const deadline = Date.now() + 15000;
+    const deadline = Date.now() + 20000;
     const sigCache = new Map();
     const getVideoSigAt = async (sec) => {
       const timeSec = Math.max(1, Math.min(duration - 1, Math.round(sec)));
@@ -250,7 +363,7 @@
         return null;
       }
       try {
-        await waitForSeekAndFrame(videoEl, timeSec, 4000);
+        await waitForSeekAndFrame(videoEl, timeSec, 4500);
       } catch (seekErr) {
         if (TCS.state.syncAbortId !== abortId) throw seekErr;
         return null;
@@ -265,11 +378,19 @@
       if (!anchorSig) return null;
       let bestT = centerYt;
       let bestSim = -1;
+      let consecutiveFailures = 0;
       const minT = Math.max(1, Math.floor(centerYt - halfWin));
       const maxT = Math.min(duration - 1, Math.ceil(centerYt + halfWin));
       for (let timeSec = minT; timeSec <= maxT; timeSec += step) {
         const sig = await getVideoSigAt(timeSec);
-        if (!sig) continue;
+        if (!sig) {
+          consecutiveFailures += 1;
+          if (consecutiveFailures >= 3 && bestSim < 0) {
+            return null;
+          }
+          continue;
+        }
+        consecutiveFailures = 0;
         const s = compareSignatures(sig, anchorSig);
         if (s > bestSim) {
           bestSim = s;
@@ -382,6 +503,9 @@
       let anyRefined = false;
       let bestPeakSim = 0;
       let totalConfirmed = 0;
+      let confirmedSegments = 0;
+      let evaluatedSegments = 0;
+      const testedSegments = segsToRefine.length;
 
       const buildSpacedAnchors = (seg, baseOffset, existingAnchors, maxCount = 3) => {
         const segStart = Math.max(5, Number(seg.ytStart) || 0);
@@ -421,11 +545,15 @@
 
       for (const seg of segsToRefine) {
         let res = await refineSingleOffset(seg.offset, seg.anchors);
+        let segEvaluated = Boolean(res && res.results && res.results.length > 0);
         if (!res || !res.confirmed || res.peakSim < 0.91) {
           const baseOffset = res && res.confirmed ? res.offsetSeconds : seg.offset;
           const extraAnchors = buildSpacedAnchors(seg, baseOffset, seg.anchors, 3);
           if (extraAnchors.length > 0) {
             const extraRes = await refineSingleOffset(baseOffset, extraAnchors);
+            if (extraRes && extraRes.results && extraRes.results.length > 0) {
+              segEvaluated = true;
+            }
             if (
               extraRes &&
               extraRes.confirmed &&
@@ -435,11 +563,15 @@
             }
           }
         }
+        if (segEvaluated) {
+          evaluatedSegments += 1;
+        }
         if (res && res.confirmed) {
           seg.offset = res.offsetSeconds;
           anyRefined = true;
           bestPeakSim = Math.max(bestPeakSim, res.peakSim);
           totalConfirmed += res.confirmedCount;
+          confirmedSegments += 1;
         }
       }
 
@@ -482,16 +614,26 @@
             anyRefined = true;
             bestPeakSim = res.peakSim;
             totalConfirmed = res.confirmedCount;
+            confirmedSegments = 1;
             break;
           }
         }
       }
 
+      let skipReason = null;
+      if (!anyRefined && evaluatedSegments === 0) {
+        skipReason = `seek-timeout(rs=${videoEl.readyState},w=${videoEl.videoWidth},conn=${videoEl.isConnected})`;
+      }
+
       return {
         refined: anyRefined,
+        reason: skipReason,
         offsetSeconds: segments[0].offset,
         peakSim: bestPeakSim,
         confirmedAnchors: totalConfirmed,
+        confirmedSegments,
+        evaluatedSegments,
+        testedSegments,
       };
     } catch (err) {
       if (TCS.state.syncAbortId !== abortId) throw err;

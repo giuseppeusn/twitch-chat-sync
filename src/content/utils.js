@@ -7,17 +7,32 @@
 
   function sendBackgroundMessage(payload) {
     return new Promise((resolve, reject) => {
+      if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
+        const err = new Error(
+          t(
+            'errorExtensionContextInvalidated',
+            [],
+            'Extension was updated or reloaded. Refresh this YouTube page and try again.'
+          )
+        );
+        err.code = 'CONTEXT_INVALIDATED';
+        reject(err);
+        return;
+      }
+
       chrome.runtime.sendMessage(payload, (response) => {
         if (chrome.runtime.lastError) {
           reject(new Error(chrome.runtime.lastError.message));
           return;
         }
         if (!response || !response.ok) {
-          reject(
-            new Error(
-              response?.error || t('errorUnknownWorker', [], 'Unknown Service Worker error.')
-            )
+          const err = new Error(
+            response?.error || t('errorUnknownWorker', [], 'Unknown Service Worker error.')
           );
+          if (response?.errorCode) {
+            err.code = response.errorCode;
+          }
+          reject(err);
           return;
         }
         resolve(response.data);
@@ -46,6 +61,15 @@
     const secs = safe % 60;
     const pad = (n) => String(n).padStart(2, '0');
     return `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
+  }
+
+  function buildTwitchTimestampUrl(vodId, totalSeconds) {
+    if (!vodId) return '';
+    const safe = Math.max(0, Math.floor(totalSeconds || 0));
+    const hrs = Math.floor(safe / 3600);
+    const mins = Math.floor((safe % 3600) / 60);
+    const secs = safe % 60;
+    return `https://www.twitch.tv/videos/${encodeURIComponent(vodId)}?t=${hrs}h${mins}m${secs}s`;
   }
 
   function pickFallbackColor(username) {
@@ -209,6 +233,7 @@
     extractVodId,
     getYoutubeVideoId,
     formatTimestamp,
+    buildTwitchTimestampUrl,
     pickFallbackColor,
     getReadableColor,
     getSegmentOffsetAt,

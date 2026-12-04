@@ -19,7 +19,7 @@ A Chrome extension (Manifest V3) that automatically discovers the exact start ti
 - **Automatic visual synchronization:** compares YouTube and Twitch storyboards using a hybrid visual signature (NCC `16×16` + dHash `8×8` H+V + RGB L1) with double z-score normalization.
 - **Edited cut detection:** uses sparse Viterbi dynamic programming to detect edited cuts in YouTube videos and keep the chat aligned across segments.
 - **±1s multi-anchor refinement:** refines storyboard alignment against actual YouTube video frames for second-level accuracy.
-- **Rich Twitch chat rendering:** supports Twitch global and channel badges, native Twitch emotes, **BetterTTV (BTTV)**, and **7TV** emotes.
+- **Rich Twitch chat rendering:** supports Twitch global and channel badges, native Twitch emotes, **BetterTTV (BTTV)**, **7TV**, and **FrankerFaceZ (FFZ)** emotes, with clickable author/VOD links and emote preview.
 - **Fine-tuning and playback controls:** manual offset adjustment (`-30s`, `-5s`, `-1s`, `+1s`, `+5s`, `+30s`), smart auto-scroll pause, and on-demand chat range loading.
 - **Customizable UI:** Twitch-inspired dark mode panel with adjustable font size, live preview, timestamp toggle, and subscription notice filter.
 - **7-day VOD cache:** automatically remembers the linked Twitch VOD and manual offset per YouTube video.
@@ -65,7 +65,7 @@ This extension is free, open-source, and has no ads or tracking. If you enjoy us
 ## How to use
 
 1. Open any YouTube video (`/watch?v=...`).
-2. Click the **Twitch Chat Sync** extension icon in the Chrome toolbar to open the chat panel.
+2. Click the **Twitch Chat Sync** extension icon in the Chrome toolbar (or the chat toggle button in the YouTube player header) to open the chat panel.
 3. Paste the Twitch VOD URL (e.g., `https://www.twitch.tv/videos/123456789`) or VOD ID.
 4. Click **Sync** (or press `Enter`) and wait a few seconds while storyboards are aligned.
 5. Enjoy the synchronized Twitch chat. Use the `-30s` / `+30s` buttons if you need minor manual adjustments.
@@ -74,7 +74,7 @@ This extension is free, open-source, and has no ads or tracking. If you enjoy us
 
 ## How it works
 
-1. **Service worker (`src/background/`):** handles cross-origin requests to Twitch GraphQL (`gql.twitch.tv/gql`), YouTube watch pages, BTTV, and 7TV APIs, converting sprite sheets and emote/badge images into data URLs to avoid CORS/CSP issues.
+1. **Service worker (`src/background/`):** handles cross-origin requests to Twitch GraphQL (`gql.twitch.tv/gql`), YouTube watch pages, BTTV, 7TV, and FFZ APIs, converting sprite sheets and emote/badge images into data URLs to avoid CORS/CSP issues.
 2. **Content script (`src/content/`):** extracts anti-aliased visual signatures from storyboards, runs global Stouffer alignment + sparse Viterbi segmentation, refines the offset against `<video>` frames, and renders the chat window in sync with `timeupdate` and `seeked` events.
 
 For technical details, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/SYNC_ALGORITHM.md](docs/SYNC_ALGORITHM.md).

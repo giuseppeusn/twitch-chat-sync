@@ -1,9 +1,11 @@
 {
   "extName": { "message": "Twitch Chat Sync for YouTube" },
-  "extDescription": { "message": "Automatically syncs Twitch VOD chat with YouTube videos 100% client-side using storyboards and visual matching." },
+  "extDescription": {
+    "message": "Automatically syncs Twitch VOD chat with YouTube videos 100% client-side using storyboards and visual matching."
+  },
   "actionTitle": { "message": "Twitch Chat Sync — Show / hide chat" },
   "panelTitle": { "message": "Twitch Chat Sync" },
-  "settingsBtnTitle": { "message": "Chat settings" },
+  "settingsBtnTitle": { "message": "Settings" },
   "collapseBtnTitle": { "message": "Collapse / expand" },
   "closeBtnTitle": { "message": "Close chat" },
   "urlPlaceholder": { "message": "Paste Twitch VOD link..." },
@@ -14,7 +16,7 @@
   "manualAdjustTitle": { "message": "Manual fine-tuning" },
   "chatPlaceholder": { "message": "Synced chat will appear here." },
   "resumeScroll": { "message": "Chat paused • Resume scrolling" },
-  "settingsTitle": { "message": "Chat settings" },
+  "settingsTitle": { "message": "Settings" },
   "closeLabel": { "message": "Close" },
   "fontSizeLabel": { "message": "Text size" },
   "previewLabel": { "message": "Preview" },
@@ -23,7 +25,7 @@
   "optBttvEmotes": { "message": "BTTV emotes" },
   "opt7tvEmotes": { "message": "7TV emotes" },
   "optTimestamps": { "message": "Message timestamps" },
-  "optHideSubs": { "message": "Hide subscription messages" },
+  "optHideSubs": { "message": "Subscription messages" },
   "overlayTitle": { "message": "Syncing Twitch chat" },
   "overlayPreparing": { "message": "Preparing sync..." },
   "overlayHint": { "message": "Player controls locked during sync" },
@@ -31,9 +33,13 @@
     "message": "Waiting for messages at $TIME$...",
     "placeholders": { "time": { "content": "$1" } }
   },
-  "errorInvalidUrl": { "message": "Invalid URL. Paste a link like https://www.twitch.tv/videos/123456789" },
+  "errorInvalidUrl": {
+    "message": "Invalid URL. Paste a link like https://www.twitch.tv/videos/123456789"
+  },
   "errorNoPlayer": { "message": "YouTube player not found on this page." },
-  "statusFetchingStoryboards": { "message": "Fetching Twitch and YouTube storyboards..." },
+  "statusFetchingStoryboards": {
+    "message": "Fetching Twitch and YouTube storyboards..."
+  },
   "statusDownloadingStoryboards": {
     "message": "Downloading storyboards ($TW$ Twitch + $YT$ YouTube)...",
     "placeholders": {
@@ -41,8 +47,12 @@
       "yt": { "content": "$2" }
     }
   },
-  "statusAligningTimeline": { "message": "Aligning full timeline (multi-frame)..." },
-  "statusRefiningPrecision": { "message": "Refining precision to ±1 second (multi-anchor)..." },
+  "statusAligningTimeline": {
+    "message": "Aligning full timeline (multi-frame)..."
+  },
+  "statusRefiningPrecision": {
+    "message": "Refining precision to ±1 second (multi-anchor)..."
+  },
   "statusCapturingSamples": { "message": "Capturing YouTube frame samples..." },
   "statusComparingFrames": {
     "message": "Comparing frames ($COUNT$ sprites)...",
@@ -77,31 +87,51 @@
     "placeholders": { "count": { "content": "$1" } }
   },
   "errorSyncFailed": { "message": "Failed to sync VOD." },
-  "errorChatLoadFailed": { "message": "Failed to load messages for this timestamp." },
+  "errorChatLoadFailed": {
+    "message": "Failed to load messages for this timestamp."
+  },
   "errorSyncCancelled": { "message": "Sync cancelled." },
   "errorImageDecode": { "message": "Failed to decode storyboard image." },
-  "errorSeekTimeout": { "message": "Timed out waiting for YouTube player to load frame at 00:05." },
-  "errorAdShowing": { "message": "An ad is playing on YouTube. Wait or skip the ad and try again." },
-  "errorPlayerNotReady": { "message": "YouTube video player is not ready yet." },
-  "errorNoStoryboardFrames": { "message": "No storyboard frames could be analyzed." },
-  "errorAlignStoryboards": { "message": "Could not align YouTube and Twitch storyboards." },
+  "errorSeekTimeout": {
+    "message": "Timed out waiting for YouTube player to load frame at 00:05."
+  },
+  "errorAdShowing": {
+    "message": "An ad is playing on YouTube. Wait or skip the ad and try again."
+  },
+  "errorPlayerNotReady": {
+    "message": "YouTube video player is not ready yet."
+  },
+  "errorNoStoryboardFrames": {
+    "message": "No storyboard frames could be analyzed."
+  },
+  "errorAlignStoryboards": {
+    "message": "Could not align YouTube and Twitch storyboards."
+  },
   "errorUnknownWorker": { "message": "Unknown service worker error." },
   "bgVodNotFound": {
     "message": "VOD \"$VODID$\" not found on Twitch (it may have expired, be sub-only, or have an invalid ID).",
     "placeholders": { "vodid": { "content": "$1" } }
   },
-  "bgMissingSeekPreviews": { "message": "Twitch did not return seekPreviewsURL for this VOD. It may still be processing." },
+  "bgMissingSeekPreviews": {
+    "message": "Twitch did not return seekPreviewsURL for this VOD. It may still be processing."
+  },
   "bgStoryboardManifestHttp": {
     "message": "Failed to download storyboard manifest (HTTP $STATUS$).",
     "placeholders": { "status": { "content": "$1" } }
   },
-  "bgStoryboardManifestEmpty": { "message": "Storyboard manifest is empty or has an unexpected format." },
-  "bgNoValidStoryboardTier": { "message": "No valid storyboard tier found in manifest." },
+  "bgStoryboardManifestEmpty": {
+    "message": "Storyboard manifest is empty or has an unexpected format."
+  },
+  "bgNoValidStoryboardTier": {
+    "message": "No valid storyboard tier found in manifest."
+  },
   "bgYoutubeFetchHttp": {
     "message": "Failed to fetch YouTube page (HTTP $STATUS$).",
     "placeholders": { "status": { "content": "$1" } }
   },
-  "bgHlsNotEnabled": { "message": "HLS refinement is not enabled yet; using storyboard offset." },
+  "bgHlsNotEnabled": {
+    "message": "HLS refinement is not enabled yet; using storyboard offset."
+  },
   "bgUnknownAction": {
     "message": "Unknown action: $ACTION$",
     "placeholders": { "action": { "content": "$1" } }
@@ -111,7 +141,9 @@
     "message": "Low match ($CONF$%). This link may not belong to this video, or the stream may have dropped and restarted in another VOD. Please check the link.",
     "placeholders": { "conf": { "content": "$1" } }
   },
-  "warnChatEnded": { "message": "Chat stopped returning messages. The stream may have dropped making this link obsolete — check for a new link or try syncing again." },
+  "warnChatEnded": {
+    "message": "Chat stopped returning messages. The stream may have dropped making this link obsolete — check for a new link or try syncing again."
+  },
   "fsSettingsTitle": { "message": "Fullscreen mode" },
   "optFsBgEnabled": { "message": "Chat background" },
   "fsBgColorLabel": { "message": "Background color" },
@@ -124,8 +156,111 @@
     "message": "Low match ($CONF$%). Sync cancelled.",
     "placeholders": { "conf": { "content": "$1" } }
   },
-  "optReadableColors": { "message": "Readable Colors" },
+  "optReadableColors": { "message": "Readable colors" },
   "optReadableColorsDesc": {
     "message": "Show username colors with higher contrast (prevents hard to read names)."
+  },
+  "optHideHeaderButton": { "message": "Hide YouTube header button" },
+  "generalSettingsTitle": { "message": "General" },
+  "chatSettingsTitle": { "message": "Chat & Appearance" },
+  "previewSubText": { "message": "subscribed with Prime." },
+  "optHideHeaderButtonDesc": {
+    "message": "Hides the Twitch Chat Sync toggle button next to the Create button in the YouTube header."
+  },
+  "fontSizeDesc": {
+    "message": "Adjusts the chat message font size, timestamps, badges, and emotes proportionally."
+  },
+  "optTwitchEmotesDesc": {
+    "message": "Displays native Twitch emotes as images instead of plain text."
+  },
+  "optBttvEmotesDesc": {
+    "message": "Displays BetterTTV (BTTV) channel and global emotes as images."
+  },
+  "opt7tvEmotesDesc": {
+    "message": "Displays 7TV channel and global emotes as images."
+  },
+  "optTimestampsDesc": {
+    "message": "Shows the Twitch VOD timestamp before each chat message."
+  },
+  "optHideSubsDesc": {
+    "message": "Shows or hides Twitch subscription and Prime notices in the chat."
+  },
+  "optFsBgEnabledDesc": {
+    "message": "Enables or disables the chat box background in fullscreen mode."
+  },
+  "optFsTextOutlineDesc": {
+    "message": "Adds a dark outline around chat text in fullscreen mode for better readability."
+  },
+  "optFsHideControlsDesc": {
+    "message": "Keeps header and sync controls hidden in fullscreen until you hover over the panel."
+  },
+  "fsBgOpacityDesc": {
+    "message": "Controls the transparency of the chat background in fullscreen mode."
+  },
+  "fsTextOpacityDesc": {
+    "message": "Controls the transparency of chat messages in fullscreen mode."
+  },
+  "alertExtensionUpdated": {
+    "message": "Extension updated to v$VERSION$.",
+    "placeholders": { "version": { "content": "$1" } }
+  },
+  "alertViewChanges": {
+    "message": "See what's new"
+  },
+  "settingsVersionLabel": {
+    "message": "Version"
+  },
+  "settingsChangelogTitle": {
+    "message": "View releases and changelog"
+  },
+  "bgVodSubOnly": {
+    "message": "This VOD is restricted to subscribers only and cannot be accessed."
+  },
+  "errorExtensionContextInvalidated": {
+    "message": "Extension was updated or reloaded. Refresh this YouTube page and try again."
+  },
+  "alertVodNotFound": {
+    "message": "VOD \"$VOD_ID$\" was not found on Twitch. Check if the link is valid or if the VOD has been deleted.",
+    "placeholders": { "vod_id": { "content": "$1" } }
+  },
+  "alertVodRestricted": {
+    "message": "This VOD is restricted (e.g. subscriber-only) and cannot be accessed without Twitch authentication."
+  },
+  "optFfzEmotes": {
+    "message": "FFZ Emotes"
+  },
+  "optFfzEmotesDesc": {
+    "message": "Displays FrankerFaceZ (FFZ) channel and global emotes as images."
+  },
+  "clearVodTitle": {
+    "message": "Clear / switch VOD"
+  },
+  "clearHistoryBtn": {
+    "message": "Clear VOD history"
+  },
+  "clearHistoryModalTitle": {
+    "message": "Clear VOD history?"
+  },
+  "clearHistoryModalDesc": {
+    "message": "This will remove all saved Twitch VOD links and manual adjustments for YouTube videos."
+  },
+  "cancelLabel": {
+    "message": "Cancel"
+  },
+  "clearHistoryConfirmBtn": {
+    "message": "Clear"
+  },
+  "openTwitchTimestampTitle": {
+    "message": "Open Twitch VOD at $TIME$",
+    "placeholders": { "time": { "content": "$1" } }
+  },
+  "emoteDirectLink": {
+    "message": "Open emote image"
+  },
+  "optAllEmotes": {
+    "message": "All emotes"
+  },
+  "optAllEmotesDesc": {
+    "message": "Toggles all emote providers at once."
   }
 }

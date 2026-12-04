@@ -8,6 +8,7 @@
     VOD_CACHE_STORAGE_KEY,
     VOD_CACHE_TTL_MS,
     VOD_CACHE_MAX_ENTRIES,
+    LAST_SEEN_VERSION_STORAGE_KEY,
   } = TCS.constants;
 
   function loadSettings() {
@@ -41,11 +42,12 @@
         showTwitchEmotes: parsed.showTwitchEmotes !== false,
         showBttvEmotes: parsed.showBttvEmotes !== false,
         show7tvEmotes: parsed.show7tvEmotes !== false,
+        showFfzEmotes: parsed.showFfzEmotes !== false,
         showTimestamps: parsed.showTimestamps !== false,
         hideSubscriptions: Boolean(parsed.hideSubscriptions),
         readableColors: parsed.readableColors !== false,
         compactMode: Boolean(parsed.compactMode),
-        panelVisible: Boolean(parsed.panelVisible),
+        hideHeaderButton: Boolean(parsed.hideHeaderButton),
         fullscreenBgEnabled: parsed.fullscreenBgEnabled !== false,
         fullscreenBgColor: /^#[0-9a-fA-F]{6}$/.test(parsed.fullscreenBgColor)
           ? parsed.fullscreenBgColor
@@ -169,6 +171,40 @@
     }
   }
 
+  function removeCachedVodForYoutube(ytId) {
+    if (!ytId) return;
+    try {
+      const cache = readVodCache();
+      if (!Object.prototype.hasOwnProperty.call(cache, ytId)) return;
+      delete cache[ytId];
+      localStorage.setItem(VOD_CACHE_STORAGE_KEY, JSON.stringify(cache));
+    } catch {
+    }
+  }
+
+  function clearVodCache() {
+    try {
+      localStorage.removeItem(VOD_CACHE_STORAGE_KEY);
+    } catch {
+    }
+  }
+
+  function getLastSeenVersion() {
+    try {
+      return localStorage.getItem(LAST_SEEN_VERSION_STORAGE_KEY) || null;
+    } catch {
+      return null;
+    }
+  }
+
+  function setLastSeenVersion(version) {
+    if (!version) return;
+    try {
+      localStorage.setItem(LAST_SEEN_VERSION_STORAGE_KEY, String(version));
+    } catch {
+    }
+  }
+
   TCS.storage = {
     loadSettings,
     saveSettings,
@@ -177,5 +213,9 @@
     saveCachedVodForYoutube,
     updateCachedManualAdjustment,
     updateCachedPanelVisible,
+    removeCachedVodForYoutube,
+    clearVodCache,
+    getLastSeenVersion,
+    setLastSeenVersion,
   };
 })();

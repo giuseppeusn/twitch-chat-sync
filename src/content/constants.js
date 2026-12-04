@@ -5,6 +5,7 @@
 
   TCS.constants = {
     PANEL_ID: 'tcs-root-panel',
+    HEADER_BTN_ID: 'tcs-header-toggle-btn',
     PLAYER_OVERLAY_ID: 'tcs-player-overlay',
     LOG_PREFIX: '[TwitchChatSync]',
     SIG_GRID_W: 16,
@@ -37,11 +38,12 @@
       showTwitchEmotes: true,
       showBttvEmotes: true,
       show7tvEmotes: true,
+      showFfzEmotes: true,
       showTimestamps: true,
       hideSubscriptions: false,
       readableColors: true,
       compactMode: false,
-      panelVisible: false,
+      hideHeaderButton: false,
       fullscreenBgEnabled: true,
       fullscreenBgColor: '#18181b',
       fullscreenBgOpacity: 80,
@@ -53,6 +55,9 @@
     VOD_CACHE_STORAGE_KEY: 'tcs_vod_cache_v1',
     VOD_CACHE_TTL_MS: 7 * 24 * 60 * 60 * 1000,
     VOD_CACHE_MAX_ENTRIES: 200,
+    LAST_SEEN_VERSION_STORAGE_KEY: 'tcs_last_seen_version_v1',
+    INFO_ALERT_DURATION_MS: 10000,
+    RELEASES_URL: 'https://github.com/giuseppeusn/twitch-chat-sync/releases',
     FALLBACK_TWITCH_COLORS: [
       '#FF4F4F',
       '#00B894',
