@@ -10,6 +10,7 @@
     vodMeta: null,
     isSyncing: false,
     syncAbortId: 0,
+    onSyncAbort: null,
     isSynced: false,
     isPanelVisible: false,
     autoSyncedYoutubeId: null,
