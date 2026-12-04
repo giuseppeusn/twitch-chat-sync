@@ -1115,7 +1115,7 @@ body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flex
 }
 
 .tcs-clear-history-btn {
-  align-self: flex-start;
+  align-self: center;
   margin-top: 4px;
   padding: 5px 10px;
   border-radius: 6px;
@@ -1276,6 +1276,34 @@ body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flex
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.tcs-emotes-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tcs-check-master {
+  font-weight: 600;
+}
+
+.tcs-emote-subchecks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-left: 6px;
+  padding-left: 12px;
+  border-left: 2px solid var(--tcs-border);
+}
+
+.tcs-check-item.tcs-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.tcs-check-item.tcs-disabled input[type="checkbox"] {
+  cursor: not-allowed;
 }
 
 .tcs-check-item {

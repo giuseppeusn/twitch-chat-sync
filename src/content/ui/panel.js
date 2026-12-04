@@ -359,31 +359,35 @@
     if (state.ui.fontSlider) {
       state.ui.fontSlider.value = String(fontSize);
     }
-    if (state.ui.optTwitchEmotes) {
-      state.ui.optTwitchEmotes.checked = s.showTwitchEmotes;
-    }
-    if (state.ui.optBttvEmotes) {
-      state.ui.optBttvEmotes.checked = s.showBttvEmotes;
-    }
-    if (state.ui.opt7tvEmotes) {
-      state.ui.opt7tvEmotes.checked = s.show7tvEmotes;
-    }
-    if (state.ui.optFfzEmotes) {
-      state.ui.optFfzEmotes.checked = s.showFfzEmotes;
-    }
+    const allEmotesOn =
+      s.showTwitchEmotes &&
+      s.showBttvEmotes &&
+      s.show7tvEmotes &&
+      s.showFfzEmotes;
+    const someEmotesOn =
+      s.showTwitchEmotes ||
+      s.showBttvEmotes ||
+      s.show7tvEmotes ||
+      s.showFfzEmotes;
+
     if (state.ui.optAllEmotes) {
-      const allEmotesOn =
-        s.showTwitchEmotes &&
-        s.showBttvEmotes &&
-        s.show7tvEmotes &&
-        s.showFfzEmotes;
-      const someEmotesOn =
-        s.showTwitchEmotes ||
-        s.showBttvEmotes ||
-        s.show7tvEmotes ||
-        s.showFfzEmotes;
       state.ui.optAllEmotes.checked = allEmotesOn;
       state.ui.optAllEmotes.indeterminate = someEmotesOn && !allEmotesOn;
+    }
+    const emoteCheckboxes = [
+      [state.ui.optTwitchEmotes, s.showTwitchEmotes],
+      [state.ui.optBttvEmotes, s.showBttvEmotes],
+      [state.ui.opt7tvEmotes, s.show7tvEmotes],
+      [state.ui.optFfzEmotes, s.showFfzEmotes],
+    ];
+    for (const [el, checked] of emoteCheckboxes) {
+      if (!el) continue;
+      el.checked = checked;
+      el.disabled = allEmotesOn;
+      const label = el.closest(".tcs-check-item");
+      if (label) {
+        label.classList.toggle("tcs-disabled", allEmotesOn);
+      }
     }
     if (state.ui.optTimestamps) {
       state.ui.optTimestamps.checked = s.showTimestamps;
@@ -750,27 +754,32 @@
               </div>
             </div>
 
-            <div class="tcs-setting-checks">
-              <label class="tcs-check-item" title="${t("optAllEmotesDesc", [], "Toggles all emote providers at once.")}">
+            <div class="tcs-emotes-group">
+              <label class="tcs-check-item tcs-check-master" title="${t("optAllEmotesDesc", [], "Toggles all emote providers at once.")}">
                 <input type="checkbox" class="tcs-opt-all-emotes" checked />
                 <span>${t("optAllEmotes", [], "All emotes")}</span>
               </label>
-              <label class="tcs-check-item" title="${t("optTwitchEmotesDesc", [], "Displays native Twitch emotes as images instead of plain text.")}">
-                <input type="checkbox" class="tcs-opt-twitch-emotes" checked />
-                <span>${t("optTwitchEmotes", [], "Twitch Emotes")}</span>
-              </label>
-              <label class="tcs-check-item" title="${t("optBttvEmotesDesc", [], "Displays BetterTTV (BTTV) channel and global emotes as images.")}">
-                <input type="checkbox" class="tcs-opt-bttv-emotes" checked />
-                <span>${t("optBttvEmotes", [], "BTTV Emotes")}</span>
-              </label>
-              <label class="tcs-check-item" title="${t("opt7tvEmotesDesc", [], "Displays 7TV channel and global emotes as images.")}">
-                <input type="checkbox" class="tcs-opt-7tv-emotes" checked />
-                <span>${t("opt7tvEmotes", [], "7TV Emotes")}</span>
-              </label>
-              <label class="tcs-check-item" title="${t("optFfzEmotesDesc", [], "Displays FrankerFaceZ (FFZ) channel and global emotes as images.")}">
-                <input type="checkbox" class="tcs-opt-ffz-emotes" checked />
-                <span>${t("optFfzEmotes", [], "FFZ Emotes")}</span>
-              </label>
+              <div class="tcs-emote-subchecks">
+                <label class="tcs-check-item" title="${t("optTwitchEmotesDesc", [], "Displays native Twitch emotes as images instead of plain text.")}">
+                  <input type="checkbox" class="tcs-opt-twitch-emotes" checked />
+                  <span>${t("optTwitchEmotes", [], "Twitch Emotes")}</span>
+                </label>
+                <label class="tcs-check-item" title="${t("optBttvEmotesDesc", [], "Displays BetterTTV (BTTV) channel and global emotes as images.")}">
+                  <input type="checkbox" class="tcs-opt-bttv-emotes" checked />
+                  <span>${t("optBttvEmotes", [], "BTTV Emotes")}</span>
+                </label>
+                <label class="tcs-check-item" title="${t("opt7tvEmotesDesc", [], "Displays 7TV channel and global emotes as images.")}">
+                  <input type="checkbox" class="tcs-opt-7tv-emotes" checked />
+                  <span>${t("opt7tvEmotes", [], "7TV Emotes")}</span>
+                </label>
+                <label class="tcs-check-item" title="${t("optFfzEmotesDesc", [], "Displays FrankerFaceZ (FFZ) channel and global emotes as images.")}">
+                  <input type="checkbox" class="tcs-opt-ffz-emotes" checked />
+                  <span>${t("optFfzEmotes", [], "FFZ Emotes")}</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="tcs-setting-checks">
               <label class="tcs-check-item" title="${t("optTimestampsDesc", [], "Shows the Twitch VOD timestamp before each chat message.")}">
                 <input type="checkbox" class="tcs-opt-timestamps" checked />
                 <span>${t("optTimestamps", [], "Message timestamps")}</span>
