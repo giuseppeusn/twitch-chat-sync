@@ -66,6 +66,7 @@ chrome.runtime.onMessage.addListener((request, _sender, sendResponse) => {
       sendResponse({
         ok: false,
         error: error instanceof Error ? error.message : String(error),
+        errorCode: error?.code || null,
       });
     }
   })();

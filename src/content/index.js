@@ -503,10 +503,38 @@
     } catch (err) {
       if (state.syncAbortId !== abortId) return;
       console.error(LOG_PREFIX, err);
-      setStatus(
-        'error',
-        err.message || t('errorSyncFailed', [], 'Failed to sync VOD.')
-      );
+      const errorMsg =
+        err?.message || t('errorSyncFailed', [], 'Failed to sync VOD.');
+      setStatus('error', errorMsg);
+
+      if (err?.code === 'CONTEXT_INVALIDATED') {
+        setAlert('sync_error_context', errorMsg, { type: 'error' });
+      } else if (err?.code === 'VOD_NOT_FOUND') {
+        setAlert(
+          'sync_error_vod_not_found',
+          t(
+            'alertVodNotFound',
+            [vodId],
+            `VOD "${vodId}" was not found on Twitch. Check if the link is valid or if the VOD has been deleted.`
+          ),
+          { type: 'error' }
+        );
+      } else if (
+        err?.code === 'VOD_SUB_ONLY' ||
+        err?.code === 'VOD_RESTRICTED'
+      ) {
+        setAlert(
+          'sync_error_vod_restricted',
+          t(
+            'alertVodRestricted',
+            [],
+            'This VOD is restricted (e.g. subscriber-only) and cannot be accessed without Twitch authentication.'
+          ),
+          { type: 'error' }
+        );
+      } else {
+        setAlert('sync_error_generic', errorMsg, { type: 'error' });
+      }
       setProgress(0);
     } finally {
       videoEl.removeEventListener('play', onSyncPreventPlay);

@@ -7,17 +7,32 @@
 
   function sendBackgroundMessage(payload) {
     return new Promise((resolve, reject) => {
+      if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
+        const err = new Error(
+          t(
+            'errorExtensionContextInvalidated',
+            [],
+            'Extension was updated or reloaded. Refresh this YouTube page and try again.'
+          )
+        );
+        err.code = 'CONTEXT_INVALIDATED';
+        reject(err);
+        return;
+      }
+
       chrome.runtime.sendMessage(payload, (response) => {
         if (chrome.runtime.lastError) {
           reject(new Error(chrome.runtime.lastError.message));
           return;
         }
         if (!response || !response.ok) {
-          reject(
-            new Error(
-              response?.error || t('errorUnknownWorker', [], 'Unknown Service Worker error.')
-            )
+          const err = new Error(
+            response?.error || t('errorUnknownWorker', [], 'Unknown Service Worker error.')
           );
+          if (response?.errorCode) {
+            err.code = response.errorCode;
+          }
+          reject(err);
           return;
         }
         resolve(response.data);

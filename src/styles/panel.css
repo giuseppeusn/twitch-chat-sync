@@ -76,6 +76,12 @@ body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flex
   border-right-color: rgba(34, 211, 238, 0.35);
 }
 
+#tcs-root-panel.tcs-panel.tcs-fullscreen-floating .tcs-alert-banner.tcs-alert-error {
+  background: rgba(40, 18, 20, 0.92);
+  border-left-color: rgba(255, 82, 82, 0.4);
+  border-right-color: rgba(255, 82, 82, 0.4);
+}
+
 #tcs-root-panel.tcs-panel.tcs-fullscreen-floating .tcs-controls-bar {
   background: var(--tcs-surface);
   border-left: 1px solid var(--tcs-border);
@@ -520,6 +526,13 @@ body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flex
   border-top-color: rgba(34, 211, 238, 0.35);
   border-bottom-color: rgba(34, 211, 238, 0.35);
   color: var(--tcs-info);
+}
+
+.tcs-alert-banner.tcs-alert-error {
+  background: rgba(255, 82, 82, 0.12);
+  border-top-color: rgba(255, 82, 82, 0.35);
+  border-bottom-color: rgba(255, 82, 82, 0.35);
+  color: var(--tcs-error);
 }
 
 .tcs-alert-banner.tcs-alert-has-timer {

@@ -176,6 +176,7 @@
       state.ui.alertBanner.classList.add("hidden");
       state.ui.alertBanner.classList.remove(
         "tcs-alert-info",
+        "tcs-alert-error",
         "tcs-alert-has-timer",
       );
       state.ui.alertText.textContent = "";
@@ -216,6 +217,7 @@
     }
 
     state.ui.alertBanner.classList.toggle("tcs-alert-info", type === "info");
+    state.ui.alertBanner.classList.toggle("tcs-alert-error", type === "error");
     const hasTimer = Number(autoCloseMs) > 0;
     state.ui.alertBanner.classList.toggle("tcs-alert-has-timer", hasTimer);
     state.ui.alertBanner.classList.remove("hidden");

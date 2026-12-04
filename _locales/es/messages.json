@@ -224,5 +224,18 @@
   },
   "settingsChangelogTitle": {
     "message": "Ver lanzamientos y changelog"
+  },
+  "bgVodSubOnly": {
+    "message": "Este VOD es solo para suscriptores y no se puede acceder a él."
+  },
+  "errorExtensionContextInvalidated": {
+    "message": "La extensión se actualizó o recargó. Recarga esta página de YouTube e inténtalo de nuevo."
+  },
+  "alertVodNotFound": {
+    "message": "VOD \"$VOD_ID$\" no encontrado en Twitch. Verifica si el enlace es válido o si el VOD fue eliminado.",
+    "placeholders": { "vod_id": { "content": "$1" } }
+  },
+  "alertVodRestricted": {
+    "message": "Este VOD es restringido (ej. solo para suscriptores) y no se puede acceder sin autenticación de Twitch."
   }
 }
