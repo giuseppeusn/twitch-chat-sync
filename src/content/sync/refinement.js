@@ -420,7 +420,11 @@
       };
     };
 
-    const refineSingleOffset = async (baseOffset, anchors) => {
+    const refineSingleOffset = async (
+      baseOffset,
+      anchors,
+      initialHalfWin = 10
+    ) => {
       const validAnchors = (anchors || []).filter((a) => {
         const est = a.twIdx * twInterval - baseOffset;
         return twSigs[a.twIdx] && est >= 5 && est <= duration - 5;
@@ -436,11 +440,12 @@
         let r;
         if (lockDelta !== null) {
           r = await scanAnchor(a.twIdx, estYt - lockDelta, 2, 1);
-          if (r && r.bestSim < 0.76) {
-            r = await scanAnchor(a.twIdx, estYt, 10, 2);
+          if (r && r.bestSim < 0.76 && initialHalfWin > 3) {
+            r = await scanAnchor(a.twIdx, estYt, initialHalfWin, 2);
           }
         } else {
-          r = await scanAnchor(a.twIdx, estYt, 10, 2);
+          const initialStep = initialHalfWin <= 3 ? 1 : 2;
+          r = await scanAnchor(a.twIdx, estYt, initialHalfWin, initialStep);
           if (r && r.bestSim >= 0.78) {
             lockDelta = r.impliedOffset - baseOffset;
           }
@@ -470,8 +475,10 @@
         .sort((a, b) => a - b);
       const medianSim = sims[Math.floor(sims.length / 2)];
 
+      const singleAnchorMinSim = results.length >= 2 ? 0.88 : 0.84;
       const isReliable =
-        consistent.length >= 2 || (confirmed.length === 1 && medianSim >= 0.84);
+        consistent.length >= 2 ||
+        (confirmed.length === 1 && medianSim >= singleAnchorMinSim);
       return {
         confirmed: isReliable,
         offsetSeconds: Math.max(0, Math.round(medianOffset)),
@@ -543,6 +550,7 @@
         return picked;
       };
 
+      const confirmedSegMap = new Map();
       for (const seg of segsToRefine) {
         let res = await refineSingleOffset(seg.offset, seg.anchors);
         let segEvaluated = Boolean(res && res.results && res.results.length > 0);
@@ -563,15 +571,92 @@
             }
           }
         }
+
+        const segIdx = segments.indexOf(seg);
+        if (segIdx >= 0 && seg !== primarySeg) {
+          const adjConfirmed = [segments[segIdx - 1], segments[segIdx + 1]]
+            .filter((adj) => adj && confirmedSegMap.has(adj))
+            .filter((adj) => {
+              const curOff = res && res.confirmed ? res.offsetSeconds : seg.offset;
+              return (
+                Math.abs(seg.offset - adj.offset) <= 30 &&
+                Math.abs(curOff - adj.offset) >= 4
+              );
+            });
+          for (const adj of adjConfirmed) {
+            const neighborRes = await refineSingleOffset(
+              adj.offset,
+              seg.anchors,
+              3
+            );
+            if (
+              neighborRes &&
+              neighborRes.results &&
+              neighborRes.results.length > 0
+            ) {
+              segEvaluated = true;
+            }
+            if (
+              neighborRes &&
+              neighborRes.confirmed &&
+              (!res ||
+                !res.confirmed ||
+                neighborRes.confirmedCount > res.confirmedCount ||
+                (neighborRes.confirmedCount === res.confirmedCount &&
+                  neighborRes.peakSim >= res.peakSim - 0.03))
+            ) {
+              res = neighborRes;
+            }
+          }
+        }
+
         if (segEvaluated) {
           evaluatedSegments += 1;
         }
         if (res && res.confirmed) {
           seg.offset = res.offsetSeconds;
+          confirmedSegMap.set(seg, res);
           anyRefined = true;
           bestPeakSim = Math.max(bestPeakSim, res.peakSim);
           totalConfirmed += res.confirmedCount;
           confirmedSegments += 1;
+        }
+      }
+
+      for (let i = 1; i < segments.length; ) {
+        const prev = segments[i - 1];
+        const cur = segments[i];
+        if (Math.abs(prev.offset - cur.offset) <= 6) {
+          const prevRes = confirmedSegMap.get(prev);
+          const curRes = confirmedSegMap.get(cur);
+          const wl = Math.max(
+            1,
+            (prevRes ? prevRes.confirmedCount * 10 : 0) +
+              (prev.strongFrames || 0)
+          );
+          const wr = Math.max(
+            1,
+            (curRes ? curRes.confirmedCount * 10 : 0) + (cur.strongFrames || 0)
+          );
+          const mergedOffset = (prev.offset * wl + cur.offset * wr) / (wl + wr);
+          prev.offset =
+            prevRes || curRes
+              ? Math.max(0, Math.round(mergedOffset))
+              : Math.max(0, Math.round(mergedOffset * 10) / 10);
+          prev.ytEnd = cur.ytEnd;
+          prev.strongFrames = (prev.strongFrames || 0) + (cur.strongFrames || 0);
+          prev.sumZ = Math.round(((prev.sumZ || 0) + (cur.sumZ || 0)) * 10) / 10;
+          prev.meanSim =
+            ((prev.meanSim || 0) * wl + (cur.meanSim || 0) * wr) / (wl + wr);
+          if (
+            curRes &&
+            (!prevRes || curRes.confirmedCount > prevRes.confirmedCount)
+          ) {
+            confirmedSegMap.set(prev, curRes);
+          }
+          segments.splice(i, 1);
+        } else {
+          i += 1;
         }
       }
 
