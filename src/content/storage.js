@@ -48,6 +48,10 @@
         readableColors: parsed.readableColors !== false,
         compactMode: Boolean(parsed.compactMode),
         hideHeaderButton: Boolean(parsed.hideHeaderButton),
+        syncOverlayMode:
+          parsed.syncOverlayMode === 'hide'
+            ? 'hide'
+            : DEFAULT_SETTINGS.syncOverlayMode,
         fullscreenBgEnabled: parsed.fullscreenBgEnabled !== false,
         fullscreenBgColor: /^#[0-9a-fA-F]{6}$/.test(parsed.fullscreenBgColor)
           ? parsed.fullscreenBgColor

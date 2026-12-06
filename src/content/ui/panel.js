@@ -405,6 +405,17 @@
     if (state.ui.optHideHeaderButton) {
       state.ui.optHideHeaderButton.checked = Boolean(s.hideHeaderButton);
     }
+    if (state.ui.optSyncOverlay) {
+      state.ui.optSyncOverlay.value =
+        s.syncOverlayMode === "hide" ? "hide" : "blur";
+    }
+    const activeOverlay = document.getElementById(PLAYER_OVERLAY_ID);
+    if (activeOverlay) {
+      activeOverlay.classList.toggle(
+        "tcs-overlay-hide",
+        s.syncOverlayMode === "hide",
+      );
+    }
     syncHeaderToggleButton();
 
     if (Array.isArray(state.ui.previewAuthors)) {
@@ -712,6 +723,13 @@
 
             <div class="tcs-settings-section-title">${t("generalSettingsTitle", [], "General")}</div>
             <div class="tcs-setting-checks">
+              <div class="tcs-setting-row" title="${t("syncOverlayModeDesc", [], "Choose how the YouTube video is displayed while syncing.")}">
+                <label for="tcs-sync-overlay-select">${t("syncOverlayModeLabel", [], "Video during sync")}</label>
+                <select id="tcs-sync-overlay-select" class="tcs-setting-select tcs-opt-sync-overlay">
+                  <option value="blur">${t("syncOverlayModeBlur", [], "Blur")}</option>
+                  <option value="hide">${t("syncOverlayModeHide", [], "Hide (black screen)")}</option>
+                </select>
+              </div>
               <label class="tcs-check-item" title="${t("optHideHeaderButtonDesc", [], "Hides the Twitch Chat Sync toggle button next to the Create button in the YouTube header.")}">
                 <input type="checkbox" class="tcs-opt-hide-header-button" />
                 <span>${t("optHideHeaderButton", [], "Hide YouTube header button")}</span>
@@ -924,6 +942,7 @@
       optHideSubs: root.querySelector(".tcs-opt-hide-subs"),
       optReadableColors: root.querySelector(".tcs-opt-readable-colors"),
       optHideHeaderButton: root.querySelector(".tcs-opt-hide-header-button"),
+      optSyncOverlay: root.querySelector(".tcs-opt-sync-overlay"),
       clearHistoryBtn: root.querySelector(".tcs-clear-history-btn"),
       confirmModal: root.querySelector(".tcs-confirm-modal"),
       confirmCancelBtn: root.querySelector(".tcs-confirm-cancel"),
@@ -1044,6 +1063,16 @@
       saveSettings(state.settings);
       applySettingsToUI();
     });
+
+    ui.optSyncOverlay.addEventListener("change", () => {
+      state.settings.syncOverlayMode =
+        ui.optSyncOverlay.value === "hide" ? "hide" : "blur";
+      saveSettings(state.settings);
+      applySettingsToUI();
+    });
+    for (const evt of ["keydown", "keyup", "keypress"]) {
+      ui.optSyncOverlay.addEventListener(evt, (e) => e.stopPropagation());
+    }
 
     const toggleCompactMode = (nextValue) => {
       state.settings.compactMode = Boolean(nextValue);

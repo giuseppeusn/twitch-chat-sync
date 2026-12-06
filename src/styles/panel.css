@@ -1098,9 +1098,26 @@ body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flex
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   font-size: 12.5px;
   font-weight: 600;
   color: var(--tcs-text);
+}
+
+.tcs-setting-select {
+  background: var(--tcs-surface);
+  color: var(--tcs-text);
+  border: 1px solid var(--tcs-border);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+  outline: none;
+}
+
+.tcs-setting-select:focus {
+  border-color: #9146ff;
 }
 
 .tcs-font-size-val,
@@ -1386,6 +1403,12 @@ body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flex
   pointer-events: all;
   user-select: none;
   font-family: "Inter", "Roobert", "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+#tcs-player-overlay.tcs-player-overlay.tcs-overlay-hide {
+  background: #000;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .tcs-overlay-card {

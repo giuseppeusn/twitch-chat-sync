@@ -262,5 +262,17 @@
   },
   "optAllEmotesDesc": {
     "message": "Toggles all emote providers at once."
+  },
+  "syncOverlayModeLabel": {
+    "message": "Video during sync"
+  },
+  "syncOverlayModeDesc": {
+    "message": "Choose how the YouTube video is displayed while syncing."
+  },
+  "syncOverlayModeBlur": {
+    "message": "Blur"
+  },
+  "syncOverlayModeHide": {
+    "message": "Hide"
   }
 }
