@@ -278,5 +278,64 @@
   },
   "syncOverlayModeHide": {
     "message": "Hide"
+  },
+  "autoDiscoverBtnTitle": {
+    "message": "Auto-find Twitch VOD (experimental)"
+  },
+  "statusDiscoveringContext": {
+    "message": "Analyzing YouTube video and searching for Twitch channel..."
+  },
+  "statusDiscoveringContinuation": {
+    "message": "Checking previous video VOD (Part 1 → Part 2)..."
+  },
+  "statusDiscoveringChannel": {
+    "message": "Searching Twitch channel for \"$CHANNEL$\"...",
+    "placeholders": { "channel": { "content": "$1" } }
+  },
+  "statusDiscoveringVods": {
+    "message": "Scanning VODs from $CHANNEL$...",
+    "placeholders": { "channel": { "content": "$1" } }
+  },
+  "statusDiscoveringTesting": {
+    "message": "Checking candidate VOD $CURRENT$/$TOTAL$...",
+    "placeholders": {
+      "current": { "content": "$1" },
+      "total": { "content": "$2" }
+    }
+  },
+  "statusDiscoveryFailed": {
+    "message": "Could not find a matching VOD automatically."
+  },
+  "statusDiscoverySelectCandidate": {
+    "message": "Select one of the suggested VODs below or paste a link."
+  },
+  "statusDiscoveryNoMatch": {
+    "message": "No exact VOD match found. Pick a suggestion below or paste a link."
+  },
+  "statusDiscoveryTimeout": {
+    "message": "Auto-discovery timed out. Try a suggestion below or paste a link."
+  },
+  "alertDiscoveryNoChannel": {
+    "message": "Could not identify the Twitch channel for this video. Paste the VOD URL once to remember this channel."
+  },
+  "alertDiscoverySubOnly": {
+    "message": "VODs found for $CHANNEL$ in this date range are subscriber-only and cannot be accessed.",
+    "placeholders": { "channel": { "content": "$1" } }
+  },
+  "alertDiscoveryNoVods": {
+    "message": "No VODs found for $CHANNEL$ near this video's upload date. The VOD may be older, from a different date, or no longer available on Twitch.",
+    "placeholders": { "channel": { "content": "$1" } }
+  },
+  "alertDiscoveryNoMatch": {
+    "message": "Could not confirm an exact VOD match automatically. You can try one of the suggested VODs below or paste the URL manually."
+  },
+  "alertDiscoveryTimeout": {
+    "message": "Auto-discovery timed out after 25s. You can pick one of the candidates below or paste the VOD URL manually."
+  },
+  "discoverySuggestionsHeader": {
+    "message": "Suggested VODs (click to sync):"
+  },
+  "discoveryOpenVodTitle": {
+    "message": "Open VOD on Twitch"
   }
 }

@@ -48,6 +48,7 @@
         "src/content/sync/storyboard.js",
         "src/content/sync/alignment.js",
         "src/content/sync/refinement.js",
+        "src/content/sync/discovery.js",
         "src/content/chat/loader.js",
         "src/content/chat/renderer.js",
         "src/content/ui/overlay.js",

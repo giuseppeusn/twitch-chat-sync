@@ -43,6 +43,8 @@
     findCoarseOffsetViaStoryboards,
     refineOffsetWithHLS,
   } = TCS.sync.refinement;
+  const { runAutoDiscovery, recordSyncedSessionForDiscovery } =
+    TCS.sync.discovery;
   const { loadChatWindow, ensureChatLoadedForTime } = TCS.chat.loader;
   const { renderChatForCurrentTime } = TCS.chat.renderer;
   const { showPlayerSyncOverlay, hidePlayerSyncOverlay } = TCS.ui.overlay;
@@ -51,6 +53,7 @@
     setAlert,
     setProgress,
     setVodMeta,
+    setDiscoveryCandidates,
     syncClearButtonVisibility,
     setControlsDisabled,
     applySettingsToUI,
@@ -528,6 +531,7 @@
       if (state.syncAbortId !== abortId) return;
 
       state.isSynced = true;
+      setDiscoveryCandidates([]);
       if (ytId) {
         saveCachedVodForYoutube(
           ytId,
@@ -542,6 +546,7 @@
             vodMeta: state.vodMeta,
           }
         );
+        recordSyncedSessionForDiscovery(ytId, state.vodMeta);
       }
       attachVideoListeners(videoEl);
       setProgress(100);
@@ -629,7 +634,11 @@
     state.syncAbortId += 1;
     state.onSyncAbort = null;
     state.isSyncing = false;
+    state.isDiscovering = false;
+    state.hasAttemptedDiscovery = false;
     state.isSynced = false;
+    state.discoveryCandidates = [];
+    state.currentYtContext = null;
     state.vodId = null;
     state.vodMeta = null;
     state.calculatedOffset = 0;
@@ -665,6 +674,7 @@
       state.ui.vodTimeLabel.removeAttribute('title');
       state.ui.adjustLabel.textContent = '0s';
       setVodMeta(null);
+      setDiscoveryCandidates([]);
       syncClearButtonVisibility();
       setStatus(
         'idle',
@@ -705,9 +715,10 @@
 
   function cancelSync() {
     const state = TCS.state;
-    if (!state.isSyncing) return;
+    if (!state.isSyncing && !state.isDiscovering) return;
     state.syncAbortId += 1;
     state.isSyncing = false;
+    state.isDiscovering = false;
     hidePlayerSyncOverlay();
     if (typeof state.onSyncAbort === 'function') {
       const abortFn = state.onSyncAbort;
@@ -828,6 +839,9 @@
       if (state.syncAbortId !== abortId) return;
 
       state.isSynced = true;
+      if (ytId && state.vodMeta) {
+        recordSyncedSessionForDiscovery(ytId, state.vodMeta);
+      }
       attachVideoListeners(videoEl);
       setProgress(100);
       setControlsDisabled(false);
@@ -992,6 +1006,7 @@
       const isNewMount = !document.getElementById(PANEL_ID);
       if (isNewMount && !state.ui) {
         state.ui = buildPanelUI();
+        syncClearButtonVisibility();
       }
 
       const wasFullscreen = state.ui.root.classList.contains(
@@ -1119,8 +1134,19 @@
     }
   }
 
+  function selectDiscoveredVod(vodId) {
+    const state = TCS.state;
+    if (!state.ui || !vodId) return;
+    setDiscoveryCandidates([]);
+    state.ui.urlInput.value = `https://www.twitch.tv/videos/${vodId}`;
+    syncClearButtonVisibility();
+    startSyncFlow(0);
+  }
+
   TCS.actions = {
     startSyncFlow,
+    runAutoDiscovery,
+    selectDiscoveredVod,
     cancelSync,
     applyManualAdjustment,
     resetSessionState,
