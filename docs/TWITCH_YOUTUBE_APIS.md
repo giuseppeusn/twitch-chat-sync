@@ -8,7 +8,7 @@ This document describes the public endpoints, headers, and payload formats used 
 
 - **Required header:** `Client-ID: kimne78kx3ncx6brgo4mv6wki5h1ko` (public Twitch web client ID).
 - **Content-Type:** `application/json`.
-- **Limitations:** subscriber-only or expired VODs do not return data without a user `Authorization: OAuth <token>` header.
+- **Limitations:** expired or deleted VODs do not return data. Note that **subscriber-only VODs still expose storyboard thumbnails (`seekPreviewsURL`) and chat history (`VideoCommentsByOffsetOrCursor`)** via public GraphQL (only direct video/HLS stream playback is restricted to subscribers; `seekPreviewsURL` is only unavailable if Twitch omits it for that specific video).
 
 ### 1.1 Metadata and storyboards (`VideoStoryboardMetadata`)
 Queries `video(id: $id)` requesting `id`, `title`, `lengthSeconds`, `seekPreviewsURL`, `animatedPreviewURL`, and `owner { id login displayName }`.

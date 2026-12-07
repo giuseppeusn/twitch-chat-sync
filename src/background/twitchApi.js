@@ -732,7 +732,6 @@ export async function findCandidateVods({
       const restrictionType = String(node.resourceRestriction?.type || '').toUpperCase();
       if (restrictionType.includes('SUB')) {
         restrictedCount += 1;
-        continue;
       }
 
       let score = 0;

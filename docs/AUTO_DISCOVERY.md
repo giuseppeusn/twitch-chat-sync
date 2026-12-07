@@ -28,7 +28,7 @@ YouTube /watch HTML (ytInitialPlayerResponse + ytInitialData)
   ├─► 4. Metadata filtering & soft ranking (FIND_CANDIDATE_VODS)
   │       ├─► Paginate ARCHIVE videos (max 4 pages, stops past uploadDate - 45 days)
   │       ├─► Fallback to HIGHLIGHT videos (max 2 pages) if no ARCHIVE matched
-  │       ├─► Hard filters: createdAt <= uploadDate + 36h, lengthSeconds >= ytLen * 0.80, non-sub-only
+  │       ├─► Hard filters: createdAt <= uploadDate + 36h, lengthSeconds >= ytLen * 0.80
   │       └─► Soft score: previous/next VOD + date proximity + title overlap + duration match + optional game boost
   │
   └─► 5. Visual storyboard triage (max 5 candidates, 25s global timeout)
@@ -44,7 +44,7 @@ YouTube /watch HTML (ytInitialPlayerResponse + ytInitialData)
 ### 2.1 Soft Ranking Instead of Hard Category Filtering
 Game/category metadata on YouTube and Twitch is noisy (e.g., a *GTA 6* video categorized under *GTA 5*, or non-gaming videos under *Just Chatting*). Therefore:
 - **Never discard a VOD because of game/category mismatch.**
-- **Hard filters** are strictly limited to temporal impossibility (`createdAt > uploadDate + 36h` or outside the `45`-day window), impossible duration (`vodLen < ytLen * 0.80` for videos > 60s), and inaccessible subscriber-only VODs.
+- **Hard filters** are strictly limited to temporal impossibility (`createdAt > uploadDate + 36h` or outside the `45`-day window) and impossible duration (`vodLen < ytLen * 0.80` for videos > 60s). Subscriber-only VODs are **not** filtered out, as they still expose storyboards and chat via public GraphQL.
 - **Ranking signals** combine:
   1. **Session continuity (`+120` / `+35` pts):** previous session's VOD (Part 1 → Part 2) or the next chronological VOD within 4 days.
   2. **Temporal proximity (`0..50` pts):** exponential decay from `ytUploadDate - vod.createdAt`.
@@ -65,7 +65,6 @@ Users must never be stuck in a loading state:
 - **Immediate cancellation:** The `Sync` button switches to `Cancel` (`.tcs-sync-cancel`) during discovery; clicking it or navigating away increments `state.syncAbortId` and immediately restores all controls.
 - **Explicit failure states:**
   - `discovery_no_channel`: Twitch channel could not be identified (prompts user to paste a VOD URL once to learn the channel).
-  - `discovery_sub_only`: Candidate VODs in the date range are subscriber-only.
   - `discovery_no_vods`: No VODs exist near the YouTube upload date (within the lookback window / scanned pages).
   - `discovery_timeout`: 25s limit reached; unlocks UI and shows any candidate VODs already gathered as 1-click suggestions (`.tcs-discovery-list`), each with an external-link icon (`.tcs-discovery-open-btn`) opening the Twitch VOD at the matched timestamp (`offset + currentTime`) so the user can visually verify it.
   - `discovery_no_match`: Candidates were tested but none reached `AUTO_DISCOVERY_MIN_CONFIDENCE` (`60%`); shows ranked suggestions with external timestamp links for verification and 1-click manual sync.
@@ -88,6 +87,5 @@ Users must never be stuck in a loading state:
 ## 4. Known Limitations
 
 - **Older or unavailable VODs:** While some channels keep archives/highlights for years, others expire or delete older VODs; additionally, the default scan checks up to 4 pages (`ARCHIVE`) / 2 pages (`HIGHLIGHT`) within `AUTO_DISCOVERY_WINDOW_DAYS = 45` days of the YouTube upload date.
-- **Subscriber-only VODs:** Cannot be visually checked or synced without Twitch OAuth authentication.
 - **Multi-streamer clip channels:** Channels that upload clips from many different streamers cannot rely on `tcs_channel_map_v1` unless the streamer link is in the video description.
 - **Multi-day compilations:** Videos edited from several different broadcasts do not map to a single VOD.
