@@ -44,6 +44,7 @@
       readableColors: true,
       compactMode: false,
       hideHeaderButton: false,
+      clearCacheOnVideoEnd: true,
       syncOverlayMode: 'blur',
       fullscreenBgEnabled: true,
       fullscreenBgColor: '#18181b',

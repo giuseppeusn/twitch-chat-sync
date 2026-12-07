@@ -179,6 +179,10 @@
   "optHideHeaderButtonDesc": {
     "message": "Oculta el botón de mostrar/ocultar el chat junto al botón Crear en el encabezado de YouTube."
   },
+  "optClearCacheOnEnd": { "message": "Limpiar caché al terminar el video" },
+  "optClearCacheOnEndDesc": {
+    "message": "Elimina automáticamente la caché de sincronización guardada para este video cuando la reproducción llega al final (mantiene el chat activo hasta que salgas o recargues)."
+  },
   "fontSizeDesc": {
     "message": "Ajusta proporcionalmente el tamaño de fuente de los mensajes, marcas de tiempo, insignias y emotes."
   },

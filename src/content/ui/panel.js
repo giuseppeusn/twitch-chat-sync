@@ -405,6 +405,9 @@
     if (state.ui.optHideHeaderButton) {
       state.ui.optHideHeaderButton.checked = Boolean(s.hideHeaderButton);
     }
+    if (state.ui.optClearCacheOnEnd) {
+      state.ui.optClearCacheOnEnd.checked = s.clearCacheOnVideoEnd !== false;
+    }
     if (state.ui.optSyncOverlay) {
       state.ui.optSyncOverlay.value =
         s.syncOverlayMode === "hide" ? "hide" : "blur";
@@ -734,6 +737,10 @@
                 <input type="checkbox" class="tcs-opt-hide-header-button" />
                 <span>${t("optHideHeaderButton", [], "Hide YouTube header button")}</span>
               </label>
+              <label class="tcs-check-item" title="${t("optClearCacheOnEndDesc", [], "Automatically removes the saved sync cache for this video when playback reaches the end (keeps chat active until you leave or reload).")}">
+                <input type="checkbox" class="tcs-opt-clear-cache-on-end" checked />
+                <span>${t("optClearCacheOnEnd", [], "Clear cache when video ends")}</span>
+              </label>
               <button type="button" class="tcs-clear-history-btn">${t("clearHistoryBtn", [], "Clear VOD history")}</button>
             </div>
 
@@ -942,6 +949,7 @@
       optHideSubs: root.querySelector(".tcs-opt-hide-subs"),
       optReadableColors: root.querySelector(".tcs-opt-readable-colors"),
       optHideHeaderButton: root.querySelector(".tcs-opt-hide-header-button"),
+      optClearCacheOnEnd: root.querySelector(".tcs-opt-clear-cache-on-end"),
       optSyncOverlay: root.querySelector(".tcs-opt-sync-overlay"),
       clearHistoryBtn: root.querySelector(".tcs-clear-history-btn"),
       confirmModal: root.querySelector(".tcs-confirm-modal"),
@@ -1060,6 +1068,12 @@
 
     ui.optHideHeaderButton.addEventListener("change", () => {
       state.settings.hideHeaderButton = ui.optHideHeaderButton.checked;
+      saveSettings(state.settings);
+      applySettingsToUI();
+    });
+
+    ui.optClearCacheOnEnd.addEventListener("change", () => {
+      state.settings.clearCacheOnVideoEnd = ui.optClearCacheOnEnd.checked;
       saveSettings(state.settings);
       applySettingsToUI();
     });

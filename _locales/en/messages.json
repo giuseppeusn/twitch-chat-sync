@@ -167,6 +167,10 @@
   "optHideHeaderButtonDesc": {
     "message": "Hides the Twitch Chat Sync toggle button next to the Create button in the YouTube header."
   },
+  "optClearCacheOnEnd": { "message": "Clear cache when video ends" },
+  "optClearCacheOnEndDesc": {
+    "message": "Automatically removes the saved sync cache for this video when playback reaches the end (keeps chat active until you leave or reload)."
+  },
   "fontSizeDesc": {
     "message": "Adjusts the chat message font size, timestamps, badges, and emotes proportionally."
   },

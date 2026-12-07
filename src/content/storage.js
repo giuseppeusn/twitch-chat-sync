@@ -48,6 +48,7 @@
         readableColors: parsed.readableColors !== false,
         compactMode: Boolean(parsed.compactMode),
         hideHeaderButton: Boolean(parsed.hideHeaderButton),
+        clearCacheOnVideoEnd: parsed.clearCacheOnVideoEnd !== false,
         syncOverlayMode:
           parsed.syncOverlayMode === 'hide'
             ? 'hide'
@@ -119,23 +120,55 @@
       : null;
   }
 
+  function serializeSyncSegments(segments) {
+    if (!Array.isArray(segments)) return [];
+    return segments.map((s) => ({
+      ytStart: Number(s.ytStart) || 0,
+      ytEnd: Number.isFinite(s.ytEnd) ? s.ytEnd : null,
+      offset: Number(s.offset) || 0,
+      strongFrames: Number(s.strongFrames) || 0,
+      sumZ: Number(s.sumZ) || 0,
+      meanSim: Number(s.meanSim) || 0,
+    }));
+  }
+
+  function sanitizeVodMeta(vodMeta) {
+    if (!vodMeta || typeof vodMeta !== 'object') return null;
+    return {
+      id: vodMeta.id || null,
+      title: vodMeta.title || '',
+      channel: vodMeta.channel || '',
+      channelLogin: vodMeta.channelLogin || '',
+      channelId: vodMeta.channelId || null,
+      lengthSeconds: Number(vodMeta.lengthSeconds) || 0,
+    };
+  }
+
   function saveCachedVodForYoutube(
     ytId,
     vodUrl,
     vodId,
     manualAdjustment = 0,
-    panelVisible = true
+    panelVisible = true,
+    syncData = null
   ) {
     if (!ytId || !vodUrl) return;
     try {
       const cache = readVodCache();
-      cache[ytId] = {
+      const entry = {
         vodUrl,
         vodId,
         manualAdjustment: Number(manualAdjustment) || 0,
         panelVisible: Boolean(panelVisible),
         updatedAt: Date.now(),
       };
+      if (syncData && Number.isFinite(syncData.calculatedOffset)) {
+        entry.calculatedOffset = syncData.calculatedOffset;
+        entry.syncSegments = serializeSyncSegments(syncData.syncSegments);
+        entry.matchConfidence = Number(syncData.matchConfidence) || 0;
+        entry.vodMeta = sanitizeVodMeta(syncData.vodMeta);
+      }
+      cache[ytId] = entry;
 
       const entries = Object.entries(cache);
       if (entries.length > VOD_CACHE_MAX_ENTRIES) {

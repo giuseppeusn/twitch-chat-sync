@@ -60,7 +60,9 @@
       }
       if (state.boundPause) {
         state.videoEl.removeEventListener('pause', state.boundPause);
-        state.videoEl.removeEventListener('ended', state.boundPause);
+      }
+      if (state.boundEnded) {
+        state.videoEl.removeEventListener('ended', state.boundEnded);
       }
     }
     state.videoEl = null;
@@ -68,6 +70,7 @@
     state.boundSeeked = null;
     state.boundPlay = null;
     state.boundPause = null;
+    state.boundEnded = null;
   }
 
   function attachVideoListeners(videoEl) {
@@ -86,12 +89,22 @@
     };
     state.boundPlay = () => startChatRenderLoop();
     state.boundPause = () => stopChatRenderLoop();
+    state.boundEnded = () => {
+      stopChatRenderLoop();
+      if (state.isSynced && state.settings?.clearCacheOnVideoEnd) {
+        const ytId =
+          state.currentYoutubeId || TCS.utils.getYoutubeVideoId();
+        if (ytId) {
+          TCS.storage.removeCachedVodForYoutube(ytId);
+        }
+      }
+    };
 
     videoEl.addEventListener('timeupdate', state.boundTimeUpdate);
     videoEl.addEventListener('seeked', state.boundSeeked);
     videoEl.addEventListener('play', state.boundPlay);
     videoEl.addEventListener('pause', state.boundPause);
-    videoEl.addEventListener('ended', state.boundPause);
+    videoEl.addEventListener('ended', state.boundEnded);
 
     if (!videoEl.paused && !videoEl.ended) {
       startChatRenderLoop();

@@ -65,59 +65,8 @@
   } = TCS.ui.panel;
   const { attachVideoListeners, detachVideoListeners } = TCS.player;
 
-  async function startSyncFlow(presetManualAdjustment = 0) {
+  function acquireSyncPlayerLock(videoEl, abortId) {
     const state = TCS.state;
-    if (!state.ui) return;
-
-    const rawInput = state.ui.urlInput.value;
-    const vodId = extractVodId(rawInput);
-    if (!vodId) {
-      setStatus(
-        'error',
-        t(
-          'errorInvalidUrl',
-          [],
-          'Invalid URL. Paste a link like https://www.twitch.tv/videos/123456789'
-        )
-      );
-      return;
-    }
-
-    const videoEl = document.querySelector('video.html5-main-video');
-    if (!videoEl) {
-      setStatus(
-        'error',
-        t('errorNoPlayer', [], 'YouTube player not found on this page.')
-      );
-      return;
-    }
-
-    state.syncAbortId += 1;
-    const abortId = state.syncAbortId;
-
-    state.isSyncing = true;
-    state.isSynced = false;
-    state.vodId = vodId;
-    state.syncSegments = [];
-    state.manualAdjustment = Number(presetManualAdjustment) || 0;
-    state.chatMessages = [];
-    state.chatMessageIds.clear();
-    state.chatCursor = null;
-    state.chatCursorOffset = 0;
-    state.chatHasNextPage = false;
-    state.loadedChatRanges = [];
-    state.pendingChatSeekTime = null;
-    state.chatEndedOffset = null;
-    state.activeAlertKey = null;
-    state.dismissedAlertKey = null;
-    state.badgesMap = {};
-    state.emotesMap = {};
-    state.lastRenderedIndex = -1;
-    setAlert(null, '');
-    setVodMeta(null);
-
-    setControlsDisabled(true);
-    applySettingsToUI();
     const isVideoMetadataReady = (el) =>
       Boolean(
         el &&
@@ -181,6 +130,83 @@
       videoEl.pause();
     }
     showPlayerSyncOverlay();
+
+    return () => {
+      cleanupSyncVideoListeners();
+      if (state.syncAbortId === abortId) {
+        state.onSyncAbort = null;
+        state.isSyncing = false;
+        hidePlayerSyncOverlay();
+        if (shouldResumeAfterSync && videoEl.isConnected && !videoEl.ended) {
+          videoEl.play().catch(() => {});
+        }
+        if (state.ui) {
+          if (state.ui.urlInput) {
+            state.ui.urlInput.disabled = false;
+          }
+          state.ui.syncBtn.disabled = false;
+          state.ui.syncBtn.classList.remove('tcs-sync-cancel');
+          state.ui.syncBtn.textContent = t('syncBtn', [], 'Sync');
+        }
+        syncClearButtonVisibility();
+      }
+    };
+  }
+
+  async function startSyncFlow(presetManualAdjustment = 0) {
+    const state = TCS.state;
+    if (!state.ui) return;
+
+    const rawInput = state.ui.urlInput.value;
+    const vodId = extractVodId(rawInput);
+    if (!vodId) {
+      setStatus(
+        'error',
+        t(
+          'errorInvalidUrl',
+          [],
+          'Invalid URL. Paste a link like https://www.twitch.tv/videos/123456789'
+        )
+      );
+      return;
+    }
+
+    const videoEl = document.querySelector('video.html5-main-video');
+    if (!videoEl) {
+      setStatus(
+        'error',
+        t('errorNoPlayer', [], 'YouTube player not found on this page.')
+      );
+      return;
+    }
+
+    state.syncAbortId += 1;
+    const abortId = state.syncAbortId;
+
+    state.isSyncing = true;
+    state.isSynced = false;
+    state.vodId = vodId;
+    state.syncSegments = [];
+    state.manualAdjustment = Number(presetManualAdjustment) || 0;
+    state.chatMessages = [];
+    state.chatMessageIds.clear();
+    state.chatCursor = null;
+    state.chatCursorOffset = 0;
+    state.chatHasNextPage = false;
+    state.loadedChatRanges = [];
+    state.pendingChatSeekTime = null;
+    state.chatEndedOffset = null;
+    state.activeAlertKey = null;
+    state.dismissedAlertKey = null;
+    state.badgesMap = {};
+    state.emotesMap = {};
+    state.lastRenderedIndex = -1;
+    setAlert(null, '');
+    setVodMeta(null);
+
+    setControlsDisabled(true);
+    applySettingsToUI();
+    const releasePlayerLock = acquireSyncPlayerLock(videoEl, abortId);
     setProgress(5);
 
     try {
@@ -508,7 +534,13 @@
           rawInput.trim(),
           vodId,
           state.manualAdjustment,
-          state.isPanelVisible
+          state.isPanelVisible,
+          {
+            calculatedOffset: state.calculatedOffset,
+            syncSegments: state.syncSegments,
+            matchConfidence: state.matchConfidence,
+            vodMeta: state.vodMeta,
+          }
         );
       }
       attachVideoListeners(videoEl);
@@ -572,24 +604,7 @@
       }
       setProgress(0);
     } finally {
-      cleanupSyncVideoListeners();
-      if (state.syncAbortId === abortId) {
-        state.onSyncAbort = null;
-        state.isSyncing = false;
-        hidePlayerSyncOverlay();
-        if (shouldResumeAfterSync && videoEl.isConnected && !videoEl.ended) {
-          videoEl.play().catch(() => {});
-        }
-        if (state.ui) {
-          if (state.ui.urlInput) {
-            state.ui.urlInput.disabled = false;
-          }
-          state.ui.syncBtn.disabled = false;
-          state.ui.syncBtn.classList.remove('tcs-sync-cancel');
-          state.ui.syncBtn.textContent = t('syncBtn', [], 'Sync');
-        }
-        syncClearButtonVisibility();
-      }
+      releasePlayerLock();
     }
   }
 
@@ -726,6 +741,133 @@
     }
   }
 
+  async function restoreSyncFromCache(cached, ytId) {
+    const state = TCS.state;
+    if (!state.ui) return;
+
+    const videoEl = document.querySelector('video.html5-main-video');
+    if (!videoEl) return;
+
+    state.syncAbortId += 1;
+    const abortId = state.syncAbortId;
+
+    state.isSyncing = true;
+    state.isSynced = false;
+    state.vodId = cached.vodId;
+    state.vodMeta = cached.vodMeta;
+    state.calculatedOffset = Number(cached.calculatedOffset) || 0;
+    state.syncSegments = Array.isArray(cached.syncSegments)
+      ? cached.syncSegments.map((s) => ({
+          ytStart: Number(s.ytStart) || 0,
+          ytEnd: s.ytEnd === null ? Infinity : Number(s.ytEnd),
+          offset: Number(s.offset) || 0,
+          strongFrames: Number(s.strongFrames) || 0,
+          sumZ: Number(s.sumZ) || 0,
+          meanSim: Number(s.meanSim) || 0,
+        }))
+      : [];
+    state.manualAdjustment = Number(cached.manualAdjustment) || 0;
+    state.matchConfidence = Number(cached.matchConfidence) || 0;
+
+    state.chatMessages = [];
+    state.chatMessageIds.clear();
+    state.chatCursor = null;
+    state.chatCursorOffset = 0;
+    state.chatHasNextPage = false;
+    state.loadedChatRanges = [];
+    state.pendingChatSeekTime = null;
+    state.chatEndedOffset = null;
+    state.activeAlertKey = null;
+    state.dismissedAlertKey = null;
+    state.badgesMap = {};
+    state.emotesMap = {};
+    state.lastRenderedIndex = -1;
+
+    setAlert(null, '');
+    setVodMeta(state.vodMeta);
+    setControlsDisabled(true);
+    applySettingsToUI();
+    const releasePlayerLock = acquireSyncPlayerLock(videoEl, abortId);
+
+    const currentTwitchTime = getEffectiveTwitchTime(videoEl.currentTime || 0);
+    setStatus(
+      'loading',
+      t(
+        'statusDownloadingChat',
+        [formatTimestamp(currentTwitchTime)],
+        `Downloading chat from ${formatTimestamp(currentTwitchTime)}...`
+      )
+    );
+    setProgress(25);
+
+    try {
+      const assetsPromise = state.vodMeta?.channelId
+        ? sendBackgroundMessage({
+            type: 'GET_CHAT_ASSETS',
+            channelId: state.vodMeta.channelId,
+          })
+            .then((assets) => {
+              if (state.syncAbortId === abortId && assets) {
+                state.badgesMap = assets.badgesMap || {};
+                state.emotesMap = assets.emotesMap || {};
+              }
+            })
+            .catch((err) => {
+              console.warn(
+                `${LOG_PREFIX} Failed to load badges/emotes:`,
+                err.message
+              );
+            })
+        : Promise.resolve();
+
+      const initialFetchStart = Math.max(0, currentTwitchTime - 20);
+      await Promise.all([
+        loadChatWindow(initialFetchStart, CHAT_PREFETCH_WINDOW_SEC),
+        assetsPromise,
+      ]);
+      if (state.syncAbortId !== abortId) return;
+
+      state.isSynced = true;
+      attachVideoListeners(videoEl);
+      setProgress(100);
+      setControlsDisabled(false);
+      applySettingsToUI();
+
+      const syncedLabel = formatTimestamp(state.calculatedOffset);
+      const segNote =
+        state.syncSegments.length > 1
+          ? t(
+              'statusSyncedCutsSuffix',
+              [String(state.syncSegments.length)],
+              ` • ${state.syncSegments.length} cuts`
+            )
+          : '';
+      setStatus(
+        'synced',
+        t(
+          'statusSynced',
+          [syncedLabel, segNote, String(state.matchConfidence)],
+          `Synced at ${syncedLabel}${segNote} • (${state.matchConfidence}% match)`
+        )
+      );
+
+      renderChatForCurrentTime(true);
+    } catch (err) {
+      if (state.syncAbortId !== abortId) return;
+      console.error(LOG_PREFIX, err);
+      state.isSynced = false;
+      setControlsDisabled(true);
+      applySettingsToUI();
+      setProgress(0);
+      const errorMsg =
+        err?.message || t('errorSyncFailed', [], 'Failed to sync VOD.');
+      setStatus('error', errorMsg);
+      setAlert('sync_error_generic', errorMsg, { type: 'error' });
+    } finally {
+      releasePlayerLock();
+    }
+  }
+
   function tryAutoSyncFromCache(ytId) {
     const state = TCS.state;
     if (!ytId || !state.ui || state.isSynced || state.isSyncing) return;
@@ -738,9 +880,21 @@
     state.ui.urlInput.value = cached.vodUrl;
     syncClearButtonVisibility();
     const savedAdjust = Number(cached.manualAdjustment) || 0;
+    const hasSavedSync =
+      Number.isFinite(cached.calculatedOffset) &&
+      Boolean(cached.vodId) &&
+      Boolean(cached.vodMeta && typeof cached.vodMeta === 'object');
+
+    const runRestoreOrSync = () => {
+      if (hasSavedSync) {
+        restoreSyncFromCache(cached, ytId);
+      } else {
+        startSyncFlow(savedAdjust);
+      }
+    };
 
     if (document.querySelector('video.html5-main-video')) {
-      startSyncFlow(savedAdjust);
+      runRestoreOrSync();
     } else {
       setTimeout(() => {
         if (
@@ -749,7 +903,7 @@
           !state.isSyncing &&
           getYoutubeVideoId() === ytId
         ) {
-          startSyncFlow(savedAdjust);
+          runRestoreOrSync();
         }
       }, 400);
     }
