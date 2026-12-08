@@ -23,7 +23,7 @@ When the YouTube video provides its own storyboard (`GET_YT_STORYBOARDS`, typica
 
 ### Stage 2: double z-score global alignment + cut segmentation (`alignStoryboardsGlobal`)
 1. **Double z-score matrix (`buildZScoreMatrix`):** converts the raw `twLen × ytLen` similarity matrix into row+column mean z-scores (clamped to `[-1.5, 6.0]`). Static overlays (webcams, HUDs, dark screens) inflate all similarities equally and are cancelled out, highlighting true matches.
-2. **Interval auto-detection (`getCandidateTwIntervals`):** tests `[lengthSeconds / (count - 1), lengthSeconds / count, rawInterval]` (deduplicated) to prevent linear drift on long VODs.
+2. **Interval auto-detection (`getCandidateTwIntervals`):** tests `[lengthSeconds / (count - 1), lengthSeconds / count, rawInterval]` (deduplicated) to prevent linear drift on long VODs, prioritizing `spanNm1` whenever the VOD hits Twitch's 200-frame storyboard cap (`count >= 200`) or `(count - 1) * raw > lengthSeconds`.
 3. **Stouffer global scan (`scanGlobalOffsets`):** scans offsets with step `SYNC_GLOBAL_STEP_SEC = 2s` and linear interpolation across YouTube frames (`sampleMatrixRow`), scoring each offset via `sumZ / sqrt(n)` to avoid false peaks from short overlaps.
 4. **Segment alignment — sparse Viterbi (`collectSparseCandidateOffsets` + `viterbiSparseOffsetPath` + `buildSegmentsFromPath`):**
    - Selects up to `80` candidate offsets from global peaks and a `z`-weighted histogram, running Viterbi dynamic programming in ~15ms (`O(ytLen × M)`).
