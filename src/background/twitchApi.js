@@ -435,15 +435,36 @@ const TITLE_STOPWORDS = new Set([
   'ep', 'episodio', 'episode', 'full', 'completa', 'completo',
 ]);
 
+const TITLE_PHRASE_ALIASES = [
+  [/\bgrand\s+theft\s+auto\b/g, 'gta'],
+  [/\bcounter\s+strike\b/g, 'cs'],
+  [/\bleague\s+of\s+legends\b/g, 'lol'],
+  [/\bred\s+dead\s+redemption\b/g, 'rdr'],
+  [/\bcall\s+of\s+duty\b/g, 'cod'],
+  [/\bworld\s+of\s+warcraft\b/g, 'wow'],
+];
+
+const GENERIC_TWITCH_CATEGORIES = new Set([
+  'justchatting',
+  'irl',
+  'specialevents',
+  'talkshows',
+  'music',
+]);
+
 function normalizeTokens(text) {
   if (!text || typeof text !== 'string') return [];
-  return text
+  let normalized = text
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/[^a-z0-9\s]/g, ' ');
+  for (const [pattern, replacement] of TITLE_PHRASE_ALIASES) {
+    normalized = normalized.replace(pattern, replacement);
+  }
+  return normalized
     .split(/\s+/)
-    .filter((tok) => tok.length >= 2 && !TITLE_STOPWORDS.has(tok));
+    .filter((tok) => (tok.length >= 2 || /^\d+$/.test(tok)) && !TITLE_STOPWORDS.has(tok));
 }
 
 function computeTitleSimilarity(ytTitle, vodTitle) {
@@ -697,8 +718,11 @@ export async function findCandidateVods({
   const uploadMs = ytUploadDate ? Date.parse(ytUploadDate) : NaN;
   const hasUploadMs = Number.isFinite(uploadMs);
   const windowMs = Math.max(7, Number(windowDays) || 45) * 24 * 60 * 60 * 1000;
-  const maxCreatedMs = hasUploadMs ? uploadMs + 36 * 60 * 60 * 1000 : null;
+  const maxCreatedMs = hasUploadMs ? uploadMs + 6 * 60 * 60 * 1000 : null;
   const minCreatedMs = hasUploadMs ? uploadMs - windowMs : null;
+  const isEpisodicTitle = /\b(parte?|ep(?:is[oó]dio|isode)?|cap[ií]tulo)\s*#?\d+\b|#\d+\b/i.test(
+    ytTitle || ''
+  );
 
   let { channelInfo, items } = await fetchChannelVideoPages(
     twitchLogin,
@@ -752,10 +776,14 @@ export async function findCandidateVods({
 
       // 1) Temporal proximity (strongest continuous signal: 0..50 pts)
       if (hasUploadMs && Number.isFinite(createdMs)) {
-        const diffDays = Math.max(0, (uploadMs - createdMs) / (24 * 60 * 60 * 1000));
-        const recencyScore = Math.max(0, 50 * Math.exp(-diffDays / 7));
-        score += recencyScore;
-        if (diffDays <= 3) reasons.push('recent_upload');
+        if (createdMs > uploadMs) {
+          score += 10;
+        } else {
+          const diffDays = (uploadMs - createdMs) / (24 * 60 * 60 * 1000);
+          const recencyScore = Math.max(0, 50 * Math.exp(-diffDays / 7));
+          score += recencyScore;
+          if (diffDays <= 3) reasons.push('recent_upload');
+        }
       }
 
       // 2) Title token overlap (0..30 pts — works for Just Chatting and miscategorized games)
@@ -765,8 +793,8 @@ export async function findCandidateVods({
         if (titleSim >= 0.3) reasons.push('title_match');
       }
 
-      // 3) Full-VOD duration match (+20 pts)
-      if (ytDurationSeconds > 120 && lenSec > 0) {
+      // 3) Full-VOD duration match (+20 pts, skipped on episodic/part videos)
+      if (!isEpisodicTitle && ytDurationSeconds > 120 && lenSec > 0) {
         const lenRatioDiff = Math.abs(lenSec - ytDurationSeconds) / ytDurationSeconds;
         if (lenRatioDiff <= 0.12) {
           score += 20;
@@ -774,11 +802,18 @@ export async function findCandidateVods({
         }
       }
 
-      // 4) Soft game boost ONLY (+10 pts, never penalizes mismatch or Just Chatting)
-      const vodGameNorm = normalizeGameName(node.game?.name || '');
+      // 4) Soft game/category boost ONLY (+10 pts, never penalizes mismatch or Just Chatting)
+      const vodGameName = node.game?.name || '';
+      const vodGameNorm = normalizeGameName(vodGameName);
       if (ytGameNorm && vodGameNorm && (vodGameNorm === ytGameNorm || vodGameNorm.includes(ytGameNorm) || ytGameNorm.includes(vodGameNorm))) {
         score += 10;
         reasons.push('game_boost');
+      } else if (vodGameName && !GENERIC_TWITCH_CATEGORIES.has(vodGameNorm)) {
+        const gameTitleSim = computeTitleSimilarity(ytTitle, vodGameName);
+        if (gameTitleSim >= 0.4) {
+          score += Math.round(gameTitleSim * 10);
+          reasons.push('category_title_boost');
+        }
       }
 
       scored.push({
