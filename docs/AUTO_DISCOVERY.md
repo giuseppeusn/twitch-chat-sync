@@ -31,7 +31,7 @@ YouTube /watch HTML (ytInitialPlayerResponse + ytInitialData)
   │       ├─► Hard filters: createdAt <= uploadDate + 6h, lengthSeconds >= ytLen * 0.80
   │       └─► Soft score: previous/next VOD + date proximity + title overlap + duration match + optional game boost
   │
-  └─► 5. Visual storyboard triage (max 5 candidates, 25s global timeout)
+  └─► 5. Visual storyboard triage (max 10 candidates, 25s global timeout)
           ├─► Reuses extractStoryboardSignatures() + alignStoryboardsGlobal()
           ├─► Stops on first candidate with confidence >= 60% → startSyncFlow()
           └─► On timeout / no match → unlocks UI, displays reason alert + clickable top suggestions
@@ -61,7 +61,7 @@ Whenever any sync completes (manual, cached, or auto-discovered), `recordSyncedS
 ### 2.3 Timeout, Cancellation & Failure Handling
 Users must never be stuck in a loading state:
 - **Global timeout:** `AUTO_DISCOVERY_TIMEOUT_MS = 25000` (25s), enforced via `Promise.race` on every async step.
-- **Candidate budget:** `AUTO_DISCOVERY_MAX_CANDIDATES = 5` visual checks maximum.
+- **Candidate budget:** `AUTO_DISCOVERY_MAX_CANDIDATES = 10` visual checks maximum.
 - **Immediate cancellation:** The `Sync` button switches to `Cancel` (`.tcs-sync-cancel`) during discovery; clicking it or navigating away increments `state.syncAbortId` and immediately restores all controls.
 - **Explicit failure states:**
   - `discovery_no_channel`: Twitch channel could not be identified (prompts user to paste a VOD URL once to learn the channel).
@@ -78,7 +78,7 @@ Users must never be stuck in a loading state:
 | `CHANNEL_MAP_STORAGE_KEY` | `'tcs_channel_map_v1'` | `localStorage` key for learned YouTube → Twitch channel mappings. |
 | `CHANNEL_MAP_MAX_ENTRIES` | `200` | Maximum persisted channel mappings (LRU by `updatedAt`). |
 | `AUTO_DISCOVERY_TIMEOUT_MS` | `25000` | Global timeout (ms) for the entire discovery flow. |
-| `AUTO_DISCOVERY_MAX_CANDIDATES` | `5` | Maximum VODs visually evaluated per discovery run. |
+| `AUTO_DISCOVERY_MAX_CANDIDATES` | `10` | Maximum VODs visually evaluated per discovery run. |
 | `AUTO_DISCOVERY_MIN_CONFIDENCE` | `60` | Minimum `alignStoryboardsGlobal` confidence (%) for auto-selection. |
 | `AUTO_DISCOVERY_WINDOW_DAYS` | `45` | Lookback window (days before YouTube `uploadDate`) when paginating VODs. |
 

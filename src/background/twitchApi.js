@@ -808,10 +808,10 @@ export async function findCandidateVods({
       if (ytGameNorm && vodGameNorm && (vodGameNorm === ytGameNorm || vodGameNorm.includes(ytGameNorm) || ytGameNorm.includes(vodGameNorm))) {
         score += 10;
         reasons.push('game_boost');
-      } else if (vodGameName && !GENERIC_TWITCH_CATEGORIES.has(vodGameNorm)) {
+      } else if (titleSim < 0.3 && vodGameName && !GENERIC_TWITCH_CATEGORIES.has(vodGameNorm)) {
         const gameTitleSim = computeTitleSimilarity(ytTitle, vodGameName);
         if (gameTitleSim >= 0.4) {
-          score += Math.round(gameTitleSim * 10);
+          score += Math.min(4, Math.round(gameTitleSim * 5));
           reasons.push('category_title_boost');
         }
       }
