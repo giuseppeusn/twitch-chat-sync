@@ -288,5 +288,8 @@
   },
   "syncOverlayModeHide": {
     "message": "Ocultar"
+  },
+  "adjustSegmentTitle": {
+    "message": "Ajuste manual do trecho $1/$2"
   }
 }

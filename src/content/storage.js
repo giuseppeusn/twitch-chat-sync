@@ -126,6 +126,7 @@
       ytStart: Number(s.ytStart) || 0,
       ytEnd: Number.isFinite(s.ytEnd) ? s.ytEnd : null,
       offset: Number(s.offset) || 0,
+      manualAdjustment: Number(s.manualAdjustment) || 0,
       strongFrames: Number(s.strongFrames) || 0,
       sumZ: Number(s.sumZ) || 0,
       meanSim: Number(s.meanSim) || 0,
@@ -184,12 +185,19 @@
     }
   }
 
-  function updateCachedManualAdjustment(ytId, manualAdjustment) {
+  function updateCachedManualAdjustment(
+    ytId,
+    manualAdjustment,
+    syncSegments = null
+  ) {
     if (!ytId) return;
     try {
       const cache = readVodCache();
       if (!Object.prototype.hasOwnProperty.call(cache, ytId)) return;
       cache[ytId].manualAdjustment = Number(manualAdjustment) || 0;
+      if (Array.isArray(syncSegments) && syncSegments.length > 0) {
+        cache[ytId].syncSegments = serializeSyncSegments(syncSegments);
+      }
       cache[ytId].updatedAt = Date.now();
       localStorage.setItem(VOD_CACHE_STORAGE_KEY, JSON.stringify(cache));
     } catch {

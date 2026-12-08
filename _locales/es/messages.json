@@ -290,5 +290,8 @@
   },
   "syncOverlayModeHide": {
     "message": "Ocultar"
+  },
+  "adjustSegmentTitle": {
+    "message": "Ajuste manual del segmento $1/$2"
   }
 }
