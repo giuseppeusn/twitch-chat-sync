@@ -8,6 +8,8 @@
     VOD_CACHE_STORAGE_KEY,
     VOD_CACHE_TTL_MS,
     VOD_CACHE_MAX_ENTRIES,
+    CHANNEL_MAP_STORAGE_KEY,
+    CHANNEL_MAP_MAX_ENTRIES,
     LAST_SEEN_VERSION_STORAGE_KEY,
   } = TCS.constants;
 
@@ -250,6 +252,56 @@
     }
   }
 
+  function readChannelMap() {
+    try {
+      const raw = localStorage.getItem(CHANNEL_MAP_STORAGE_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function getMappedTwitchChannel(youtubeChannelId) {
+    if (!youtubeChannelId) return null;
+    const map = readChannelMap();
+    return Object.prototype.hasOwnProperty.call(map, youtubeChannelId)
+      ? map[youtubeChannelId]
+      : null;
+  }
+
+  function saveMappedTwitchChannel(youtubeChannelId, info) {
+    if (!youtubeChannelId || !info?.twitchLogin) return;
+    try {
+      const map = readChannelMap();
+      map[youtubeChannelId] = {
+        twitchLogin: String(info.twitchLogin).toLowerCase(),
+        twitchChannelId: info.twitchChannelId || null,
+        channelName: info.channelName || info.twitchLogin,
+        updatedAt: Date.now(),
+      };
+      const entries = Object.entries(map);
+      if (entries.length > CHANNEL_MAP_MAX_ENTRIES) {
+        entries.sort((a, b) => (b[1].updatedAt || 0) - (a[1].updatedAt || 0));
+        localStorage.setItem(
+          CHANNEL_MAP_STORAGE_KEY,
+          JSON.stringify(Object.fromEntries(entries.slice(0, CHANNEL_MAP_MAX_ENTRIES)))
+        );
+      } else {
+        localStorage.setItem(CHANNEL_MAP_STORAGE_KEY, JSON.stringify(map));
+      }
+    } catch {
+    }
+  }
+
+  function clearChannelMap() {
+    try {
+      localStorage.removeItem(CHANNEL_MAP_STORAGE_KEY);
+    } catch {
+    }
+  }
+
   TCS.storage = {
     loadSettings,
     saveSettings,
@@ -262,5 +314,9 @@
     clearVodCache,
     getLastSeenVersion,
     setLastSeenVersion,
+    readChannelMap,
+    getMappedTwitchChannel,
+    saveMappedTwitchChannel,
+    clearChannelMap,
   };
 })();

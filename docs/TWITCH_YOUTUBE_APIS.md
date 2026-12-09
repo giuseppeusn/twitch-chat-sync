@@ -8,7 +8,7 @@ This document describes the public endpoints, headers, and payload formats used 
 
 - **Required header:** `Client-ID: kimne78kx3ncx6brgo4mv6wki5h1ko` (public Twitch web client ID).
 - **Content-Type:** `application/json`.
-- **Limitations:** subscriber-only or expired VODs do not return data without a user `Authorization: OAuth <token>` header.
+- **Limitations:** expired or deleted VODs do not return data. Note that **subscriber-only VODs still expose storyboard thumbnails (`seekPreviewsURL`) and chat history (`VideoCommentsByOffsetOrCursor`)** via public GraphQL (only direct video/HLS stream playback is restricted to subscribers; `seekPreviewsURL` is only unavailable if Twitch omits it for that specific video).
 
 ### 1.1 Metadata and storyboards (`VideoStoryboardMetadata`)
 Queries `video(id: $id)` requesting `id`, `title`, `lengthSeconds`, `seekPreviewsURL`, `animatedPreviewURL`, and `owner { id login displayName }`.
@@ -22,9 +22,13 @@ Queries `video(id: $id)` requesting `id`, `title`, `lengthSeconds`, `seekPreview
   1. Attempts a **persisted query** first (`sha256Hash: b70a3591ff0f4e0313d126c6a15ed4d71c798f0127b155a161708c818a976618`).
   2. If `PersistedQueryNotFound` is returned or the request fails, caches `persistedChatQueryDisabled = true` and falls back to an **inline GraphQL query** using `contentOffsetSeconds` only (with last-second overlap and deduplication in `fetchChatRange`), because Twitch returns `IntegrityCheckFailed` when `after: $cursor` is used in inline queries without `Client-Integrity`. Also requests `createdAt` to distribute sub-second offsets smoothly within each whole second.
 
+### 1.3 Experimental Auto-Discovery queries (`searchTwitchChannelByName`, `findCandidateVods`)
+- **`DiscoveryLookupUser` / `DiscoverySearchUsers`:** looks up sanitized login candidates via `user(login: $login)` (checking for available archives) and falls back to `searchUsers(userQuery: $query, first: 5)`.
+- **`DiscoveryChannelVideos`:** paginates `user(login: $login) { videos(first: 50, type: $type, sort: TIME, after: $after) }` requesting `id`, `title`, `lengthSeconds`, `createdAt`, `broadcastType`, `previewThumbnailURL`, `resourceRestriction { type }`, and `game { id name }`. Queries `ARCHIVE` first (stopping once `createdAt` passes the lookback window) and falls back to `HIGHLIGHT` if no accessible archives are found.
+
 ---
 
-## 2. YouTube storyboards (`fetchYoutubeStoryboards`)
+## 2. YouTube storyboards & video context (`fetchYoutubeStoryboards`, `fetchYoutubeVideoContext`)
 
 - Performs `GET https://www.youtube.com/watch?v=<youtubeId>` in the service worker.
 - Extracts `"playerStoryboardSpecRenderer":{"spec":"..."}` and `"lengthSeconds":"..."` from the initial HTML.
@@ -32,6 +36,7 @@ Queries `video(id: $id)` requesting `id`, `title`, `lengthSeconds`, `seekPreview
   `width#height#count#cols#rows#intervalMs#name#sigh`.
 - **Critical `sigh` encoding rule:** the `sigh` parameter contains special characters such as `$` and **must** be appended with `encodeURIComponent(sigh)`. Sending it unencoded causes **HTTP 403** responses from `i.ytimg.com`.
 - YouTube storyboard sheets are served as `image/webp` from `https://*.ytimg.com/*`.
+- **`fetchYoutubeVideoContext(youtubeId)`:** parses `ytInitialPlayerResponse` and `ytInitialData` from the same `/watch` HTML to extract `title`, `channelId`, `author`, `lengthSeconds`, `shortDescription`, `uploadDate`/`publishDate`, `category`, optional game box-art metadata (`RICH_METADATA_RENDERER_STYLE_BOX_ART`), direct Twitch VOD/channel links in the description, and Up Next / sidebar video IDs (`nextSuggestedVideoIds`).
 
 ---
 

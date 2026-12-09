@@ -388,7 +388,7 @@ body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flex
 
 .tcs-input-row {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   padding: 10px 12px 8px;
 }
 
@@ -530,8 +530,222 @@ body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flex
 }
 
 .tcs-sync-btn:disabled {
-  opacity: 0.6;
+  opacity: 0.45;
   cursor: not-allowed;
+}
+
+.tcs-auto-btn {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 1px solid var(--tcs-border);
+  border-radius: 6px;
+  background: var(--tcs-surface);
+  color: #bf94ff;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.tcs-auto-btn:hover:not(:disabled) {
+  background: var(--tcs-surface-hover);
+  border-color: var(--tcs-accent);
+  color: #ffffff;
+}
+
+.tcs-auto-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.tcs-auto-btn.tcs-auto-highlight:not(:disabled) {
+  border-color: rgba(191, 148, 255, 0.75);
+  background: rgba(145, 71, 255, 0.14);
+  color: #d8bfff;
+  animation: tcs-auto-glow 2s ease-in-out infinite;
+}
+
+.tcs-auto-btn.tcs-auto-highlight:hover:not(:disabled) {
+  animation: none;
+  box-shadow: 0 0 0 2px rgba(145, 71, 255, 0.3);
+}
+
+.tcs-auto-btn.tcs-auto-loading {
+  border-color: var(--tcs-accent);
+  opacity: 0.65;
+}
+
+@keyframes tcs-auto-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(145, 71, 255, 0.45);
+    border-color: rgba(191, 148, 255, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 10px 2px rgba(145, 71, 255, 0.45);
+    border-color: #bf94ff;
+  }
+}
+
+@keyframes tcs-auto-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.tcs-discovery-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 12px 8px;
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid var(--tcs-border);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.tcs-discovery-list.hidden {
+  display: none;
+}
+
+.tcs-discovery-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--tcs-text-muted);
+  margin-bottom: 2px;
+}
+
+.tcs-discovery-close {
+  border: none;
+  background: transparent;
+  color: var(--tcs-text-muted);
+  cursor: pointer;
+  font-size: 11px;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+
+.tcs-discovery-close:hover {
+  background: var(--tcs-surface-hover);
+  color: var(--tcs-text);
+}
+
+.tcs-discovery-row {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tcs-discovery-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: rgba(14, 14, 16, 0.7);
+  color: var(--tcs-text);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.tcs-discovery-item:hover {
+  background: var(--tcs-surface-hover);
+  border-color: var(--tcs-accent);
+}
+
+.tcs-discovery-open-btn {
+  width: 28px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: rgba(14, 14, 16, 0.7);
+  color: var(--tcs-text-muted);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.tcs-discovery-open-btn:hover {
+  background: var(--tcs-surface-hover);
+  border-color: var(--tcs-accent);
+  color: #bf94ff;
+}
+
+.tcs-discovery-item-title {
+  width: 100%;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tcs-discovery-item-meta {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 5px;
+  row-gap: 2px;
+  font-size: 11px;
+  color: var(--tcs-text-muted);
+}
+
+.tcs-discovery-sep {
+  opacity: 0.6;
+}
+
+.tcs-discovery-offset {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.tcs-discovery-clock-icon {
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.tcs-discovery-match {
+  font-weight: 600;
+}
+
+.tcs-discovery-match.tcs-match-high {
+  color: var(--tcs-success);
+}
+
+.tcs-discovery-match.tcs-match-med {
+  color: var(--tcs-warn);
+}
+
+.tcs-discovery-match.tcs-match-low {
+  color: var(--tcs-error);
 }
 
 .tcs-status-bar {
