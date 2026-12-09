@@ -538,7 +538,7 @@
       run.meanSim = refined.meanSim;
     }
 
-    const fuseThreshold = Math.max(8, ytInterval * 1.25);
+    const fuseThreshold = 8;
     const fused = [];
     for (const r of runs) {
       const last = fused[fused.length - 1];
@@ -596,61 +596,6 @@
       } else {
         i += 1;
       }
-    }
-
-    const edgeJitterMax = Math.max(25, ytInterval * 2.5);
-    for (let guard = 0; guard < 10 && fused.length >= 2; guard++) {
-      let collapsed = false;
-      for (const isStart of [true, false]) {
-        if (fused.length < 2) break;
-        const edgeIdx = isStart ? 0 : fused.length - 1;
-        const neighborIdx = isStart ? 1 : fused.length - 2;
-        const edge = fused[edgeIdx];
-        const neighbor = fused[neighborIdx];
-        const offsetDiff = Math.abs(edge.offset - neighbor.offset);
-        if (
-          offsetDiff <= edgeJitterMax &&
-          edge.strong <= 5 &&
-          edge.strong * 3 <= neighbor.strong
-        ) {
-          const altEv = collectSegmentEvidence(
-            z,
-            matrix,
-            twInterval,
-            ytInterval,
-            neighbor.offset,
-            edge.jStart,
-            edge.jEnd
-          );
-          const altStrong = altEv.filter((e) => e.z >= SYNC_EVIDENCE_Z).length;
-          const altSumZ = altEv.reduce((acc, e) => acc + e.z, 0);
-          if (
-            altStrong >= Math.ceil(edge.strong * 0.5) ||
-            edge.sumZ - altSumZ < SYNC_SEGMENT_PENALTY * 1.5
-          ) {
-            if (isStart) neighbor.jStart = edge.jStart;
-            else neighbor.jEnd = edge.jEnd;
-            const mergedEv = collectSegmentEvidence(
-              z,
-              matrix,
-              twInterval,
-              ytInterval,
-              neighbor.offset,
-              neighbor.jStart,
-              neighbor.jEnd
-            );
-            neighbor.evidence = mergedEv;
-            neighbor.strong = mergedEv.filter(
-              (e) => e.z >= SYNC_EVIDENCE_Z
-            ).length;
-            neighbor.sumZ = mergedEv.reduce((acc, e) => acc + e.z, 0);
-            fused.splice(edgeIdx, 1);
-            collapsed = true;
-            break;
-          }
-        }
-      }
-      if (!collapsed) break;
     }
 
     for (let s = 1; s < fused.length; s++) {
