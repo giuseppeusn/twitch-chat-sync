@@ -97,3 +97,217 @@ export async function fetchYoutubeStoryboards(youtubeId, maxFrames = 900) {
     },
   };
 }
+
+const TWITCH_RESERVED_PATHS = new Set([
+  'videos',
+  'directory',
+  'downloads',
+  'p',
+  'settings',
+  'subscriptions',
+  'inventory',
+  'wallet',
+  'clips',
+  'popout',
+  'embed',
+  'search',
+  'login',
+  'signup',
+  'turbo',
+  'prime',
+  'jobs',
+  'about',
+  'friends',
+  'messages',
+  'store',
+  'products',
+  'creatorcamp',
+  'safety',
+  'broadcast',
+  'moderator',
+  'u',
+]);
+
+function extractAssignedJsonObject(html, marker) {
+  const idx = html.indexOf(marker);
+  if (idx === -1) return null;
+  const braceStart = html.indexOf('{', idx + marker.length);
+  if (braceStart === -1) return null;
+
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = braceStart; i < html.length; i++) {
+    const ch = html[i];
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === '\\') {
+        escaped = true;
+      } else if (ch === '"') {
+        inString = false;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+    } else if (ch === '{') {
+      depth += 1;
+    } else if (ch === '}') {
+      depth -= 1;
+      if (depth === 0) {
+        try {
+          return JSON.parse(html.slice(braceStart, i + 1));
+        } catch {
+          return null;
+        }
+      }
+    }
+  }
+  return null;
+}
+
+function extractGameFromInitialData(initialData) {
+  if (!initialData || typeof initialData !== 'object') return null;
+  const stack = [initialData];
+  let visited = 0;
+  while (stack.length > 0 && visited < 4000) {
+    const node = stack.pop();
+    visited += 1;
+    if (!node || typeof node !== 'object') continue;
+    if (
+      node.richMetadataRenderer &&
+      node.richMetadataRenderer.style === 'RICH_METADATA_RENDERER_STYLE_BOX_ART'
+    ) {
+      const title =
+        node.richMetadataRenderer.title?.simpleText ||
+        node.richMetadataRenderer.title?.runs?.map((r) => r.text).join('') ||
+        '';
+      if (title.trim()) return title.trim();
+    }
+    if (Array.isArray(node)) {
+      for (let i = 0; i < node.length; i++) stack.push(node[i]);
+    } else {
+      for (const val of Object.values(node)) {
+        if (val && typeof val === 'object') stack.push(val);
+      }
+    }
+  }
+  return null;
+}
+
+function extractNextSuggestedVideoIds(initialData, currentYoutubeId) {
+  const ids = [];
+  const seen = new Set([currentYoutubeId]);
+
+  const addId = (id) => {
+    if (typeof id === 'string' && /^[a-zA-Z0-9_-]{11}$/.test(id) && !seen.has(id)) {
+      seen.add(id);
+      ids.push(id);
+    }
+  };
+
+  try {
+    const autoplayId =
+      initialData?.playerOverlays?.playerOverlayRenderer?.autoplay
+        ?.playerOverlayAutoplayRenderer?.videoId;
+    addId(autoplayId);
+  } catch {
+  }
+
+  try {
+    const results =
+      initialData?.contents?.twoColumnWatchNextResults?.secondaryResults
+        ?.secondaryResults?.results || [];
+    for (const item of results) {
+      if (ids.length >= 6) break;
+      const vid =
+        item?.compactVideoRenderer?.videoId ||
+        item?.lockupViewModel?.contentId ||
+        null;
+      addId(vid);
+    }
+  } catch {
+  }
+
+  return ids;
+}
+
+function extractTwitchHintsFromText(text) {
+  const directVodIds = [];
+  const twitchLogins = [];
+  if (!text || typeof text !== 'string') {
+    return { directVodIds, twitchLogins };
+  }
+
+  const vodRegex = /twitch\.tv\/videos\/(\d{6,})/gi;
+  let match;
+  while ((match = vodRegex.exec(text)) !== null) {
+    if (!directVodIds.includes(match[1])) {
+      directVodIds.push(match[1]);
+    }
+  }
+
+  const channelRegex = /(?:https?:\/\/)?(?:www\.|m\.)?twitch\.tv\/([a-zA-Z0-9_]{3,25})(?:[/?#\s]|$)/gi;
+  while ((match = channelRegex.exec(text)) !== null) {
+    const login = match[1].toLowerCase();
+    if (!TWITCH_RESERVED_PATHS.has(login) && !twitchLogins.includes(login)) {
+      twitchLogins.push(login);
+    }
+  }
+
+  return { directVodIds, twitchLogins };
+}
+
+export async function fetchYoutubeVideoContext(youtubeId) {
+  const pageRes = await fetch(
+    `https://www.youtube.com/watch?v=${encodeURIComponent(youtubeId)}`
+  );
+  if (!pageRes.ok) {
+    throw new Error(
+      t(
+        'bgYoutubeFetchHttp',
+        [String(pageRes.status)],
+        `Failed to fetch YouTube page (HTTP ${pageRes.status}).`
+      )
+    );
+  }
+
+  const html = await pageRes.text();
+  const playerResponse =
+    extractAssignedJsonObject(html, 'var ytInitialPlayerResponse =') ||
+    extractAssignedJsonObject(html, 'ytInitialPlayerResponse =');
+  const initialData =
+    extractAssignedJsonObject(html, 'var ytInitialData =') ||
+    extractAssignedJsonObject(html, 'ytInitialData =');
+
+  const videoDetails = playerResponse?.videoDetails || {};
+  const microformat = playerResponse?.microformat?.playerMicroformatRenderer || {};
+
+  const title = videoDetails.title || microformat.title?.simpleText || '';
+  const channelId = videoDetails.channelId || microformat.externalChannelId || '';
+  const author = videoDetails.author || microformat.ownerChannelName || '';
+  const lengthSeconds = Number(videoDetails.lengthSeconds || microformat.lengthSeconds) || 0;
+  const shortDescription =
+    videoDetails.shortDescription || microformat.description?.simpleText || '';
+  const uploadDate = microformat.uploadDate || microformat.publishDate || null;
+  const category = microformat.category || '';
+  const game = extractGameFromInitialData(initialData);
+  const { directVodIds, twitchLogins } = extractTwitchHintsFromText(shortDescription);
+  const nextSuggestedVideoIds = extractNextSuggestedVideoIds(initialData, youtubeId);
+
+  return {
+    youtubeId,
+    title,
+    channelId,
+    author,
+    lengthSeconds,
+    shortDescription,
+    uploadDate,
+    category,
+    game,
+    directVodIds,
+    twitchLogins,
+    nextSuggestedVideoIds,
+  };
+}

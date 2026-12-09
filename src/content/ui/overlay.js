@@ -60,6 +60,10 @@
       }
       playerEl.appendChild(overlay);
     }
+    overlay.classList.toggle(
+      'tcs-overlay-hide',
+      TCS.state.settings?.syncOverlayMode === 'hide'
+    );
   }
 
   function hidePlayerSyncOverlay() {

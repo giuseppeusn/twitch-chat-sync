@@ -177,6 +177,10 @@
   "optHideHeaderButtonDesc": {
     "message": "Oculta o botão de abrir/fechar o chat ao lado do botão Criar no cabeçalho do YouTube."
   },
+  "optClearCacheOnEnd": { "message": "Limpar cache ao finalizar o vídeo" },
+  "optClearCacheOnEndDesc": {
+    "message": "Remove automaticamente o cache de sincronização salvo para este vídeo quando a reprodução chegar ao fim (mantém o chat ativo até você sair ou recarregar)."
+  },
   "fontSizeDesc": {
     "message": "Ajusta proporcionalmente o tamanho da fonte das mensagens, minutagem, badges e emotes."
   },
@@ -272,5 +276,76 @@
   },
   "optAllEmotesDesc": {
     "message": "Ativa ou desativa todos os provedores de emotes de uma vez."
+  },
+  "syncOverlayModeLabel": {
+    "message": "Vídeo durante a sincronização"
+  },
+  "syncOverlayModeDesc": {
+    "message": "Escolha como o vídeo do YouTube é exibido durante a sincronização."
+  },
+  "syncOverlayModeBlur": {
+    "message": "Blur"
+  },
+  "syncOverlayModeHide": {
+    "message": "Ocultar"
+  },
+  "autoDiscoverBtnTitle": {
+    "message": "Buscar VOD da Twitch automaticamente (experimental)"
+  },
+  "statusDiscoveringContext": {
+    "message": "Analisando vídeo do YouTube e buscando canal da Twitch..."
+  },
+  "statusDiscoveringContinuation": {
+    "message": "Verificando VOD do vídeo anterior (Parte 1 → Parte 2)..."
+  },
+  "statusDiscoveringChannel": {
+    "message": "Buscando canal da Twitch para \"$CHANNEL$\"...",
+    "placeholders": { "channel": { "content": "$1" } }
+  },
+  "statusDiscoveringVods": {
+    "message": "Buscando VODs de $CHANNEL$...",
+    "placeholders": { "channel": { "content": "$1" } }
+  },
+  "statusDiscoveringTesting": {
+    "message": "Testando VOD candidata $CURRENT$/$TOTAL$...",
+    "placeholders": {
+      "current": { "content": "$1" },
+      "total": { "content": "$2" }
+    }
+  },
+  "statusDiscoveryFailed": {
+    "message": "Não foi possível encontrar uma VOD automaticamente."
+  },
+  "statusDiscoverySelectCandidate": {
+    "message": "Selecione uma das VODs sugeridas abaixo ou cole o link."
+  },
+  "statusDiscoveryNoMatch": {
+    "message": "Nenhuma VOD teve correspondência exata. Escolha abaixo ou cole o link."
+  },
+  "statusDiscoveryTimeout": {
+    "message": "Tempo limite da busca atingido. Escolha abaixo ou cole o link."
+  },
+  "alertDiscoveryNoChannel": {
+    "message": "Não foi possível identificar o canal da Twitch deste vídeo. Cole o link da VOD uma vez para memorizar este canal."
+  },
+  "alertDiscoverySubOnly": {
+    "message": "As VODs encontradas de $CHANNEL$ neste período são exclusivas para inscritos e não podem ser acessadas.",
+    "placeholders": { "channel": { "content": "$1" } }
+  },
+  "alertDiscoveryNoVods": {
+    "message": "Nenhuma VOD encontrada de $CHANNEL$ próxima à data deste vídeo. A VOD pode ser mais antiga, estar em outra data ou não estar mais disponível na Twitch.",
+    "placeholders": { "channel": { "content": "$1" } }
+  },
+  "alertDiscoveryNoMatch": {
+    "message": "Não foi possível confirmar a VOD exata automaticamente. Tente uma das sugestões abaixo ou cole o link manualmente."
+  },
+  "alertDiscoveryTimeout": {
+    "message": "A busca automática atingiu o limite de 25s. Você pode escolher uma das candidatas abaixo ou colar o link manualmente."
+  },
+  "discoverySuggestionsHeader": {
+    "message": "VODs sugeridas (clique para sincronizar):"
+  },
+  "discoveryOpenVodTitle": {
+    "message": "Abrir VOD na Twitch"
   }
 }

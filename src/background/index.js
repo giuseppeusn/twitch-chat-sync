@@ -5,8 +5,13 @@ import {
   fetchSpriteBatch,
   fetchChatRange,
   fetchHlsRefinementStub,
+  searchTwitchChannelByName,
+  findCandidateVods,
 } from './twitchApi.js';
-import { fetchYoutubeStoryboards } from './youtubeApi.js';
+import {
+  fetchYoutubeStoryboards,
+  fetchYoutubeVideoContext,
+} from './youtubeApi.js';
 import { fetchChannelChatAssets, fetchImageAsDataUrl } from './chatAssets.js';
 
 chrome.runtime.onMessage.addListener((request, _sender, sendResponse) => {
@@ -51,6 +56,24 @@ chrome.runtime.onMessage.addListener((request, _sender, sendResponse) => {
 
         case 'REFINE_OFFSET_HLS': {
           const data = await fetchHlsRefinementStub(request);
+          sendResponse({ ok: true, data });
+          break;
+        }
+
+        case 'GET_YT_VIDEO_CONTEXT': {
+          const data = await fetchYoutubeVideoContext(request.youtubeId);
+          sendResponse({ ok: true, data });
+          break;
+        }
+
+        case 'SEARCH_TWITCH_CHANNEL': {
+          const data = await searchTwitchChannelByName(request.query);
+          sendResponse({ ok: true, data });
+          break;
+        }
+
+        case 'FIND_CANDIDATE_VODS': {
+          const data = await findCandidateVods(request);
           sendResponse({ ok: true, data });
           break;
         }
