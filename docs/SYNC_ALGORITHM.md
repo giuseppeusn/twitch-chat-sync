@@ -18,7 +18,7 @@ Medium and long YouTube highlights (e.g., 30m–2h30m gameplay cuts) are often e
 ### Stage 1: anti-aliasing extraction (`computeSignatureFromRgba` / `extractStoryboardSignatures`)
 When the YouTube video provides its own storyboard (`GET_YT_STORYBOARDS`, typically 1 frame every `10s`):
 
-1. Downloads all Twitch storyboard thumbnails (preferring `high` when `<= 12` sheets) and up to `MAX_YT_STORYBOARD_FRAMES = 900` YouTube frames (~2h30m of video, up to 15 sheets in `fetchYoutubeStoryboards`, ~250–450 KB).
+1. Downloads all Twitch storyboard thumbnails (preferring `high` when `<= 12` sheets) and up to `MAX_YT_STORYBOARD_FRAMES = 3600` YouTube frames (up to ~10h of video at `10s`/frame, downloading only the sheets needed for the actual video duration).
 2. Calls `getImageData` **once per sprite sheet** and downscales each thumbnail to `16×16` using **area averaging (box filter)** with `EDGE_CROP_RATIO = 0.04`, eliminating aliasing from direct `drawImage` scaling across different resolutions (Twitch `220×124`, YouTube `80×45`/`160×90`, and `<video>` via an intermediate `128×72` buffer). Black frames (`avgLum < 6`) are discarded.
 
 ### Stage 2: double z-score global alignment + cut segmentation (`alignStoryboardsGlobal`)
