@@ -82,6 +82,9 @@
       "confidence": { "content": "$3" }
     }
   },
+  "statusSyncedCutSuffix": {
+    "message": " • 1 cut"
+  },
   "statusSyncedCutsSuffix": {
     "message": " • $COUNT$ cuts",
     "placeholders": { "count": { "content": "$1" } }

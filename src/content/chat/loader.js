@@ -143,14 +143,7 @@
         null
       );
       if (state.isSynced) {
-        const segNote =
-          state.syncSegments.length > 1
-            ? t(
-                'statusSyncedCutsSuffix',
-                [String(state.syncSegments.length)],
-                ` • ${state.syncSegments.length} cuts`
-              )
-            : '';
+        const segNote = TCS.utils.formatCutsSuffix(state.syncSegments);
         TCS.ui.panel.setStatus(
           'synced',
           t(

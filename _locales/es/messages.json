@@ -88,6 +88,9 @@
       "confidence": { "content": "$3" }
     }
   },
+  "statusSyncedCutSuffix": {
+    "message": " • 1 corte"
+  },
   "statusSyncedCutsSuffix": {
     "message": " • $COUNT$ cortes",
     "placeholders": { "count": { "content": "$1" } }

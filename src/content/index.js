@@ -34,6 +34,7 @@
     formatTimestamp,
     getSegmentIndexAt,
     getEffectiveTwitchTime,
+    formatCutsSuffix,
   } = TCS.utils;
   const { computeEffectiveInterval, extractStoryboardSignatures } =
     TCS.sync.storyboard;
@@ -557,14 +558,7 @@
       applySettingsToUI();
 
       const syncedLabel = formatTimestamp(state.calculatedOffset);
-      const segNote =
-        state.syncSegments.length > 1
-          ? t(
-              'statusSyncedCutsSuffix',
-              [String(state.syncSegments.length)],
-              ` • ${state.syncSegments.length} cuts`
-            )
-          : '';
+      const segNote = formatCutsSuffix(state.syncSegments);
       setStatus(
         'synced',
         t(
@@ -865,14 +859,7 @@
       applySettingsToUI();
 
       const syncedLabel = formatTimestamp(state.calculatedOffset);
-      const segNote =
-        state.syncSegments.length > 1
-          ? t(
-              'statusSyncedCutsSuffix',
-              [String(state.syncSegments.length)],
-              ` • ${state.syncSegments.length} cuts`
-            )
-          : '';
+      const segNote = formatCutsSuffix(state.syncSegments);
       setStatus(
         'synced',
         t(

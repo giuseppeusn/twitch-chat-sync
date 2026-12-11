@@ -239,6 +239,16 @@
     );
   }
 
+  function formatCutsSuffix(segments) {
+    const segCount = Array.isArray(segments) ? segments.length : 0;
+    const cuts = segCount - 1;
+    if (cuts <= 0) return '';
+    if (cuts === 1) {
+      return t('statusSyncedCutSuffix', [], ' • 1 cut');
+    }
+    return t('statusSyncedCutsSuffix', [String(cuts)], ` • ${cuts} cuts`);
+  }
+
   function loadImageFromDataUrl(dataUrl) {
     return new Promise((resolve, reject) => {
       const img = new Image();
@@ -261,6 +271,7 @@
     getSegmentOffsetAt,
     getManualAdjustmentAt,
     getEffectiveTwitchTime,
+    formatCutsSuffix,
     loadImageFromDataUrl,
   };
 })();
