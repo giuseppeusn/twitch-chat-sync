@@ -199,22 +199,43 @@
     return result;
   }
 
-  function getSegmentOffsetAt(youtubeTime) {
+  function getSegmentIndexAt(youtubeTime) {
     const segs = TCS.state.syncSegments;
     if (Array.isArray(segs) && segs.length > 0) {
       for (let i = 0; i < segs.length; i++) {
         if (youtubeTime >= segs[i].ytStart && youtubeTime < segs[i].ytEnd) {
-          return segs[i].offset;
+          return i;
         }
       }
-      return segs[segs.length - 1].offset;
+      return segs.length - 1;
+    }
+    return -1;
+  }
+
+  function getSegmentOffsetAt(youtubeTime) {
+    const idx = getSegmentIndexAt(youtubeTime);
+    if (idx >= 0) {
+      return TCS.state.syncSegments[idx].offset;
     }
     return TCS.state.calculatedOffset;
   }
 
+  function getManualAdjustmentAt(youtubeTime) {
+    const idx = getSegmentIndexAt(youtubeTime);
+    if (idx >= 0) {
+      const segAdj = TCS.state.syncSegments[idx].manualAdjustment;
+      if (typeof segAdj === 'number' && Number.isFinite(segAdj)) {
+        return segAdj;
+      }
+    }
+    return Number(TCS.state.manualAdjustment) || 0;
+  }
+
   function getEffectiveTwitchTime(youtubeTime) {
     return (
-      getSegmentOffsetAt(youtubeTime) + TCS.state.manualAdjustment + youtubeTime
+      getSegmentOffsetAt(youtubeTime) +
+      getManualAdjustmentAt(youtubeTime) +
+      youtubeTime
     );
   }
 
@@ -236,7 +257,9 @@
     buildTwitchTimestampUrl,
     pickFallbackColor,
     getReadableColor,
+    getSegmentIndexAt,
     getSegmentOffsetAt,
+    getManualAdjustmentAt,
     getEffectiveTwitchTime,
     loadImageFromDataUrl,
   };

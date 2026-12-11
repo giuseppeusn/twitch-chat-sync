@@ -279,6 +279,9 @@
   "syncOverlayModeHide": {
     "message": "Hide"
   },
+  "adjustSegmentTitle": {
+    "message": "Manual adjustment for segment $1/$2"
+  },
   "autoDiscoverBtnTitle": {
     "message": "Auto-find Twitch VOD (experimental)"
   },

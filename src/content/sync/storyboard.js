@@ -22,7 +22,7 @@
     if (lengthSec > 0 && count > 1) {
       const spanNm1 = lengthSec / (count - 1);
       const spanN = lengthSec / count;
-      if ((count - 1) * raw > lengthSec) {
+      if (count >= 200 || (count - 1) * raw > lengthSec) {
         pushUnique(spanNm1);
         pushUnique(spanN);
         pushUnique(raw);

@@ -14,8 +14,13 @@
   } = TCS.constants;
   const { t } = TCS.i18n;
   const { saveSettings, clearVodCache } = TCS.storage;
-  const { formatTimestamp, buildTwitchTimestampUrl, getReadableColor } =
-    TCS.utils;
+  const {
+    formatTimestamp,
+    buildTwitchTimestampUrl,
+    getReadableColor,
+    getSegmentIndexAt,
+    getManualAdjustmentAt,
+  } = TCS.utils;
 
   function hexToRgb(hex) {
     const clean = String(hex || "").replace("#", "");
@@ -535,8 +540,20 @@
       delete state.ui.vodTimeLabel.dataset.vodLinked;
       state.ui.vodTimeLabel.removeAttribute("title");
     }
-    const sign = state.manualAdjustment > 0 ? "+" : "";
-    state.ui.adjustLabel.textContent = `${sign}${state.manualAdjustment}s`;
+    const ytTime = state.videoEl ? state.videoEl.currentTime : 0;
+    const activeAdj = getManualAdjustmentAt(ytTime);
+    const sign = activeAdj > 0 ? "+" : "";
+    state.ui.adjustLabel.textContent = `${sign}${activeAdj}s`;
+    if (state.syncSegments.length > 1) {
+      const segIdx = getSegmentIndexAt(ytTime);
+      state.ui.adjustLabel.title = t(
+        "adjustSegmentTitle",
+        [String(segIdx + 1), String(state.syncSegments.length)],
+        `Manual adjustment for segment ${segIdx + 1}/${state.syncSegments.length}`,
+      );
+    } else {
+      state.ui.adjustLabel.removeAttribute("title");
+    }
   }
 
   function applySettingsToUI() {

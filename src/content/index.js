@@ -32,6 +32,7 @@
     extractVodId,
     getYoutubeVideoId,
     formatTimestamp,
+    getSegmentIndexAt,
     getEffectiveTwitchTime,
   } = TCS.utils;
   const { computeEffectiveInterval, extractStoryboardSignatures } =
@@ -383,10 +384,12 @@
           }
         }
 
+        const initialSegAdj = Number(presetManualAdjustment) || 0;
         state.syncSegments = aligned.segments.map((s) => ({
           ytStart: s.ytStart,
           ytEnd: s.ytEnd,
           offset: s.offset,
+          manualAdjustment: initialSegAdj,
           strongFrames: s.strongFrames,
           sumZ: s.sumZ,
           meanSim: s.meanSim,
@@ -616,11 +619,19 @@
   async function applyManualAdjustment(deltaSeconds) {
     const state = TCS.state;
     if (!state.isSynced || !state.videoEl) return;
-    state.manualAdjustment += deltaSeconds;
+    const segIdx = getSegmentIndexAt(state.videoEl.currentTime);
+    if (segIdx >= 0) {
+      const seg = state.syncSegments[segIdx];
+      seg.manualAdjustment = (Number(seg.manualAdjustment) || 0) + deltaSeconds;
+      state.manualAdjustment = seg.manualAdjustment;
+    } else {
+      state.manualAdjustment += deltaSeconds;
+    }
     if (state.currentYoutubeId) {
       updateCachedManualAdjustment(
         state.currentYoutubeId,
-        state.manualAdjustment
+        state.manualAdjustment,
+        state.syncSegments
       );
     }
 
@@ -767,17 +778,23 @@
     state.vodId = cached.vodId;
     state.vodMeta = cached.vodMeta;
     state.calculatedOffset = Number(cached.calculatedOffset) || 0;
+    const fallbackAdj = Number(cached.manualAdjustment) || 0;
     state.syncSegments = Array.isArray(cached.syncSegments)
       ? cached.syncSegments.map((s) => ({
           ytStart: Number(s.ytStart) || 0,
           ytEnd: s.ytEnd === null ? Infinity : Number(s.ytEnd),
           offset: Number(s.offset) || 0,
+          manualAdjustment:
+            s.manualAdjustment !== undefined &&
+            Number.isFinite(Number(s.manualAdjustment))
+              ? Number(s.manualAdjustment)
+              : fallbackAdj,
           strongFrames: Number(s.strongFrames) || 0,
           sumZ: Number(s.sumZ) || 0,
           meanSim: Number(s.meanSim) || 0,
         }))
       : [];
-    state.manualAdjustment = Number(cached.manualAdjustment) || 0;
+    state.manualAdjustment = fallbackAdj;
     state.matchConfidence = Number(cached.matchConfidence) || 0;
 
     state.chatMessages = [];

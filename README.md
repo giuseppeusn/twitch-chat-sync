@@ -16,13 +16,14 @@ A Chrome extension (Manifest V3) that automatically discovers the exact start ti
 
 ## Features
 
+- **Experimental auto VOD discovery:** automatically searches and ranks candidate Twitch VODs for the current YouTube video with one click on the **Auto** button.
 - **Automatic visual synchronization:** compares YouTube and Twitch storyboards using a hybrid visual signature (NCC `16×16` + dHash `8×8` H+V + RGB L1) with double z-score normalization.
 - **Edited cut detection:** uses sparse Viterbi dynamic programming to detect edited cuts in YouTube videos and keep the chat aligned across segments.
 - **±1s multi-anchor refinement:** refines storyboard alignment against actual YouTube video frames for second-level accuracy.
 - **Rich Twitch chat rendering:** supports Twitch global and channel badges, native Twitch emotes, **BetterTTV (BTTV)**, **7TV**, and **FrankerFaceZ (FFZ)** emotes, with clickable author/VOD links and emote preview.
-- **Fine-tuning and playback controls:** manual offset adjustment (`-30s`, `-5s`, `-1s`, `+1s`, `+5s`, `+30s`), smart auto-scroll pause, and on-demand chat range loading.
-- **Customizable UI:** Twitch-inspired dark mode panel with adjustable font size, live preview, timestamp toggle, and subscription notice filter.
-- **7-day VOD cache:** automatically remembers the linked Twitch VOD and manual offset per YouTube video.
+- **Fine-tuning and playback controls:** per-segment manual offset adjustment (`-30s`, `-5s`, `-1s`, `+1s`, `+5s`, `+30s`), smart auto-scroll pause, and on-demand chat range loading.
+- **Customizable UI:** Twitch-inspired dark mode panel with adjustable font size, live preview, timestamp toggle, subscription notice filter, and configurable sync video overlay (`Blur` or `Hide`).
+- **7-day VOD cache:** automatically remembers the linked Twitch VOD, sync state, and manual offsets per YouTube video (with optional auto-clear when the video ends).
 - **Multi-language support:** built-in Chrome i18n (`en`, `pt_BR`, `es`).
 
 ---
@@ -66,7 +67,7 @@ This extension is free, open-source, and has no ads or tracking. If you enjoy us
 
 1. Open any YouTube video (`/watch?v=...`).
 2. Click the **Twitch Chat Sync** extension icon in the Chrome toolbar (or the chat toggle button in the YouTube player header) to open the chat panel.
-3. Paste the Twitch VOD URL (e.g., `https://www.twitch.tv/videos/123456789`) or VOD ID.
+3. Paste the Twitch VOD URL (e.g., `https://www.twitch.tv/videos/123456789`) or VOD ID — or click the **Auto** button to try experimental automatic VOD discovery.
 4. Click **Sync** (or press `Enter`) and wait a few seconds while storyboards are aligned.
 5. Enjoy the synchronized Twitch chat. Use the `-30s` / `+30s` buttons if you need minor manual adjustments.
 
