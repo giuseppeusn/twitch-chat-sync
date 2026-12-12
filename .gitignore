@@ -29,3 +29,6 @@ pnpm-debug.log*
 .env
 .env.*
 *.log
+
+# Local Sync Regression Fixtures
+tests/fixtures/

@@ -598,6 +598,35 @@
       }
     }
 
+    for (let i = 1; i < fused.length; ) {
+      const prev = fused[i - 1];
+      const cur = fused[i];
+      const backJump = prev.offset - cur.offset;
+      if (backJump > 0 && backJump <= 90) {
+        const curStronger =
+          cur.strong > prev.strong ||
+          (cur.strong === prev.strong && cur.sumZ >= prev.sumZ);
+        prev.offset = curStronger ? cur.offset : prev.offset;
+        prev.jEnd = cur.jEnd;
+        prev.meanSim = curStronger ? cur.meanSim : prev.meanSim;
+        const mergedEv = collectSegmentEvidence(
+          z,
+          matrix,
+          twInterval,
+          ytInterval,
+          prev.offset,
+          prev.jStart,
+          prev.jEnd
+        );
+        prev.evidence = mergedEv;
+        prev.strong = mergedEv.filter((e) => e.z >= SYNC_EVIDENCE_Z).length;
+        prev.sumZ = mergedEv.reduce((acc, e) => acc + e.z, 0);
+        fused.splice(i, 1);
+      } else {
+        i += 1;
+      }
+    }
+
     for (let s = 1; s < fused.length; s++) {
       const prev = fused[s - 1];
       const cur = fused[s];
