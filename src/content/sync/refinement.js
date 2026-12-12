@@ -351,7 +351,7 @@
     canvas.height = VIDEO_SAMPLE_H;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
-    const deadline = Date.now() + 20000;
+    const deadline = Date.now() + 30000;
     const sigCache = new Map();
     const getVideoSigAt = async (sec) => {
       const timeSec = Math.max(1, Math.min(duration - 1, Math.round(sec)));
@@ -574,20 +574,31 @@
 
         const segIdx = segments.indexOf(seg);
         if (segIdx >= 0 && seg !== primarySeg) {
-          const adjConfirmed = [segments[segIdx - 1], segments[segIdx + 1]]
-            .filter((adj) => adj && confirmedSegMap.has(adj))
-            .filter((adj) => {
-              const curOff = res && res.confirmed ? res.offsetSeconds : seg.offset;
-              return (
-                Math.abs(seg.offset - adj.offset) <= 30 &&
-                Math.abs(curOff - adj.offset) >= 4
-              );
-            });
-          for (const adj of adjConfirmed) {
+          const curOff = res && res.confirmed ? res.offsetSeconds : seg.offset;
+          const adjCandidates = [
+            { adj: segments[segIdx - 1], adjIdx: segIdx - 1 },
+            { adj: segments[segIdx + 1], adjIdx: segIdx + 1 },
+          ].filter(({ adj, adjIdx }) => {
+            if (!adj) return false;
+            const diff = Math.abs(curOff - adj.offset);
+            if (diff < 4) return false;
+            const isConfirmedNear =
+              confirmedSegMap.has(adj) && Math.abs(seg.offset - adj.offset) <= 30;
+            const isBackwardFromStronger =
+              (adj.strongFrames || 0) > (seg.strongFrames || 0) &&
+              diff <= 90 &&
+              ((adjIdx > segIdx && curOff > adj.offset) ||
+                (adjIdx < segIdx && adj.offset > curOff));
+            return isConfirmedNear || isBackwardFromStronger;
+          });
+
+          for (const { adj } of adjCandidates) {
+            const isAdjConfirmed = confirmedSegMap.has(adj);
+            const halfWin = isAdjConfirmed ? 3 : 10;
             const neighborRes = await refineSingleOffset(
               adj.offset,
               seg.anchors,
-              3
+              halfWin
             );
             if (
               neighborRes &&
@@ -596,6 +607,7 @@
             ) {
               segEvaluated = true;
             }
+            const simTolerance = isAdjConfirmed && Math.abs(seg.offset - adj.offset) <= 30 ? -0.03 : 0;
             if (
               neighborRes &&
               neighborRes.confirmed &&
@@ -603,7 +615,7 @@
                 !res.confirmed ||
                 neighborRes.confirmedCount > res.confirmedCount ||
                 (neighborRes.confirmedCount === res.confirmedCount &&
-                  neighborRes.peakSim >= res.peakSim - 0.03))
+                  neighborRes.peakSim >= res.peakSim + simTolerance))
             ) {
               res = neighborRes;
             }
@@ -626,7 +638,10 @@
       for (let i = 1; i < segments.length; ) {
         const prev = segments[i - 1];
         const cur = segments[i];
-        if (Math.abs(prev.offset - cur.offset) <= 6) {
+        const diff = prev.offset - cur.offset;
+        const isClose = Math.abs(diff) <= 6;
+        const isBackwardJitter = diff > 6 && diff <= 90;
+        if (isClose || isBackwardJitter) {
           const prevRes = confirmedSegMap.get(prev);
           const curRes = confirmedSegMap.get(cur);
           const wl = Math.max(
@@ -638,11 +653,20 @@
             1,
             (curRes ? curRes.confirmedCount * 10 : 0) + (cur.strongFrames || 0)
           );
-          const mergedOffset = (prev.offset * wl + cur.offset * wr) / (wl + wr);
-          prev.offset =
-            prevRes || curRes
-              ? Math.max(0, Math.round(mergedOffset))
-              : Math.max(0, Math.round(mergedOffset * 10) / 10);
+          if (isBackwardJitter) {
+            const curStronger =
+              (cur.strongFrames || 0) > (prev.strongFrames || 0) ||
+              ((cur.strongFrames || 0) === (prev.strongFrames || 0) &&
+                (cur.sumZ || 0) >= (prev.sumZ || 0));
+            prev.offset = curStronger ? cur.offset : prev.offset;
+          } else {
+            const mergedOffset =
+              (prev.offset * wl + cur.offset * wr) / (wl + wr);
+            prev.offset =
+              prevRes || curRes
+                ? Math.max(0, Math.round(mergedOffset))
+                : Math.max(0, Math.round(mergedOffset * 10) / 10);
+          }
           prev.ytEnd = cur.ytEnd;
           prev.strongFrames = (prev.strongFrames || 0) + (cur.strongFrames || 0);
           prev.sumZ = Math.round(((prev.sumZ || 0) + (cur.sumZ || 0)) * 10) / 10;
