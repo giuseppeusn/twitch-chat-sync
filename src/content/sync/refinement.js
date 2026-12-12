@@ -446,7 +446,7 @@
         } else {
           const initialStep = initialHalfWin <= 3 ? 1 : 2;
           r = await scanAnchor(a.twIdx, estYt, initialHalfWin, initialStep);
-          if (r && r.bestSim >= 0.78) {
+          if (r && r.bestSim >= 0.9) {
             lockDelta = r.impliedOffset - baseOffset;
           }
         }
