@@ -666,6 +666,7 @@
     state.dismissedAlertKey = null;
     state.badgesMap = {};
     state.emotesMap = {};
+    TCS.chat?.renderer?.clearPrewarmQueue?.();
     state.lastRenderedIndex = -1;
     state.isAutoScrollPaused = false;
     state.autoSyncedYoutubeId = null;

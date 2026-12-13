@@ -1111,6 +1111,15 @@ body:has(> #tcs-root-panel.tcs-theater-fixed:not(.tcs-collapsed)) ytd-watch-flex
   width: auto;
   vertical-align: middle;
   margin: -3px 2px;
+  transition: opacity 0.12s ease-out;
+}
+
+.tcs-chat-asset-loading {
+  opacity: 0;
+}
+
+.tcs-chat-emote.tcs-chat-asset-loading {
+  min-width: var(--tcs-chat-emote-size);
 }
 
 .tcs-chat-emote-clickable {

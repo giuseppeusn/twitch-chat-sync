@@ -16,6 +16,124 @@
 
   const assetDataUrlCache = new Map();
   const assetPendingPromises = new Map();
+  const prewarmQueue = [];
+  const prewarmQueuedSet = new Set();
+  const PREWARM_CONCURRENCY = 4;
+  const TRANSPARENT_PIXEL_DATA_URL =
+    'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+  let prewarmActiveCount = 0;
+  let prewarmGeneration = 0;
+
+  function getTwitchEmoteUrl(emoteId, scale = '1.0') {
+    return `https://static-cdn.jtvnw.net/emoticons/v2/${encodeURIComponent(
+      emoteId
+    )}/default/dark/${scale}`;
+  }
+
+  function resolveThirdPartyEmote(token) {
+    const state = TCS.state;
+    const thirdParty = Object.prototype.hasOwnProperty.call(
+      state.emotesMap,
+      token
+    )
+      ? state.emotesMap[token]
+      : null;
+    if (!thirdParty || !thirdParty.url) return null;
+
+    const enabled =
+      (thirdParty.provider === 'BTTV' && state.settings.showBttvEmotes) ||
+      (thirdParty.provider === '7TV' && state.settings.show7tvEmotes) ||
+      (thirdParty.provider === 'FFZ' && state.settings.showFfzEmotes);
+    return enabled ? thirdParty : null;
+  }
+
+  function clearPrewarmQueue() {
+    prewarmGeneration += 1;
+    prewarmQueue.length = 0;
+    prewarmQueuedSet.clear();
+  }
+
+  function pumpPrewarmQueue() {
+    const state = TCS.state;
+    if (!state.isSynced || state.isContextInvalidated) {
+      clearPrewarmQueue();
+      return;
+    }
+
+    while (prewarmActiveCount < PREWARM_CONCURRENCY && prewarmQueue.length > 0) {
+      const url = prewarmQueue.shift();
+      prewarmQueuedSet.delete(url);
+      if (!url || assetDataUrlCache.has(url)) continue;
+
+      prewarmActiveCount += 1;
+      const gen = prewarmGeneration;
+      resolveAssetDataUrl(url).finally(() => {
+        prewarmActiveCount = Math.max(0, prewarmActiveCount - 1);
+        if (gen === prewarmGeneration) {
+          pumpPrewarmQueue();
+        }
+      });
+    }
+  }
+
+  function enqueuePrewarmUrl(url) {
+    if (
+      !url ||
+      assetDataUrlCache.has(url) ||
+      assetPendingPromises.has(url) ||
+      prewarmQueuedSet.has(url)
+    ) {
+      return;
+    }
+    prewarmQueuedSet.add(url);
+    prewarmQueue.push(url);
+  }
+
+  function prewarmMessagesAssets(messages) {
+    const state = TCS.state;
+    if (!Array.isArray(messages) || messages.length === 0) return;
+    if (!state.isSynced || state.isContextInvalidated) return;
+
+    for (const msg of messages) {
+      if (!msg) continue;
+      if (Array.isArray(msg.badges)) {
+        for (const b of msg.badges) {
+          const key = `${b.setID}/${b.version}`;
+          const badgeInfo = Object.prototype.hasOwnProperty.call(
+            state.badgesMap,
+            key
+          )
+            ? state.badgesMap[key]
+            : null;
+          if (badgeInfo?.url) enqueuePrewarmUrl(badgeInfo.url);
+        }
+      }
+
+      const fragments =
+        Array.isArray(msg.fragments) && msg.fragments.length > 0
+          ? msg.fragments
+          : [{ text: msg.text || '', emoteId: null }];
+
+      for (const frag of fragments) {
+        if (frag.emoteId) {
+          if (state.settings.showTwitchEmotes) {
+            enqueuePrewarmUrl(getTwitchEmoteUrl(frag.emoteId, '1.0'));
+          }
+          continue;
+        }
+        const rawText = frag.text || '';
+        if (!rawText) continue;
+        const tokens = rawText.split(/(\s+)/);
+        for (const token of tokens) {
+          if (!token || /^\s+$/.test(token)) continue;
+          const thirdParty = resolveThirdPartyEmote(token);
+          if (thirdParty) enqueuePrewarmUrl(thirdParty.url);
+        }
+      }
+    }
+
+    pumpPrewarmQueue();
+  }
 
   function resolveAssetDataUrl(url) {
     if (!url || TCS.state?.isContextInvalidated) return Promise.resolve(null);
@@ -43,17 +161,26 @@
     return promise;
   }
 
-  function bindAssetImage(img, url, onLoaded) {
+  function bindAssetImage(img, url, onLoaded, onFailed) {
     if (assetDataUrlCache.has(url)) {
       const cached = assetDataUrlCache.get(url);
       if (cached) img.src = cached;
       return;
     }
 
+    img.src = TRANSPARENT_PIXEL_DATA_URL;
+    img.classList.add('tcs-chat-asset-loading');
+
     resolveAssetDataUrl(url).then((dataUrl) => {
-      if (dataUrl && img.isConnected) {
+      if (!img.isConnected) return;
+      if (dataUrl) {
         img.src = dataUrl;
+        img.classList.remove('tcs-chat-asset-loading');
         if (onLoaded) onLoaded();
+      } else if (onFailed) {
+        onFailed();
+      } else {
+        img.remove();
       }
     });
   }
@@ -168,19 +295,22 @@
         img.className = 'tcs-chat-emote tcs-chat-emote-clickable';
         img.alt = frag.text || 'emote';
         img.title = frag.text || 'Twitch Emote';
-        const twitchEmoteUrl = `https://static-cdn.jtvnw.net/emoticons/v2/${encodeURIComponent(
-          frag.emoteId
-        )}/default/dark/1.0`;
-        const twitchLargeUrl = `https://static-cdn.jtvnw.net/emoticons/v2/${encodeURIComponent(
-          frag.emoteId
-        )}/default/dark/3.0`;
+        const twitchEmoteUrl = getTwitchEmoteUrl(frag.emoteId, '1.0');
+        const twitchLargeUrl = getTwitchEmoteUrl(frag.emoteId, '3.0');
         img.dataset.emoteName = frag.text || 'Twitch Emote';
         img.dataset.emoteProvider = 'Twitch';
         img.dataset.emoteUrl = twitchEmoteUrl;
         img.dataset.emoteLargeUrl = twitchLargeUrl;
-        bindAssetImage(img, twitchEmoteUrl, () => {
-          if (!state.isAutoScrollPaused) scheduleScrollToBottom();
-        });
+        bindAssetImage(
+          img,
+          twitchEmoteUrl,
+          () => {
+            if (!state.isAutoScrollPaused) scheduleScrollToBottom();
+          },
+          () => {
+            img.replaceWith(document.createTextNode(frag.text || ''));
+          }
+        );
         textSpan.appendChild(img);
         continue;
       }
@@ -196,20 +326,9 @@
           continue;
         }
 
-        const thirdParty = Object.prototype.hasOwnProperty.call(
-          state.emotesMap,
-          token
-        )
-          ? state.emotesMap[token]
-          : null;
+        const thirdParty = resolveThirdPartyEmote(token);
 
-        const providerEnabled =
-          thirdParty &&
-          ((thirdParty.provider === 'BTTV' && state.settings.showBttvEmotes) ||
-            (thirdParty.provider === '7TV' && state.settings.show7tvEmotes) ||
-            (thirdParty.provider === 'FFZ' && state.settings.showFfzEmotes));
-
-        if (providerEnabled && thirdParty.url) {
+        if (thirdParty) {
           const img = document.createElement('img');
           img.className = 'tcs-chat-emote tcs-chat-emote-clickable';
           img.alt = token;
@@ -221,9 +340,16 @@
             thirdParty.url,
             thirdParty.provider
           );
-          bindAssetImage(img, thirdParty.url, () => {
-            if (!state.isAutoScrollPaused) scheduleScrollToBottom();
-          });
+          bindAssetImage(
+            img,
+            thirdParty.url,
+            () => {
+              if (!state.isAutoScrollPaused) scheduleScrollToBottom();
+            },
+            () => {
+              img.replaceWith(document.createTextNode(token));
+            }
+          );
           textSpan.appendChild(img);
         } else {
           textSpan.appendChild(document.createTextNode(token));
@@ -380,6 +506,8 @@
   TCS.chat.renderer = {
     resolveAssetDataUrl,
     bindAssetImage,
+    prewarmMessagesAssets,
+    clearPrewarmQueue,
     createMessageElement,
     scrollChatToBottom,
     scheduleScrollToBottom,

@@ -88,6 +88,7 @@
       });
 
       appendUniqueMessages(result.messages || []);
+      TCS.chat.renderer?.prewarmMessagesAssets?.(result.messages || []);
       state.chatCursor = result.nextCursor;
       state.chatHasNextPage = result.hasNextPage;
       state.chatCursorOffset = result.lastOffset || actualStart;
@@ -245,6 +246,7 @@
       });
 
       appendUniqueMessages(result.messages || []);
+      TCS.chat.renderer?.prewarmMessagesAssets?.(result.messages || []);
       state.chatCursor = result.nextCursor;
       state.chatHasNextPage = result.hasNextPage;
       state.chatCursorOffset = result.lastOffset || fetchStart;
