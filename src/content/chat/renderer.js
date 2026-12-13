@@ -18,7 +18,7 @@
   const assetPendingPromises = new Map();
 
   function resolveAssetDataUrl(url) {
-    if (!url) return Promise.resolve(null);
+    if (!url || TCS.state?.isContextInvalidated) return Promise.resolve(null);
     if (assetDataUrlCache.has(url)) {
       return Promise.resolve(assetDataUrlCache.get(url));
     }
