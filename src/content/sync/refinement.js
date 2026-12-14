@@ -427,7 +427,7 @@
     ) => {
       const validAnchors = (anchors || []).filter((a) => {
         const est = a.twIdx * twInterval - baseOffset;
-        return twSigs[a.twIdx] && est >= 5 && est <= duration - 5;
+        return twSigs[a.twIdx] && est >= 3 && est <= duration - 5;
       });
       if (validAnchors.length === 0) return null;
 
@@ -440,7 +440,8 @@
         let r;
         if (lockDelta !== null) {
           r = await scanAnchor(a.twIdx, estYt - lockDelta, 2, 1);
-          if (r && r.bestSim < 0.76 && initialHalfWin > 3) {
+          const confirmedSoFar = results.filter((x) => x.bestSim >= 0.78).length;
+          if (r && r.bestSim < 0.76 && initialHalfWin > 3 && confirmedSoFar < 2) {
             r = await scanAnchor(a.twIdx, estYt, initialHalfWin, 2);
           }
         } else {
@@ -450,7 +451,20 @@
             lockDelta = r.impliedOffset - baseOffset;
           }
         }
-        if (r) results.push(r);
+        if (r) {
+          results.push(r);
+          if (lockDelta === null) {
+            const ok = results.filter((x) => x.bestSim >= 0.78);
+            if (ok.length >= 2) {
+              const prev = ok[ok.length - 2];
+              const cur = ok[ok.length - 1];
+              if (Math.abs(prev.impliedOffset - cur.impliedOffset) <= 4) {
+                lockDelta =
+                  (prev.impliedOffset + cur.impliedOffset) * 0.5 - baseOffset;
+              }
+            }
+          }
+        }
       }
 
       const confirmed = results.filter((r) => r.bestSim >= 0.78);
@@ -512,7 +526,7 @@
       let totalConfirmed = 0;
       let confirmedSegments = 0;
       let evaluatedSegments = 0;
-      const testedSegments = segsToRefine.length;
+      let testedSegments = segsToRefine.length;
 
       const buildSpacedAnchors = (seg, baseOffset, existingAnchors, maxCount = 3) => {
         const segStart = Math.max(5, Number(seg.ytStart) || 0);
@@ -681,6 +695,155 @@
           segments.splice(i, 1);
         } else {
           i += 1;
+        }
+      }
+
+      const firstSeg = segments[0];
+      if (
+        firstSeg &&
+        firstSeg.ytStart === 0 &&
+        firstSeg.offset > 30 &&
+        Array.isArray(aligned.earlyCandidates) &&
+        aligned.earlyCandidates.length > 0 &&
+        Date.now() < deadline - 4000
+      ) {
+        const firstConfirmedRes = confirmedSegMap.get(firstSeg);
+        const firstConfirmedYt =
+          firstConfirmedRes?.results
+            ?.filter((r) => r.bestSim >= 0.78)
+            ?.reduce((minT, r) => Math.min(minT, r.bestYt), Infinity) ??
+          Infinity;
+        const maxOpenCheckYt = Math.min(240, firstConfirmedYt - 15, duration - 5);
+        let openingMatchesMain = maxOpenCheckYt < 8;
+        let checkedOpenTwIdx = -1;
+
+        if (!openingMatchesMain) {
+          let twIdx0 = Math.max(0, Math.ceil((firstSeg.offset + 5) / twInterval));
+          while (twIdx0 < twSigs.length) {
+            const estYt = twIdx0 * twInterval - firstSeg.offset;
+            if (estYt > maxOpenCheckYt) break;
+            if (twSigs[twIdx0] && twSigs[twIdx0].avgLum >= 8) {
+              checkedOpenTwIdx = twIdx0;
+              const already = firstConfirmedRes?.results?.find(
+                (r) => r.twIdx === twIdx0 && r.bestSim >= 0.78
+              );
+              if (already) {
+                openingMatchesMain = true;
+              } else {
+                const quickSig = await getVideoSigAt(estYt);
+                if (
+                  quickSig &&
+                  compareSignatures(quickSig, twSigs[twIdx0]) >= 0.82
+                ) {
+                  openingMatchesMain = true;
+                } else {
+                  const openCheck = await scanAnchor(twIdx0, estYt, 3, 1);
+                  if (openCheck && openCheck.bestSim >= 0.78) {
+                    openingMatchesMain = true;
+                  }
+                }
+              }
+              break;
+            }
+            twIdx0 += 1;
+          }
+        }
+
+        if (!openingMatchesMain && checkedOpenTwIdx >= 0) {
+          for (const cand of aligned.earlyCandidates) {
+            if (Date.now() >= deadline - 2000) break;
+            if (cand.offset >= firstSeg.offset - 30) continue;
+            const earlyAnchorMap = new Map();
+            for (const a of cand.anchors || []) {
+              earlyAnchorMap.set(a.twIdx, a);
+            }
+            const firstEarlyTw = Math.max(
+              0,
+              Math.ceil((cand.offset + 3) / twInterval)
+            );
+            for (
+              let k = firstEarlyTw;
+              k < twSigs.length && earlyAnchorMap.size < 3;
+              k++
+            ) {
+              const estYt = k * twInterval - cand.offset;
+              if (estYt > 360 || estYt > duration - 5) break;
+              if (
+                !earlyAnchorMap.has(k) &&
+                twSigs[k] &&
+                twSigs[k].avgLum >= 8 &&
+                estYt >= 3
+              ) {
+                earlyAnchorMap.set(k, { twIdx: k, estYtTime: estYt, z: 1.5 });
+              }
+            }
+            const earlyAnchors = Array.from(earlyAnchorMap.values())
+              .sort((a, b) => a.estYtTime - b.estYtTime)
+              .slice(0, 3);
+            const earlyRes = await refineSingleOffset(
+              cand.offset,
+              earlyAnchors,
+              8
+            );
+            if (earlyRes && earlyRes.confirmed) {
+              const lastEarlyYt = earlyRes.results
+                .filter((r) => r.bestSim >= 0.78)
+                .reduce((m, r) => Math.max(m, r.bestYt), 5);
+              let firstMainYt = Infinity;
+              for (
+                let k = checkedOpenTwIdx + 1;
+                k <= checkedOpenTwIdx + 3 && k < twSigs.length;
+                k++
+              ) {
+                const probeYt = k * twInterval - firstSeg.offset;
+                if (
+                  probeYt > lastEarlyYt + 2 &&
+                  probeYt < firstConfirmedYt - 5 &&
+                  twSigs[k] &&
+                  twSigs[k].avgLum >= 8
+                ) {
+                  const sig = await getVideoSigAt(probeYt);
+                  if (sig && compareSignatures(sig, twSigs[k]) >= 0.78) {
+                    firstMainYt = probeYt;
+                    break;
+                  }
+                }
+              }
+              const upperBoundYt = Number.isFinite(firstMainYt)
+                ? firstMainYt
+                : Math.min(firstConfirmedYt, lastEarlyYt + twInterval * 2.5);
+              const firstSegEnd = Number.isFinite(firstSeg.ytEnd)
+                ? firstSeg.ytEnd
+                : duration;
+              const cutYt = Math.max(
+                Math.round(lastEarlyYt + 2),
+                Math.min(
+                  Math.round(firstSegEnd - 5),
+                  Math.round((lastEarlyYt + upperBoundYt) * 0.5)
+                )
+              );
+              if (cutYt > 5 && cutYt < firstSegEnd - 5) {
+                const earlySeg = {
+                  ytStart: 0,
+                  ytEnd: cutYt,
+                  offset: earlyRes.offsetSeconds,
+                  strongFrames: earlyRes.confirmedCount,
+                  sumZ: Math.round(earlyRes.confirmedCount * 3 * 10) / 10,
+                  meanSim: earlyRes.peakSim,
+                  anchors: cand.anchors,
+                };
+                firstSeg.ytStart = cutYt;
+                segments.unshift(earlySeg);
+                anyRefined = true;
+                bestPeakSim = Math.max(bestPeakSim, earlyRes.peakSim);
+                totalConfirmed += earlyRes.confirmedCount;
+                confirmedSegments += 1;
+                evaluatedSegments += 1;
+                testedSegments += 1;
+              }
+              break;
+            }
+          }
         }
       }
 

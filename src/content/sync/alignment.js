@@ -674,6 +674,90 @@
     return chosen;
   }
 
+  /**
+   * Collects candidate offsets strictly earlier than the primary opening segment
+   * from the first ~8 minutes of the YouTube storyboard, so Stage 3 can recover
+   * short opening segments pruned by Viterbi's edge-segment penalty.
+   */
+  function collectEarlyOpeningCandidates(
+    z,
+    matrix,
+    twInterval,
+    ytInterval,
+    mainOffset,
+    maxYtSec = 360,
+    maxCandidates = 5
+  ) {
+    if (!(mainOffset > 30)) return [];
+    const { twLen, ytLen, twValid, ytValid } = matrix;
+    const jLimit = Math.min(ytLen - 1, Math.floor(maxYtSec / ytInterval));
+    const iLimit = Math.min(
+      twLen - 1,
+      Math.ceil((mainOffset + maxYtSec * 0.5) / twInterval)
+    );
+    const binSize = Math.max(6, Math.round(ytInterval * 0.8));
+    const bins = new Map();
+
+    for (let i = 0; i <= iLimit; i++) {
+      if (!twValid[i]) continue;
+      const twTime = i * twInterval;
+      const rowOff = i * ytLen;
+      for (let j = 0; j <= jLimit; j++) {
+        if (!ytValid[j]) continue;
+        const zv = z[rowOff + j];
+        if (!(zv >= SYNC_EVIDENCE_Z)) continue;
+        const off = twTime - j * ytInterval;
+        if (off < 0 || off > mainOffset - 30) continue;
+        const key = Math.round(off / binSize);
+        let entry = bins.get(key);
+        if (!entry) {
+          entry = { weight: 0, weightedOff: 0, anchors: new Map() };
+          bins.set(key, entry);
+        }
+        entry.weight += zv;
+        entry.weightedOff += off * zv;
+        const prevAnchor = entry.anchors.get(i);
+        if (!prevAnchor || zv > prevAnchor.z) {
+          entry.anchors.set(i, {
+            twIdx: i,
+            estYtTime: j * ytInterval,
+            z: zv,
+          });
+        }
+      }
+    }
+
+    const ranked = [];
+    for (const entry of bins.values()) {
+      const avgOffset = Math.round(entry.weightedOff / entry.weight);
+      const anchors = Array.from(entry.anchors.values())
+        .map((a) => ({
+          twIdx: a.twIdx,
+          estYtTime: a.twIdx * twInterval - avgOffset,
+          z: a.z,
+        }))
+        .filter((a) => a.estYtTime >= 3 && a.estYtTime <= maxYtSec)
+        .sort((a, b) => b.z - a.z)
+        .slice(0, 3);
+      if (anchors.length === 0) continue;
+      ranked.push({
+        offset: avgOffset,
+        weight: entry.weight,
+        anchors,
+      });
+    }
+    ranked.sort((a, b) => b.weight - a.weight);
+
+    const picked = [];
+    for (const r of ranked) {
+      if (picked.every((p) => Math.abs(p.offset - r.offset) >= 15)) {
+        picked.push(r);
+        if (picked.length >= maxCandidates) break;
+      }
+    }
+    return picked;
+  }
+
   function computeStoryboardConfidence(margin, strongMeanSim, strongRatio = 1) {
     const sepFactor = 1 / (1 + Math.exp(-(margin - 1.5) * 0.9));
     const baseSim = strongMeanSim > 0 ? strongMeanSim : 0.65;
@@ -832,6 +916,17 @@
       strongRatio
     );
 
+    const earlyCandidates =
+      segments.length > 0
+        ? collectEarlyOpeningCandidates(
+            z,
+            matrix,
+            twInterval,
+            ytInterval,
+            segments[0].offset
+          )
+        : [];
+
     return {
       twInterval,
       winner: {
@@ -843,6 +938,7 @@
       },
       segments,
       distinctTop: peaks,
+      earlyCandidates,
       confidence,
       margin,
     };
