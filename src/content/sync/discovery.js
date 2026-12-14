@@ -164,7 +164,9 @@
     setAlert(null, '', { force: true });
     syncClearButtonVisibility();
 
+    const discoveryStartMs = performance.now();
     const deadlineMs = Date.now() + AUTO_DISCOVERY_TIMEOUT_MS;
+    const formatDurationSec = (ms) => `${(ms / 1000).toFixed(2)}s`;
 
     const restoreDiscoveryUI = () => {
       if (!state.ui) return;
@@ -508,7 +510,15 @@
 
       if (state.syncAbortId !== abortId) return;
 
+      const discoveryElapsedMs = performance.now() - discoveryStartMs;
       if (matchedVodId) {
+        console.info(`${LOG_PREFIX} Auto-discovery diagnostics:`, {
+          outcome: 'matched',
+          matchedVodId,
+          discoveryDuration: formatDurationSec(discoveryElapsedMs),
+          testedCandidates: evaluatedById.size,
+          totalCandidates: rankedCandidates.length,
+        });
         state.isDiscovering = false;
         state.onSyncAbort = null;
         restoreDiscoveryUI();
@@ -520,6 +530,13 @@
       }
 
       // No confident match: surface top candidates for 1-click manual selection
+      console.info(`${LOG_PREFIX} Auto-discovery diagnostics:`, {
+        outcome: 'no_match',
+        matchedVodId: null,
+        discoveryDuration: formatDurationSec(discoveryElapsedMs),
+        testedCandidates: evaluatedById.size,
+        totalCandidates: rankedCandidates.length,
+      });
       const suggestions = buildCandidateSuggestions(rankedCandidates, evaluatedById);
       setProgress(0);
       setStatus(
@@ -542,8 +559,12 @@
       setDiscoveryCandidates(suggestions);
     } catch (err) {
       if (state.syncAbortId !== abortId) return;
+      const discoveryElapsedMs = performance.now() - discoveryStartMs;
       const isTimeout = err?.code === 'DISCOVERY_TIMEOUT';
-      console.warn(`${LOG_PREFIX} Auto-discovery stopped:`, err?.message || err);
+      console.warn(
+        `${LOG_PREFIX} Auto-discovery stopped (${formatDurationSec(discoveryElapsedMs)}):`,
+        err?.message || err
+      );
       setProgress(0);
 
       const suggestions = buildCandidateSuggestions(rankedCandidates, evaluatedById);

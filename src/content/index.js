@@ -187,6 +187,8 @@
 
     state.syncAbortId += 1;
     const abortId = state.syncAbortId;
+    const syncStartMs = performance.now();
+    let fineDurationMs = 0;
 
     state.isSyncing = true;
     state.isSynced = false;
@@ -347,6 +349,7 @@
           );
           setProgress(76);
 
+          const fineStartMs = performance.now();
           fine = await refineOffsetWithVideoScan(
             videoEl && videoEl.isConnected
               ? videoEl
@@ -355,6 +358,7 @@
             twExtracted.signatures,
             abortId
           );
+          fineDurationMs = performance.now() - fineStartMs;
           if (state.syncAbortId !== abortId) return;
 
           const evalSegs = fine.evaluatedSegments || 0;
@@ -398,7 +402,10 @@
           meanSim: s.meanSim,
         }));
 
+        const syncDurationMs = performance.now() - syncStartMs;
         console.info(`${LOG_PREFIX} Sync diagnostics (v2):`, {
+          syncDuration: `${(syncDurationMs / 1000).toFixed(2)}s`,
+          fineRefinementDuration: `${(fineDurationMs / 1000).toFixed(2)}s`,
           vodLengthSeconds: vod?.lengthSeconds,
           selectedTier: twStoryboard.quality,
           chosenTwInterval: Number(aligned.twInterval.toFixed(4)),
