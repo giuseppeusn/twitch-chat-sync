@@ -60,6 +60,11 @@
         "src/content/ui/panelTemplate.js",
         "src/content/ui/panel.js",
         "src/content/player/listeners.js",
+        "src/content/player/syncLock.js",
+        "src/content/sync/session.js",
+        "src/content/sync/controller.js",
+        "src/content/sync/cacheRestore.js",
+        "src/content/ui/mountObserver.js",
         "src/content/index.js"
       ],
       "css": [
