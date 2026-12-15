@@ -17,6 +17,10 @@
     TCS.sync.storyboard;
   const { alignStoryboardsGlobal } = TCS.sync.alignment;
 
+  function formatDurationSec(ms) {
+    return `${(ms / 1000).toFixed(2)}s`;
+  }
+
   function createTimeoutError() {
     const err = new Error('AUTO_DISCOVERY_TIMEOUT');
     err.code = 'DISCOVERY_TIMEOUT';
@@ -133,6 +137,273 @@
     };
   }
 
+  function applyDiscoveryBusyUI(isBusy) {
+    const state = TCS.state;
+    if (!state.ui) return;
+    if (state.ui.urlInput) state.ui.urlInput.disabled = isBusy;
+    if (state.ui.autoDiscoverBtn) {
+      state.ui.autoDiscoverBtn.disabled = isBusy;
+      state.ui.autoDiscoverBtn.classList.toggle('tcs-auto-loading', isBusy);
+    }
+    if (state.ui.syncBtn) {
+      state.ui.syncBtn.disabled = false;
+      state.ui.syncBtn.classList.toggle('tcs-sync-cancel', isBusy);
+      state.ui.syncBtn.textContent = isBusy
+        ? t('cancelLabel', [], 'Cancel')
+        : t('syncBtn', [], 'Sync');
+    }
+    if (!isBusy) {
+      TCS.ui.panel.syncClearButtonVisibility();
+    }
+  }
+
+  async function tryContinuationMatch({
+    preferredVodId,
+    ytSb,
+    ensureYtSignatures,
+    abortId,
+    deadlineMs,
+    evaluatedById,
+  }) {
+    const state = TCS.state;
+    const { setStatus, setProgress } = TCS.ui.panel;
+
+    setStatus(
+      'loading',
+      t(
+        'statusDiscoveringContinuation',
+        [],
+        'Checking previous video VOD (Part 1 → Part 2)...'
+      )
+    );
+    setProgress(24);
+    const extracted = await ensureYtSignatures();
+    if (state.syncAbortId !== abortId) return { aborted: true, matchedVodId: null };
+    if (!extracted) return { aborted: false, matchedVodId: null };
+
+    try {
+      const evalRes = await evaluateVodCandidateVisually(
+        preferredVodId,
+        extracted,
+        ytSb,
+        abortId,
+        deadlineMs
+      );
+      if (state.syncAbortId !== abortId) return { aborted: true, matchedVodId: null };
+      if (!evalRes) return { aborted: false, matchedVodId: null };
+
+      evaluatedById.set(String(preferredVodId), {
+        id: String(preferredVodId),
+        title: evalRes.vod.title,
+        lengthSeconds: evalRes.vod.lengthSeconds,
+        createdAt: null,
+        channel: evalRes.vod.channel,
+        channelLogin: evalRes.vod.channelLogin,
+        confidence: evalRes.confidence,
+        offset: evalRes.offset,
+      });
+
+      if (evalRes.confidence >= AUTO_DISCOVERY_MIN_CONFIDENCE) {
+        const matchedVodId = String(preferredVodId);
+        console.info(
+          `${LOG_PREFIX} Auto-discovery matched previous session VOD (${evalRes.confidence}%):`,
+          matchedVodId
+        );
+        return { aborted: false, matchedVodId };
+      }
+    } catch (err) {
+      if (err?.code === 'DISCOVERY_TIMEOUT') throw err;
+    }
+    return { aborted: false, matchedVodId: null };
+  }
+
+  async function resolveTwitchChannelLogin({
+    ytContext,
+    isContinuation,
+    prev,
+    abortId,
+    deadlineMs,
+  }) {
+    const state = TCS.state;
+    const { setStatus, setProgress } = TCS.ui.panel;
+
+    let twitchLogin = ytContext?.twitchLogins?.[0] || null;
+    if (!twitchLogin && isContinuation && prev?.twitchLogin) {
+      twitchLogin = prev.twitchLogin;
+    }
+    if (!twitchLogin && ytContext?.channelId) {
+      const mapped = getMappedTwitchChannel(ytContext.channelId);
+      if (mapped?.twitchLogin) {
+        twitchLogin = mapped.twitchLogin;
+      }
+    }
+    if (!twitchLogin && ytContext?.author) {
+      setStatus(
+        'loading',
+        t(
+          'statusDiscoveringChannel',
+          [ytContext.author],
+          `Searching Twitch channel for "${ytContext.author}"...`
+        )
+      );
+      setProgress(28);
+      const searched = await withRemainingTimeout(
+        sendBackgroundMessage({
+          type: 'SEARCH_TWITCH_CHANNEL',
+          query: ytContext.author,
+        }),
+        deadlineMs
+      );
+      if (state.syncAbortId !== abortId) return { aborted: true, twitchLogin: null };
+      if (searched?.login) {
+        twitchLogin = searched.login;
+      }
+    }
+    return { aborted: false, twitchLogin };
+  }
+
+  function showNoVodsFoundFeedback(twitchLogin, restrictedCount) {
+    const { setStatus, setAlert, setProgress } = TCS.ui.panel;
+    setProgress(0);
+    setStatus(
+      'idle',
+      t('statusDiscoveryFailed', [], 'Could not find a matching VOD automatically.')
+    );
+    if (restrictedCount > 0) {
+      setAlert(
+        'discovery_sub_only',
+        t(
+          'alertDiscoverySubOnly',
+          [twitchLogin],
+          `VODs found for ${twitchLogin} in this date range are subscriber-only and cannot be accessed.`
+        ),
+        { type: 'warn' }
+      );
+      return;
+    }
+    setAlert(
+      'discovery_no_vods',
+      t(
+        'alertDiscoveryNoVods',
+        [twitchLogin],
+        `No VODs found for ${twitchLogin} near this video's upload date. The VOD may be older, from a different date, or no longer available on Twitch.`
+      ),
+      { type: 'warn' }
+    );
+  }
+
+  async function triageCandidatesVisually({
+    rankedCandidates,
+    evaluatedById,
+    extracted,
+    ytSb,
+    abortId,
+    deadlineMs,
+  }) {
+    const state = TCS.state;
+    const { setStatus, setProgress } = TCS.ui.panel;
+    const toTest = rankedCandidates
+      .filter((c) => !evaluatedById.has(String(c.id)))
+      .slice(0, AUTO_DISCOVERY_MAX_CANDIDATES);
+
+    for (let i = 0; i < toTest.length; i++) {
+      if (state.syncAbortId !== abortId) return { aborted: true, matchedVodId: null };
+      if (Date.now() >= deadlineMs) throw createTimeoutError();
+
+      const cand = toTest[i];
+      setStatus(
+        'loading',
+        t(
+          'statusDiscoveringTesting',
+          [String(i + 1), String(toTest.length)],
+          `Checking candidate VOD ${i + 1}/${toTest.length}...`
+        )
+      );
+      setProgress(45 + Math.round(((i + 1) / Math.max(1, toTest.length)) * 45));
+
+      try {
+        const evalRes = await evaluateVodCandidateVisually(
+          cand.id,
+          extracted,
+          ytSb,
+          abortId,
+          deadlineMs
+        );
+        if (state.syncAbortId !== abortId) return { aborted: true, matchedVodId: null };
+
+        const confidence = evalRes ? evalRes.confidence : 0;
+        evaluatedById.set(String(cand.id), {
+          ...cand,
+          confidence,
+          offset: evalRes ? evalRes.offset : null,
+        });
+
+        if (confidence >= AUTO_DISCOVERY_MIN_CONFIDENCE) {
+          const matchedVodId = String(cand.id);
+          console.info(
+            `${LOG_PREFIX} Auto-discovery matched VOD ${matchedVodId} (${confidence}% confidence)`
+          );
+          return { aborted: false, matchedVodId };
+        }
+      } catch (err) {
+        if (err?.code === 'DISCOVERY_TIMEOUT') throw err;
+        console.warn(
+          `${LOG_PREFIX} Candidate VOD ${cand.id} skipped:`,
+          err?.message || err
+        );
+      }
+    }
+
+    return { aborted: false, matchedVodId: null };
+  }
+
+  function handleDiscoveryError(err, discoveryStartMs, rankedCandidates, evaluatedById) {
+    const { setStatus, setAlert, setProgress, setDiscoveryCandidates } = TCS.ui.panel;
+    const discoveryElapsedMs = performance.now() - discoveryStartMs;
+    const isTimeout = err?.code === 'DISCOVERY_TIMEOUT';
+    console.warn(
+      `${LOG_PREFIX} Auto-discovery stopped (${formatDurationSec(discoveryElapsedMs)}):`,
+      err?.message || err
+    );
+    setProgress(0);
+
+    const suggestions = buildCandidateSuggestions(rankedCandidates, evaluatedById);
+    if (isTimeout) {
+      setStatus(
+        'idle',
+        t(
+          'statusDiscoveryTimeout',
+          [],
+          'Auto-discovery timed out. Try a suggestion below or paste a link.'
+        )
+      );
+      setAlert(
+        'discovery_timeout',
+        t(
+          'alertDiscoveryTimeout',
+          [],
+          'Auto-discovery timed out after 25s. You can pick one of the candidates below or paste the VOD URL manually.'
+        ),
+        { type: 'warn' }
+      );
+    } else {
+      setStatus(
+        'error',
+        err?.message ||
+          t('statusDiscoveryFailed', [], 'Could not find a matching VOD automatically.')
+      );
+      setAlert(
+        'discovery_error',
+        err?.message ||
+          t('statusDiscoveryFailed', [], 'Could not find a matching VOD automatically.'),
+        { type: 'error' }
+      );
+    }
+    if (suggestions.length > 0) {
+      setDiscoveryCandidates(suggestions);
+    }
+  }
+
   async function runAutoDiscovery() {
     const state = TCS.state;
     const {
@@ -166,34 +437,8 @@
 
     const discoveryStartMs = performance.now();
     const deadlineMs = Date.now() + AUTO_DISCOVERY_TIMEOUT_MS;
-    const formatDurationSec = (ms) => `${(ms / 1000).toFixed(2)}s`;
 
-    const restoreDiscoveryUI = () => {
-      if (!state.ui) return;
-      if (state.ui.urlInput) state.ui.urlInput.disabled = false;
-      if (state.ui.autoDiscoverBtn) {
-        state.ui.autoDiscoverBtn.disabled = false;
-        state.ui.autoDiscoverBtn.classList.remove('tcs-auto-loading');
-      }
-      if (state.ui.syncBtn) {
-        state.ui.syncBtn.disabled = false;
-        state.ui.syncBtn.classList.remove('tcs-sync-cancel');
-        state.ui.syncBtn.textContent = t('syncBtn', [], 'Sync');
-      }
-      syncClearButtonVisibility();
-    };
-
-    if (state.ui.urlInput) state.ui.urlInput.disabled = true;
-    if (state.ui.autoDiscoverBtn) {
-      state.ui.autoDiscoverBtn.disabled = true;
-      state.ui.autoDiscoverBtn.classList.add('tcs-auto-loading');
-    }
-    if (state.ui.syncBtn) {
-      state.ui.syncBtn.disabled = false;
-      state.ui.syncBtn.classList.add('tcs-sync-cancel');
-      state.ui.syncBtn.textContent = t('cancelLabel', [], 'Cancel');
-    }
-
+    applyDiscoveryBusyUI(true);
     state.onSyncAbort = () => {
       state.isDiscovering = false;
       setProgress(0);
@@ -201,7 +446,7 @@
         'idle',
         t('statusIdle', [], 'Paste a Twitch VOD URL to start.')
       );
-      restoreDiscoveryUI();
+      applyDiscoveryBusyUI(false);
     };
 
     let matchedVodId = null;
@@ -248,7 +493,6 @@
 
       const ytSb = ytSbResult?.storyboard || null;
       let ytExtracted = null;
-
       const ensureYtSignatures = async () => {
         if (ytExtracted) return ytExtracted;
         if (!ytSb || ytSb.count < 4) return null;
@@ -272,92 +516,34 @@
               ytContext.channelId === prev.youtubeChannelId))
       );
 
-      let preferredVodId = isContinuation ? prev.vodId : null;
-      let preferredAfterMs = isContinuation ? prev.vodCreatedAtMs : null;
+      const preferredVodId = isContinuation ? prev.vodId : null;
+      const preferredAfterMs = isContinuation ? prev.vodCreatedAtMs : null;
 
       if (isContinuation && preferredVodId && ytSb) {
-        setStatus(
-          'loading',
-          t(
-            'statusDiscoveringContinuation',
-            [],
-            'Checking previous video VOD (Part 1 → Part 2)...'
-          )
-        );
-        setProgress(24);
-        const extracted = await ensureYtSignatures();
-        if (state.syncAbortId !== abortId) return;
-
-        if (extracted) {
-          try {
-            const evalRes = await evaluateVodCandidateVisually(
-              preferredVodId,
-              extracted,
-              ytSb,
-              abortId,
-              deadlineMs
-            );
-            if (state.syncAbortId !== abortId) return;
-            if (evalRes) {
-              evaluatedById.set(String(preferredVodId), {
-                id: String(preferredVodId),
-                title: evalRes.vod.title,
-                lengthSeconds: evalRes.vod.lengthSeconds,
-                createdAt: null,
-                channel: evalRes.vod.channel,
-                channelLogin: evalRes.vod.channelLogin,
-                confidence: evalRes.confidence,
-                offset: evalRes.offset,
-              });
-              if (evalRes.confidence >= AUTO_DISCOVERY_MIN_CONFIDENCE) {
-                matchedVodId = String(preferredVodId);
-                console.info(
-                  `${LOG_PREFIX} Auto-discovery matched previous session VOD (${evalRes.confidence}%):`,
-                  matchedVodId
-                );
-              }
-            }
-          } catch (err) {
-            if (err?.code === 'DISCOVERY_TIMEOUT') throw err;
-          }
-        }
+        const contRes = await tryContinuationMatch({
+          preferredVodId,
+          ytSb,
+          ensureYtSignatures,
+          abortId,
+          deadlineMs,
+          evaluatedById,
+        });
+        if (contRes.aborted || state.syncAbortId !== abortId) return;
+        matchedVodId = contRes.matchedVodId;
       }
 
-      // 3) Resolve Twitch channel login
+      // 3) Resolve Twitch channel login, 4) Rank candidates, 5) Visual triage
       if (!matchedVodId) {
-        let twitchLogin = ytContext?.twitchLogins?.[0] || null;
-        if (!twitchLogin && isContinuation && prev?.twitchLogin) {
-          twitchLogin = prev.twitchLogin;
-        }
-        if (!twitchLogin && ytContext?.channelId) {
-          const mapped = getMappedTwitchChannel(ytContext.channelId);
-          if (mapped?.twitchLogin) {
-            twitchLogin = mapped.twitchLogin;
-          }
-        }
-        if (!twitchLogin && ytContext?.author) {
-          setStatus(
-            'loading',
-            t(
-              'statusDiscoveringChannel',
-              [ytContext.author],
-              `Searching Twitch channel for "${ytContext.author}"...`
-            )
-          );
-          setProgress(28);
-          const searched = await withRemainingTimeout(
-            sendBackgroundMessage({
-              type: 'SEARCH_TWITCH_CHANNEL',
-              query: ytContext.author,
-            }),
-            deadlineMs
-          );
-          if (state.syncAbortId !== abortId) return;
-          if (searched?.login) {
-            twitchLogin = searched.login;
-          }
-        }
+        const channelRes = await resolveTwitchChannelLogin({
+          ytContext,
+          isContinuation,
+          prev,
+          abortId,
+          deadlineMs,
+        });
+        if (channelRes.aborted || state.syncAbortId !== abortId) return;
 
+        const twitchLogin = channelRes.twitchLogin;
         if (!twitchLogin) {
           setProgress(0);
           setStatus(
@@ -376,7 +562,6 @@
           return;
         }
 
-        // 4) List & rank candidate VODs
         setStatus(
           'loading',
           t(
@@ -408,36 +593,10 @@
           : [];
 
         if (rankedCandidates.length === 0) {
-          setProgress(0);
-          setStatus(
-            'idle',
-            t('statusDiscoveryFailed', [], 'Could not find a matching VOD automatically.')
-          );
-          if (candidateRes?.restrictedCount > 0) {
-            setAlert(
-              'discovery_sub_only',
-              t(
-                'alertDiscoverySubOnly',
-                [twitchLogin],
-                `VODs found for ${twitchLogin} in this date range are subscriber-only and cannot be accessed.`
-              ),
-              { type: 'warn' }
-            );
-          } else {
-            setAlert(
-              'discovery_no_vods',
-              t(
-                'alertDiscoveryNoVods',
-                [twitchLogin],
-                `No VODs found for ${twitchLogin} near this video's upload date. The VOD may be older, from a different date, or no longer available on Twitch.`
-              ),
-              { type: 'warn' }
-            );
-          }
+          showNoVodsFoundFeedback(twitchLogin, candidateRes?.restrictedCount || 0);
           return;
         }
 
-        // 5) Visual triage up to AUTO_DISCOVERY_MAX_CANDIDATES
         const extracted = await ensureYtSignatures();
         if (state.syncAbortId !== abortId) return;
 
@@ -455,57 +614,16 @@
           return;
         }
 
-        const toTest = rankedCandidates
-          .filter((c) => !evaluatedById.has(String(c.id)))
-          .slice(0, AUTO_DISCOVERY_MAX_CANDIDATES);
-
-        for (let i = 0; i < toTest.length; i++) {
-          if (state.syncAbortId !== abortId) return;
-          if (Date.now() >= deadlineMs) throw createTimeoutError();
-
-          const cand = toTest[i];
-          setStatus(
-            'loading',
-            t(
-              'statusDiscoveringTesting',
-              [String(i + 1), String(toTest.length)],
-              `Checking candidate VOD ${i + 1}/${toTest.length}...`
-            )
-          );
-          setProgress(45 + Math.round(((i + 1) / Math.max(1, toTest.length)) * 45));
-
-          try {
-            const evalRes = await evaluateVodCandidateVisually(
-              cand.id,
-              extracted,
-              ytSb,
-              abortId,
-              deadlineMs
-            );
-            if (state.syncAbortId !== abortId) return;
-
-            const confidence = evalRes ? evalRes.confidence : 0;
-            evaluatedById.set(String(cand.id), {
-              ...cand,
-              confidence,
-              offset: evalRes ? evalRes.offset : null,
-            });
-
-            if (confidence >= AUTO_DISCOVERY_MIN_CONFIDENCE) {
-              matchedVodId = String(cand.id);
-              console.info(
-                `${LOG_PREFIX} Auto-discovery matched VOD ${matchedVodId} (${confidence}% confidence)`
-              );
-              break;
-            }
-          } catch (err) {
-            if (err?.code === 'DISCOVERY_TIMEOUT') throw err;
-            console.warn(
-              `${LOG_PREFIX} Candidate VOD ${cand.id} skipped:`,
-              err?.message || err
-            );
-          }
-        }
+        const triageRes = await triageCandidatesVisually({
+          rankedCandidates,
+          evaluatedById,
+          extracted,
+          ytSb,
+          abortId,
+          deadlineMs,
+        });
+        if (triageRes.aborted || state.syncAbortId !== abortId) return;
+        matchedVodId = triageRes.matchedVodId;
       }
 
       if (state.syncAbortId !== abortId) return;
@@ -521,7 +639,7 @@
         });
         state.isDiscovering = false;
         state.onSyncAbort = null;
-        restoreDiscoveryUI();
+        applyDiscoveryBusyUI(false);
         setDiscoveryCandidates([]);
         state.ui.urlInput.value = `https://www.twitch.tv/videos/${matchedVodId}`;
         syncClearButtonVisibility();
@@ -559,54 +677,12 @@
       setDiscoveryCandidates(suggestions);
     } catch (err) {
       if (state.syncAbortId !== abortId) return;
-      const discoveryElapsedMs = performance.now() - discoveryStartMs;
-      const isTimeout = err?.code === 'DISCOVERY_TIMEOUT';
-      console.warn(
-        `${LOG_PREFIX} Auto-discovery stopped (${formatDurationSec(discoveryElapsedMs)}):`,
-        err?.message || err
-      );
-      setProgress(0);
-
-      const suggestions = buildCandidateSuggestions(rankedCandidates, evaluatedById);
-      if (isTimeout) {
-        setStatus(
-          'idle',
-          t(
-            'statusDiscoveryTimeout',
-            [],
-            'Auto-discovery timed out. Try a suggestion below or paste a link.'
-          )
-        );
-        setAlert(
-          'discovery_timeout',
-          t(
-            'alertDiscoveryTimeout',
-            [],
-            'Auto-discovery timed out after 25s. You can pick one of the candidates below or paste the VOD URL manually.'
-          ),
-          { type: 'warn' }
-        );
-      } else {
-        setStatus(
-          'error',
-          err?.message ||
-            t('statusDiscoveryFailed', [], 'Could not find a matching VOD automatically.')
-        );
-        setAlert(
-          'discovery_error',
-          err?.message ||
-            t('statusDiscoveryFailed', [], 'Could not find a matching VOD automatically.'),
-          { type: 'error' }
-        );
-      }
-      if (suggestions.length > 0) {
-        setDiscoveryCandidates(suggestions);
-      }
+      handleDiscoveryError(err, discoveryStartMs, rankedCandidates, evaluatedById);
     } finally {
       if (state.syncAbortId === abortId && state.isDiscovering) {
         state.isDiscovering = false;
         state.onSyncAbort = null;
-        restoreDiscoveryUI();
+        applyDiscoveryBusyUI(false);
       }
     }
   }
