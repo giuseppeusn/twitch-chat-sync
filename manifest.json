@@ -62,7 +62,12 @@
         "src/content/player/listeners.js",
         "src/content/index.js"
       ],
-      "css": ["src/styles/panel.css"],
+      "css": [
+        "src/styles/base.css",
+        "src/styles/chat.css",
+        "src/styles/settings.css",
+        "src/styles/modes.css"
+      ],
       "run_at": "document_idle"
     }
   ]
