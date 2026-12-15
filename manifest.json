@@ -46,6 +46,8 @@
         "src/content/utils.js",
         "src/content/sync/signature.js",
         "src/content/sync/storyboard.js",
+        "src/content/sync/similarityMatrix.js",
+        "src/content/sync/segmentBuilder.js",
         "src/content/sync/alignment.js",
         "src/content/sync/videoSampler.js",
         "src/content/sync/coarseFallback.js",
