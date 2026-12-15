@@ -789,37 +789,89 @@
               const lastEarlyYt = earlyRes.results
                 .filter((r) => r.bestSim >= 0.78)
                 .reduce((m, r) => Math.max(m, r.bestYt), 5);
-              let firstMainYt = Infinity;
-              for (
-                let k = checkedOpenTwIdx + 1;
-                k <= checkedOpenTwIdx + 3 && k < twSigs.length;
-                k++
-              ) {
-                const probeYt = k * twInterval - firstSeg.offset;
-                if (
-                  probeYt > lastEarlyYt + 2 &&
-                  probeYt < firstConfirmedYt - 5 &&
-                  twSigs[k] &&
-                  twSigs[k].avgLum >= 8
-                ) {
-                  const sig = await getVideoSigAt(probeYt);
-                  if (sig && compareSignatures(sig, twSigs[k]) >= 0.78) {
-                    firstMainYt = probeYt;
-                    break;
-                  }
-                }
-              }
-              const upperBoundYt = Number.isFinite(firstMainYt)
-                ? firstMainYt
-                : Math.min(firstConfirmedYt, lastEarlyYt + twInterval * 2.5);
               const firstSegEnd = Number.isFinite(firstSeg.ytEnd)
                 ? firstSeg.ytEnd
                 : duration;
+              const hiCapYt = Number.isFinite(firstConfirmedYt)
+                ? Math.min(firstConfirmedYt, firstSegEnd - 5)
+                : Math.min(duration - 5, firstSegEnd - 5);
+              let kLo = Math.max(
+                checkedOpenTwIdx,
+                Math.floor((firstSeg.offset + lastEarlyYt) / twInterval)
+              );
+              let kHi = Math.min(
+                twSigs.length - 1,
+                Math.ceil((firstSeg.offset + hiCapYt) / twInterval)
+              );
+              let probes = 0;
+              while (
+                kHi - kLo > 1 &&
+                probes < 5 &&
+                Date.now() < deadline - 1500
+              ) {
+                let kMid = Math.floor((kLo + kHi) / 2);
+                if (!twSigs[kMid] || twSigs[kMid].avgLum < 8) {
+                  let found = -1;
+                  for (let d = 1; d < kHi - kLo; d++) {
+                    if (
+                      kMid + d < kHi &&
+                      twSigs[kMid + d] &&
+                      twSigs[kMid + d].avgLum >= 8
+                    ) {
+                      found = kMid + d;
+                      break;
+                    }
+                    if (
+                      kMid - d > kLo &&
+                      twSigs[kMid - d] &&
+                      twSigs[kMid - d].avgLum >= 8
+                    ) {
+                      found = kMid - d;
+                      break;
+                    }
+                  }
+                  if (found < 0) break;
+                  kMid = found;
+                }
+                const probeYt = kMid * twInterval - firstSeg.offset;
+                if (probeYt <= lastEarlyYt + 2) {
+                  kLo = kMid;
+                  continue;
+                }
+                if (probeYt >= hiCapYt - 2) {
+                  kHi = kMid;
+                  continue;
+                }
+                probes += 1;
+                const sig = await getVideoSigAt(probeYt);
+                let sim = sig ? compareSignatures(sig, twSigs[kMid]) : 0;
+                if (sim >= 0.65 && sim < 0.78) {
+                  for (const d of [-1, 1]) {
+                    const s2 = await getVideoSigAt(probeYt + d);
+                    if (s2) {
+                      sim = Math.max(sim, compareSignatures(s2, twSigs[kMid]));
+                    }
+                  }
+                }
+                if (sim >= 0.78) {
+                  kHi = kMid;
+                } else {
+                  kLo = kMid;
+                }
+              }
+              const lowerBoundYt = Math.max(
+                lastEarlyYt,
+                kLo * twInterval - firstSeg.offset
+              );
+              const upperBoundYt = Math.min(
+                hiCapYt,
+                kHi * twInterval - firstSeg.offset
+              );
               const cutYt = Math.max(
                 Math.round(lastEarlyYt + 2),
                 Math.min(
                   Math.round(firstSegEnd - 5),
-                  Math.round((lastEarlyYt + upperBoundYt) * 0.5)
+                  Math.round((lowerBoundYt + upperBoundYt) * 0.5)
                 )
               );
               if (cutYt > 5 && cutYt < firstSegEnd - 5) {
