@@ -52,6 +52,12 @@
         "src/content/chat/loader.js",
         "src/content/chat/renderer.js",
         "src/content/ui/overlay.js",
+        "src/content/ui/fullscreen.js",
+        "src/content/ui/alerts.js",
+        "src/content/ui/discoveryList.js",
+        "src/content/ui/settingsTemplate.js",
+        "src/content/ui/settingsView.js",
+        "src/content/ui/panelTemplate.js",
         "src/content/ui/panel.js",
         "src/content/player/listeners.js",
         "src/content/index.js"
