@@ -4,6 +4,7 @@
   const TCS = (globalThis.TCS = globalThis.TCS || {});
   const { PLAYER_OVERLAY_ID } = TCS.constants;
   const { saveSettings, clearVodCache } = TCS.storage;
+  const { t } = TCS.i18n;
   const { getReadableColor } = TCS.utils;
   const { hexToRgb } = TCS.ui.fullscreen;
   const { buildSettingsPanelHtml } = TCS.ui.settingsTemplate;
@@ -356,6 +357,44 @@
     });
   }
 
+  function bindSupportActions(ui) {
+    ui.reportIssueBtn?.addEventListener("click", () => {
+      ui.reportModal?.classList.remove("hidden");
+    });
+
+    ui.reportCancelBtn?.addEventListener("click", () => {
+      ui.reportModal?.classList.add("hidden");
+    });
+
+    ui.reportModal?.addEventListener("click", (e) => {
+      if (e.target === ui.reportModal) {
+        ui.reportModal.classList.add("hidden");
+      }
+    });
+
+    ui.reportDownloadBtn?.addEventListener("click", () => {
+      TCS.ui.diagnosticsReport?.downloadDiagnosticsJson?.("manual");
+    });
+
+    ui.reportCopyBtn?.addEventListener("click", async () => {
+      const diag = TCS.ui.diagnosticsReport;
+      if (!diag) return;
+      const ok = await diag.copyDiagnosticsReport("manual");
+      if (ok) {
+        diag.flashButtonCopied(
+          ui.reportCopyBtn,
+          t("settingsCopyDiagBtn", [], "Copy diagnostics"),
+        );
+      }
+    });
+
+    ui.reportGithubBtn?.addEventListener("click", () => {
+      const url = TCS.ui.diagnosticsReport?.buildGithubIssueUrl?.("manual");
+      if (url) window.open(url, "_blank", "noopener,noreferrer");
+      ui.reportModal?.classList.add("hidden");
+    });
+  }
+
   function bindSettingsListeners(ui) {
     ui.settingsBtn.addEventListener("click", () => {
       ui.settingsPanel.classList.toggle("hidden");
@@ -376,6 +415,7 @@
     bindGeneralAndChatSettings(ui);
     bindFullscreenSettings(ui);
     bindConfirmModal(ui);
+    bindSupportActions(ui);
   }
 
   TCS.ui = TCS.ui || {};

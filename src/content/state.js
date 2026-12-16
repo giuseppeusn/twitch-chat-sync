@@ -26,6 +26,9 @@
     syncSegments: [],
     manualAdjustment: 0,
     matchConfidence: 0,
+    lastSyncDiagnostics: null,
+    lastDiscoveryDiagnostics: null,
+    reportedTriggerKeys: new Set(),
 
     chatMessages: [],
     chatMessageIds: new Set(),

@@ -32,6 +32,7 @@
     state.vodId = vodId;
     state.syncSegments = [];
     state.manualAdjustment = Number(presetManualAdjustment) || 0;
+    state.lastSyncDiagnostics = null;
     state.chatMessages = [];
     state.chatMessageIds.clear();
     state.chatCursor = null;
@@ -73,6 +74,7 @@
     const newTwitchTime = getEffectiveTwitchTime(state.videoEl.currentTime);
     renderChatForCurrentTime(true);
     await ensureChatLoadedForTime(newTwitchTime);
+    TCS.ui?.diagnosticsReport?.scheduleManualAdjustmentCheck?.();
   }
 
   function resetSessionState() {
@@ -92,6 +94,9 @@
     state.calculatedOffset = 0;
     state.syncSegments = [];
     state.manualAdjustment = 0;
+    state.lastSyncDiagnostics = null;
+    state.lastDiscoveryDiagnostics = null;
+    if (state.reportedTriggerKeys) state.reportedTriggerKeys.clear();
     state.chatMessages = [];
     state.chatMessageIds.clear();
     state.chatCursor = null;

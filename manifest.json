@@ -59,6 +59,7 @@
         "src/content/ui/overlay.js",
         "src/content/ui/fullscreen.js",
         "src/content/ui/alerts.js",
+        "src/content/ui/diagnosticsReport.js",
         "src/content/ui/discoveryList.js",
         "src/content/ui/settingsTemplate.js",
         "src/content/ui/settingsView.js",

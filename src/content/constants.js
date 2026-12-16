@@ -68,7 +68,11 @@
     AUTO_DISCOVERY_WINDOW_DAYS: 45,
     LAST_SEEN_VERSION_STORAGE_KEY: 'tcs_last_seen_version_v1',
     INFO_ALERT_DURATION_MS: 10000,
+    HIGH_MANUAL_ADJUSTMENT_THRESHOLD_SEC: 10,
+    MANUAL_ADJUSTMENT_REPORT_DEBOUNCE_MS: 2500,
+    REPORT_URL_MAX_BODY_CHARS: 4000,
     RELEASES_URL: 'https://github.com/giuseppeusn/twitch-chat-sync/releases',
+    ISSUES_NEW_URL: 'https://github.com/giuseppeusn/twitch-chat-sync/issues/new',
     FALLBACK_TWITCH_COLORS: [
       '#FF4F4F',
       '#00B894',

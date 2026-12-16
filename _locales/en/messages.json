@@ -347,5 +347,36 @@
   },
   "discoveryOpenVodTitle": {
     "message": "Open VOD on Twitch"
+  },
+  "alertReportDiscoveryMiss": {
+    "message": "Auto-discovery missed this VOD, but manual sync worked. Help improve discovery by reporting it?"
+  },
+  "alertReportHighOffset": {
+    "message": "Large manual adjustment ($OFFSET$) detected. Did auto-sync miss the mark?",
+    "placeholders": { "offset": { "content": "$1" } }
+  },
+  "reportGithubLink": {
+    "message": "Report on GitHub"
+  },
+  "copyReportBtn": {
+    "message": "Copy report"
+  },
+  "copiedReportBtn": {
+    "message": "Copied!"
+  },
+  "settingsReportIssueBtn": {
+    "message": "Report issue"
+  },
+  "settingsCopyDiagBtn": {
+    "message": "Copy diagnostics"
+  },
+  "reportModalTitle": {
+    "message": "Report an issue"
+  },
+  "reportModalDesc": {
+    "message": "Download the full .json (with logs), copy the report, or open a pre-filled issue on GitHub. No personal data is collected."
+  },
+  "reportDownloadJsonBtn": {
+    "message": "Download .json"
   }
 }

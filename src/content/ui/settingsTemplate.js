@@ -175,10 +175,25 @@
         </div>
 
         <div class="tcs-settings-footer">
+          <button type="button" class="tcs-support-btn tcs-report-issue-btn">${t("settingsReportIssueBtn", [], "Report issue")}</button>
           <span class="tcs-settings-version">
             ${t("settingsVersionLabel", [], "Version")}
             ${manifestVersion ? `<a class="tcs-settings-version-link" href="${RELEASES_URL}" target="_blank" rel="noopener noreferrer" title="${t("settingsChangelogTitle", [], "View releases and changelog")}"><strong>${manifestVersion}</strong></a>` : ""}
           </span>
+        </div>
+      </div>
+      <div class="tcs-confirm-modal tcs-report-modal hidden" role="dialog" aria-modal="true">
+        <div class="tcs-confirm-card">
+          <div class="tcs-confirm-title">${t("reportModalTitle", [], "Report an issue")}</div>
+          <div class="tcs-confirm-desc">${t("reportModalDesc", [], "Download the full .json (with logs), copy the report, or open a pre-filled issue on GitHub. No personal data is collected.")}</div>
+          <div class="tcs-report-actions">
+            <button type="button" class="tcs-confirm-cancel tcs-report-cancel">${t("cancelLabel", [], "Cancel")}</button>
+            <div class="tcs-report-stack">
+              <button type="button" class="tcs-report-download-btn">${t("reportDownloadJsonBtn", [], "Download .json")}</button>
+              <button type="button" class="tcs-report-copy-btn">${t("settingsCopyDiagBtn", [], "Copy diagnostics")}</button>
+              <button type="button" class="tcs-report-github-btn">${t("reportGithubLink", [], "Report on GitHub")}</button>
+            </div>
+          </div>
         </div>
       </div>
       <div class="tcs-confirm-modal hidden" role="dialog" aria-modal="true">

@@ -180,7 +180,8 @@
     }));
 
     const syncDurationMs = performance.now() - syncStartMs;
-    console.info(`${LOG_PREFIX} Sync diagnostics (v2):`, {
+    const diagnostics = {
+      syncMode: 'storyboard',
       syncDuration: `${(syncDurationMs / 1000).toFixed(2)}s`,
       fineRefinementDuration: `${(fineDurationMs / 1000).toFixed(2)}s`,
       vodLengthSeconds: vod?.lengthSeconds,
@@ -208,7 +209,9 @@
         overlappingFrames: c.validCount,
         zScore: Number(c.score.toFixed(2)),
       })),
-    });
+    };
+    state.lastSyncDiagnostics = diagnostics;
+    console.info(`${LOG_PREFIX} Sync diagnostics (v2):`, diagnostics);
 
     return { coarseStartOffset, matchConfidence };
   }
@@ -309,6 +312,12 @@
     console.error(LOG_PREFIX, err);
     const errorMsg =
       err?.message || t('errorSyncFailed', [], 'Failed to sync VOD.');
+    TCS.state.lastSyncDiagnostics = {
+      syncMode: 'error',
+      vodId,
+      errorCode: err?.code || null,
+      errorMessage: errorMsg,
+    };
     setStatus('error', errorMsg);
 
     if (err?.code === 'CONTEXT_INVALIDATED') {
@@ -499,6 +508,7 @@
             syncSegments: state.syncSegments,
             matchConfidence: state.matchConfidence,
             vodMeta: state.vodMeta,
+            diagnostics: state.lastSyncDiagnostics,
           }
         );
         recordSyncedSessionForDiscovery(ytId, state.vodMeta);
@@ -520,6 +530,7 @@
       );
 
       renderChatForCurrentTime(true);
+      TCS.ui?.diagnosticsReport?.evaluatePostSyncTriggers?.();
     } catch (err) {
       if (state.syncAbortId !== abortId) return;
       reportSyncError(err, vodId);

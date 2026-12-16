@@ -71,6 +71,7 @@
     const {
       type = "warn",
       link = null,
+      actionButton = null,
       autoCloseMs = 0,
       force = false,
     } = options;
@@ -101,7 +102,8 @@
       state.activeAlertKey === key &&
       state.activeAlertType === type &&
       state.ui.alertText.dataset.alertBaseText === text &&
-      !link
+      !link &&
+      !actionButton
     ) {
       return;
     }
@@ -114,15 +116,30 @@
     state.ui.alertText.dataset.alertBaseText = text;
     state.ui.alertText.appendChild(document.createTextNode(text));
 
-    if (link?.href && link?.text) {
-      state.ui.alertText.appendChild(document.createTextNode(" "));
-      const anchor = document.createElement("a");
-      anchor.className = "tcs-alert-link";
-      anchor.href = link.href;
-      anchor.target = "_blank";
-      anchor.rel = "noopener noreferrer";
-      anchor.textContent = link.text;
-      state.ui.alertText.appendChild(anchor);
+    if (link?.href || (actionButton?.text && typeof actionButton.onClick === "function")) {
+      const actionsWrap = document.createElement("div");
+      actionsWrap.className = "tcs-alert-actions";
+
+      if (link?.href && link?.text) {
+        const anchor = document.createElement("a");
+        anchor.className = "tcs-alert-link tcs-alert-action-primary";
+        anchor.href = link.href;
+        anchor.target = "_blank";
+        anchor.rel = "noopener noreferrer";
+        anchor.textContent = link.text;
+        actionsWrap.appendChild(anchor);
+      }
+
+      if (actionButton?.text && typeof actionButton.onClick === "function") {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tcs-alert-action-btn";
+        btn.textContent = actionButton.text;
+        btn.addEventListener("click", () => actionButton.onClick(btn));
+        actionsWrap.appendChild(btn);
+      }
+
+      state.ui.alertText.appendChild(actionsWrap);
     }
 
     state.ui.alertBanner.classList.toggle("tcs-alert-info", type === "info");

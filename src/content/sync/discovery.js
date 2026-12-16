@@ -367,6 +367,16 @@
     const { setStatus, setAlert, setProgress, setDiscoveryCandidates } = TCS.ui.panel;
     const discoveryElapsedMs = performance.now() - discoveryStartMs;
     const isTimeout = err?.code === 'DISCOVERY_TIMEOUT';
+    TCS.state.lastDiscoveryDiagnostics = {
+      youtubeId: TCS.state.currentYoutubeId || null,
+      outcome: isTimeout ? 'timeout' : 'error',
+      matchedVodId: null,
+      discoveryDuration: formatDurationSec(discoveryElapsedMs),
+      testedCandidates: evaluatedById.size,
+      totalCandidates: rankedCandidates.length,
+      candidateIds: rankedCandidates.map((c) => c.id),
+      error: err?.message || String(err),
+    };
     console.warn(
       `${LOG_PREFIX} Auto-discovery stopped (${formatDurationSec(discoveryElapsedMs)}):`,
       err?.message || err
@@ -641,12 +651,21 @@
 
       const discoveryElapsedMs = performance.now() - discoveryStartMs;
       if (matchedVodId) {
-        console.info(`${LOG_PREFIX} Auto-discovery diagnostics:`, {
+        const discoveryDiag = {
+          youtubeId: ytContext?.youtubeId || state.currentYoutubeId || null,
           outcome: 'matched',
           matchedVodId,
           discoveryDuration: formatDurationSec(discoveryElapsedMs),
           testedCandidates: evaluatedById.size,
           totalCandidates: rankedCandidates.length,
+        };
+        state.lastDiscoveryDiagnostics = discoveryDiag;
+        console.info(`${LOG_PREFIX} Auto-discovery diagnostics:`, {
+          outcome: discoveryDiag.outcome,
+          matchedVodId: discoveryDiag.matchedVodId,
+          discoveryDuration: discoveryDiag.discoveryDuration,
+          testedCandidates: discoveryDiag.testedCandidates,
+          totalCandidates: discoveryDiag.totalCandidates,
         });
         state.isDiscovering = false;
         state.onSyncAbort = null;
@@ -659,12 +678,29 @@
       }
 
       // No confident match: surface top candidates for 1-click manual selection
-      console.info(`${LOG_PREFIX} Auto-discovery diagnostics:`, {
+      const discoveryDiag = {
+        youtubeId: ytContext?.youtubeId || state.currentYoutubeId || null,
         outcome: 'no_match',
         matchedVodId: null,
         discoveryDuration: formatDurationSec(discoveryElapsedMs),
         testedCandidates: evaluatedById.size,
         totalCandidates: rankedCandidates.length,
+        candidateIds: rankedCandidates.map((c) => c.id),
+        evaluatedSummary: Array.from(evaluatedById.values())
+          .slice(0, 6)
+          .map((e) => ({
+            id: e.id,
+            confidence: e.confidence,
+            score: Number((Number(e.score) || 0).toFixed(2)),
+          })),
+      };
+      state.lastDiscoveryDiagnostics = discoveryDiag;
+      console.info(`${LOG_PREFIX} Auto-discovery diagnostics:`, {
+        outcome: discoveryDiag.outcome,
+        matchedVodId: discoveryDiag.matchedVodId,
+        discoveryDuration: discoveryDiag.discoveryDuration,
+        testedCandidates: discoveryDiag.testedCandidates,
+        totalCandidates: discoveryDiag.totalCandidates,
       });
       const suggestions = buildCandidateSuggestions(rankedCandidates, evaluatedById);
       setProgress(0);

@@ -472,6 +472,14 @@
   flex: 1;
 }
 
+.tcs-alert-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 7px;
+}
+
 .tcs-alert-link {
   color: inherit;
   font-weight: 600;
@@ -479,8 +487,46 @@
   text-underline-offset: 2px;
 }
 
+.tcs-alert-link.tcs-alert-action-primary {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 5px;
+  font-size: 12px;
+  line-height: 1.2;
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid currentColor;
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+
 .tcs-alert-link:hover {
-  opacity: 0.85;
+  opacity: 0.9;
+}
+
+.tcs-alert-link.tcs-alert-action-primary:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.tcs-alert-action-btn {
+  display: inline-flex;
+  align-items: center;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 5px;
+  color: inherit;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 4px 10px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.tcs-alert-action-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: currentColor;
 }
 
 .tcs-alert-close {

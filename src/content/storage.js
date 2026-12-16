@@ -173,6 +173,9 @@
         entry.syncSegments = serializeSyncSegments(syncData.syncSegments);
         entry.matchConfidence = Number(syncData.matchConfidence) || 0;
         entry.vodMeta = sanitizeVodMeta(syncData.vodMeta);
+        if (syncData.diagnostics) {
+          entry.diagnostics = syncData.diagnostics;
+        }
       }
       cache[ytId] = entry;
 

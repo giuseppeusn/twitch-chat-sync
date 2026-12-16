@@ -357,5 +357,36 @@
   },
   "discoveryOpenVodTitle": {
     "message": "Abrir VOD na Twitch"
+  },
+  "alertReportDiscoveryMiss": {
+    "message": "A busca automática não encontrou esta VOD, mas a sincronização manual funcionou. Quer reportar para ajudar a melhorar?"
+  },
+  "alertReportHighOffset": {
+    "message": "Ajuste manual alto ($OFFSET$) detectado. A sincronização automática falhou?",
+    "placeholders": { "offset": { "content": "$1" } }
+  },
+  "reportGithubLink": {
+    "message": "Reportar no GitHub"
+  },
+  "copyReportBtn": {
+    "message": "Copiar reporte"
+  },
+  "copiedReportBtn": {
+    "message": "Copiado!"
+  },
+  "settingsReportIssueBtn": {
+    "message": "Reportar problema"
+  },
+  "settingsCopyDiagBtn": {
+    "message": "Copiar diagnóstico"
+  },
+  "reportModalTitle": {
+    "message": "Reportar um problema"
+  },
+  "reportModalDesc": {
+    "message": "Baixe o .json completo (com logs), copie o reporte ou abra uma issue pré-preenchida no GitHub. Nenhum dado pessoal é coletado."
+  },
+  "reportDownloadJsonBtn": {
+    "message": "Baixar .json"
   }
 }

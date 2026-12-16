@@ -60,6 +60,14 @@
       : [];
     state.manualAdjustment = fallbackAdj;
     state.matchConfidence = Number(cached.matchConfidence) || 0;
+    state.lastSyncDiagnostics = cached.diagnostics || {
+      syncMode: 'cache_restored',
+      segments: state.syncSegments.map((s) => ({
+        ytRange: `${formatTimestamp(s.ytStart)}-${Number.isFinite(s.ytEnd) ? formatTimestamp(s.ytEnd) : 'end'}`,
+        offset: formatTimestamp(s.offset),
+        strongFrames: s.strongFrames,
+      })),
+    };
 
     state.chatMessages = [];
     state.chatMessageIds.clear();
