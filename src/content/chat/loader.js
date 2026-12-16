@@ -5,6 +5,7 @@
   const { LOG_PREFIX, CHAT_PREFETCH_WINDOW_SEC } = TCS.constants;
   const { t } = TCS.i18n;
   const {
+    isContextInvalidatedError,
     sendBackgroundMessage,
     formatTimestamp,
     getEffectiveTwitchTime,
@@ -87,6 +88,7 @@
       });
 
       appendUniqueMessages(result.messages || []);
+      TCS.chat.renderer?.prewarmMessagesAssets?.(result.messages || []);
       state.chatCursor = result.nextCursor;
       state.chatHasNextPage = result.hasNextPage;
       state.chatCursorOffset = result.lastOffset || actualStart;
@@ -117,9 +119,12 @@
     }
   }
 
-  async function ensureChatLoadedForTime(twitchTime) {
+  async function ensureChatLoadedForTime(twitchTime, options = {}) {
     const state = TCS.state;
-    if (!state.isSynced || !state.vodId) return;
+    if (!state.isSynced || !state.vodId || state.isContextInvalidated) return;
+    if (options.fromPrefetch && Date.now() < (state.chatPrefetchRetryAfter || 0)) {
+      return;
+    }
     const safeTime = Math.max(0, twitchTime);
     if (isChatCoveredAt(safeTime)) return;
 
@@ -142,15 +147,10 @@
         CHAT_PREFETCH_WINDOW_SEC,
         null
       );
+      state.chatPrefetchFailCount = 0;
+      state.chatPrefetchRetryAfter = 0;
       if (state.isSynced) {
-        const segNote =
-          state.syncSegments.length > 1
-            ? t(
-                'statusSyncedCutsSuffix',
-                [String(state.syncSegments.length)],
-                ` • ${state.syncSegments.length} cuts`
-              )
-            : '';
+        const segNote = TCS.utils.formatCutsSuffix(state.syncSegments);
         TCS.ui.panel.setStatus(
           'synced',
           t(
@@ -166,6 +166,17 @@
       }
       TCS.chat.renderer.renderChatForCurrentTime(true);
     } catch (err) {
+      if (isContextInvalidatedError(err) || state.isContextInvalidated) {
+        state.isContextInvalidated = true;
+        state.pendingChatSeekTime = null;
+        console.warn(`${LOG_PREFIX} Error loading chat segment:`, err.message);
+        TCS.ui.panel.setStatus('error', err.message);
+        return;
+      }
+      state.chatPrefetchFailCount = (state.chatPrefetchFailCount || 0) + 1;
+      state.chatPrefetchRetryAfter =
+        Date.now() +
+        Math.min(30000, 3000 * Math.pow(2, state.chatPrefetchFailCount - 1));
       console.warn(`${LOG_PREFIX} Error loading chat segment:`, err.message);
       TCS.ui.panel.setStatus(
         'error',
@@ -178,7 +189,11 @@
       );
     }
 
-    if (state.pendingChatSeekTime !== null) {
+    if (
+      !state.isContextInvalidated &&
+      state.isSynced &&
+      state.pendingChatSeekTime !== null
+    ) {
       const nextTime = state.pendingChatSeekTime;
       state.pendingChatSeekTime = null;
       if (!isChatCoveredAt(nextTime)) {
@@ -189,13 +204,18 @@
 
   async function prefetchMoreChatIfNeeded(twitchTime) {
     const state = TCS.state;
-    if (!state.isSynced || !state.vodId || state.isFetchingChat) {
+    if (
+      !state.isSynced ||
+      !state.vodId ||
+      state.isFetchingChat ||
+      state.isContextInvalidated
+    ) {
       return;
     }
 
     const activeRange = findLoadedRangeAt(twitchTime);
     if (!activeRange) {
-      ensureChatLoadedForTime(twitchTime);
+      ensureChatLoadedForTime(twitchTime, { fromPrefetch: true });
       return;
     }
 
@@ -204,12 +224,15 @@
 
     if (twitchTime + 120 < activeRange.end) return;
 
+    if (Date.now() < (state.chatPrefetchRetryAfter || 0)) return;
+
     const canReuseCursor =
       state.chatHasNextPage &&
       state.chatCursor &&
       Math.abs(state.chatCursorOffset - activeRange.end) <= 5;
 
     state.isFetchingChat = true;
+    let fetchSucceeded = false;
     try {
       const fetchStart = Math.floor(activeRange.end);
       const targetEnd = Math.ceil(activeRange.end + CHAT_PREFETCH_WINDOW_SEC);
@@ -223,6 +246,7 @@
       });
 
       appendUniqueMessages(result.messages || []);
+      TCS.chat.renderer?.prewarmMessagesAssets?.(result.messages || []);
       state.chatCursor = result.nextCursor;
       state.chatHasNextPage = result.hasNextPage;
       state.chatCursorOffset = result.lastOffset || fetchStart;
@@ -247,14 +271,31 @@
       } else {
         state.chatEndedOffset = null;
       }
+      state.chatPrefetchFailCount = 0;
+      state.chatPrefetchRetryAfter = 0;
+      fetchSucceeded = true;
     } catch (err) {
+      if (isContextInvalidatedError(err) || state.isContextInvalidated) {
+        state.isContextInvalidated = true;
+        TCS.ui.panel.setStatus('error', err.message);
+      } else {
+        state.chatPrefetchFailCount = (state.chatPrefetchFailCount || 0) + 1;
+        state.chatPrefetchRetryAfter =
+          Date.now() +
+          Math.min(30000, 3000 * Math.pow(2, state.chatPrefetchFailCount - 1));
+      }
       console.warn(
         `${LOG_PREFIX} Failed to prefetch next messages:`,
         err.message
       );
     } finally {
       state.isFetchingChat = false;
-      if (state.isSynced && state.videoEl) {
+      if (
+        fetchSucceeded &&
+        !state.isContextInvalidated &&
+        state.isSynced &&
+        state.videoEl
+      ) {
         const nowTwitch = getEffectiveTwitchTime(state.videoEl.currentTime);
         TCS.chat.renderer.renderChatForCurrentTime(false);
         const updatedRange = findLoadedRangeAt(nowTwitch);

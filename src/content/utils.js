@@ -5,38 +5,81 @@
   const { FALLBACK_TWITCH_COLORS } = TCS.constants;
   const { t } = TCS.i18n;
 
+  function isExtensionContextValid() {
+    try {
+      return Boolean(
+        typeof chrome !== 'undefined' &&
+          chrome.runtime &&
+          chrome.runtime.id &&
+          typeof chrome.runtime.sendMessage === 'function'
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  function isContextInvalidatedError(err) {
+    if (!err) return false;
+    if (err.code === 'CONTEXT_INVALIDATED') return true;
+    const msg = String(err.message || err);
+    return (
+      msg.includes('Extension context invalidated') ||
+      msg.includes('context invalidated')
+    );
+  }
+
+  function createContextInvalidatedError() {
+    if (TCS.state) {
+      TCS.state.isContextInvalidated = true;
+    }
+    const err = new Error(
+      t(
+        'errorExtensionContextInvalidated',
+        [],
+        'Extension was updated or reloaded. Refresh this YouTube page and try again.'
+      )
+    );
+    err.code = 'CONTEXT_INVALIDATED';
+    return err;
+  }
+
   function sendBackgroundMessage(payload) {
     return new Promise((resolve, reject) => {
-      if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) {
-        const err = new Error(
-          t(
-            'errorExtensionContextInvalidated',
-            [],
-            'Extension was updated or reloaded. Refresh this YouTube page and try again.'
-          )
-        );
-        err.code = 'CONTEXT_INVALIDATED';
-        reject(err);
+      if (TCS.state?.isContextInvalidated || !isExtensionContextValid()) {
+        reject(createContextInvalidatedError());
         return;
       }
 
-      chrome.runtime.sendMessage(payload, (response) => {
-        if (chrome.runtime.lastError) {
-          reject(new Error(chrome.runtime.lastError.message));
-          return;
-        }
-        if (!response || !response.ok) {
-          const err = new Error(
-            response?.error || t('errorUnknownWorker', [], 'Unknown Service Worker error.')
-          );
-          if (response?.errorCode) {
-            err.code = response.errorCode;
+      try {
+        chrome.runtime.sendMessage(payload, (response) => {
+          if (chrome.runtime.lastError) {
+            if (isContextInvalidatedError(chrome.runtime.lastError)) {
+              reject(createContextInvalidatedError());
+              return;
+            }
+            reject(new Error(chrome.runtime.lastError.message));
+            return;
           }
-          reject(err);
+          if (!response || !response.ok) {
+            const err = new Error(
+              response?.error ||
+                t('errorUnknownWorker', [], 'Unknown Service Worker error.')
+            );
+            if (response?.errorCode) {
+              err.code = response.errorCode;
+            }
+            reject(err);
+            return;
+          }
+          resolve(response.data);
+        });
+      } catch (syncErr) {
+        if (isContextInvalidatedError(syncErr) || !isExtensionContextValid()) {
+          reject(createContextInvalidatedError());
           return;
         }
-        resolve(response.data);
-      });
+        reject(syncErr);
+      }
     });
   }
 
@@ -239,6 +282,16 @@
     );
   }
 
+  function formatCutsSuffix(segments) {
+    const segCount = Array.isArray(segments) ? segments.length : 0;
+    const cuts = segCount - 1;
+    if (cuts <= 0) return '';
+    if (cuts === 1) {
+      return t('statusSyncedCutSuffix', [], ' • 1 cut');
+    }
+    return t('statusSyncedCutsSuffix', [String(cuts)], ` • ${cuts} cuts`);
+  }
+
   function loadImageFromDataUrl(dataUrl) {
     return new Promise((resolve, reject) => {
       const img = new Image();
@@ -250,6 +303,8 @@
   }
 
   TCS.utils = {
+    isExtensionContextValid,
+    isContextInvalidatedError,
     sendBackgroundMessage,
     extractVodId,
     getYoutubeVideoId,
@@ -261,6 +316,7 @@
     getSegmentOffsetAt,
     getManualAdjustmentAt,
     getEffectiveTwitchTime,
+    formatCutsSuffix,
     loadImageFromDataUrl,
   };
 })();

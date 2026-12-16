@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extName__",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "default_locale": "en",
   "description": "__MSG_extDescription__",
   "icons": {
@@ -46,17 +46,39 @@
         "src/content/utils.js",
         "src/content/sync/signature.js",
         "src/content/sync/storyboard.js",
+        "src/content/sync/similarityMatrix.js",
+        "src/content/sync/segmentBuilder.js",
         "src/content/sync/alignment.js",
+        "src/content/sync/videoSampler.js",
+        "src/content/sync/coarseFallback.js",
+        "src/content/sync/earlyOpeningCut.js",
         "src/content/sync/refinement.js",
         "src/content/sync/discovery.js",
         "src/content/chat/loader.js",
         "src/content/chat/renderer.js",
         "src/content/ui/overlay.js",
+        "src/content/ui/fullscreen.js",
+        "src/content/ui/alerts.js",
+        "src/content/ui/diagnosticsReport.js",
+        "src/content/ui/discoveryList.js",
+        "src/content/ui/settingsTemplate.js",
+        "src/content/ui/settingsView.js",
+        "src/content/ui/panelTemplate.js",
         "src/content/ui/panel.js",
         "src/content/player/listeners.js",
+        "src/content/player/syncLock.js",
+        "src/content/sync/session.js",
+        "src/content/sync/controller.js",
+        "src/content/sync/cacheRestore.js",
+        "src/content/ui/mountObserver.js",
         "src/content/index.js"
       ],
-      "css": ["src/styles/panel.css"],
+      "css": [
+        "src/styles/base.css",
+        "src/styles/chat.css",
+        "src/styles/settings.css",
+        "src/styles/modes.css"
+      ],
       "run_at": "document_idle"
     }
   ]

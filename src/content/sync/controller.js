@@ -1,0 +1,556 @@
+(() => {
+  'use strict';
+
+  const TCS = (globalThis.TCS = globalThis.TCS || {});
+  const {
+    LOG_PREFIX,
+    MAX_YT_STORYBOARD_FRAMES,
+    ENABLE_VIDEO_SEEK_REFINEMENT,
+    CHAT_PREFETCH_WINDOW_SEC,
+    LOW_MATCH_CONFIDENCE_THRESHOLD,
+  } = TCS.constants;
+  const { t } = TCS.i18n;
+  const { saveCachedVodForYoutube } = TCS.storage;
+  const {
+    sendBackgroundMessage,
+    extractVodId,
+    getYoutubeVideoId,
+    formatTimestamp,
+    getEffectiveTwitchTime,
+    formatCutsSuffix,
+  } = TCS.utils;
+  const { computeEffectiveInterval, extractStoryboardSignatures } =
+    TCS.sync.storyboard;
+  const { alignStoryboardsGlobal } = TCS.sync.alignment;
+  const {
+    captureYoutubeTargetFrames,
+    refineOffsetWithVideoScan,
+    findCoarseOffsetViaStoryboards,
+    refineOffsetWithHLS,
+  } = TCS.sync.refinement;
+  const { recordSyncedSessionForDiscovery } = TCS.sync.discovery;
+  const { resetSyncAttemptState } = TCS.sync.session;
+  const { loadChatWindow } = TCS.chat.loader;
+  const { renderChatForCurrentTime } = TCS.chat.renderer;
+  const {
+    setStatus,
+    setAlert,
+    setProgress,
+    setVodMeta,
+    setDiscoveryCandidates,
+    syncClearButtonVisibility,
+    setControlsDisabled,
+    applySettingsToUI,
+  } = TCS.ui.panel;
+  const { attachVideoListeners, acquireSyncPlayerLock } = TCS.player;
+
+  async function runGlobalStoryboardSync({
+    videoEl,
+    vod,
+    twStoryboard,
+    ytSb,
+    abortId,
+    presetManualAdjustment,
+    syncStartMs,
+  }) {
+    const state = TCS.state;
+    let fineDurationMs = 0;
+
+    setStatus(
+      'loading',
+      t(
+        'statusDownloadingStoryboards',
+        [String(twStoryboard.imageUrls.length), String(ytSb.imageUrls.length)],
+        `Downloading storyboards (${twStoryboard.imageUrls.length} Twitch + ${ytSb.imageUrls.length} YouTube)...`
+      )
+    );
+    setProgress(22);
+
+    const twExtracted = await extractStoryboardSignatures(
+      twStoryboard,
+      abortId,
+      ({ pct }) => {
+        setProgress(22 + Math.round(pct * 0.28));
+      }
+    );
+    if (state.syncAbortId !== abortId) return null;
+
+    const ytExtracted = await extractStoryboardSignatures(
+      ytSb,
+      abortId,
+      ({ pct }) => {
+        setProgress(50 + Math.round(pct * 0.25));
+      }
+    );
+    if (state.syncAbortId !== abortId) return null;
+
+    setStatus(
+      'loading',
+      t(
+        'statusAligningTimeline',
+        [],
+        'Aligning full timeline (multi-frame)...'
+      )
+    );
+    setProgress(70);
+
+    const aligned = alignStoryboardsGlobal(
+      ytExtracted.signatures,
+      ytSb.interval,
+      twExtracted.signatures,
+      vod,
+      twStoryboard
+    );
+
+    let coarseStartOffset = aligned.winner.offset;
+    let matchConfidence = aligned.confidence;
+
+    let fine = {
+      refined: false,
+      peakSim: 0,
+      confirmedAnchors: 0,
+      confirmedSegments: 0,
+      evaluatedSegments: 0,
+      testedSegments: 0,
+    };
+
+    if (
+      ENABLE_VIDEO_SEEK_REFINEMENT &&
+      matchConfidence >= LOW_MATCH_CONFIDENCE_THRESHOLD
+    ) {
+      setStatus(
+        'loading',
+        t(
+          'statusRefiningPrecision',
+          [],
+          'Refining precision to ±1 second (multi-anchor)...'
+        )
+      );
+      setProgress(76);
+
+      const fineStartMs = performance.now();
+      fine = await refineOffsetWithVideoScan(
+        videoEl && videoEl.isConnected
+          ? videoEl
+          : document.querySelector('video.html5-main-video') || videoEl,
+        aligned,
+        twExtracted.signatures,
+        abortId
+      );
+      fineDurationMs = performance.now() - fineStartMs;
+      if (state.syncAbortId !== abortId) return null;
+
+      const evalSegs = fine.evaluatedSegments || 0;
+      const testedSegs = fine.testedSegments || 1;
+      const confirmedSegs = fine.confirmedSegments || 0;
+      const hasSufficientBoostCoverage =
+        testedSegs <= 2 ||
+        confirmedSegs * 2 >= testedSegs ||
+        (fine.confirmedAnchors || 0) >= testedSegs;
+      const hasSufficientEvalCoverage =
+        evalSegs <= 2 ||
+        confirmedSegs * 2 >= evalSegs ||
+        (fine.confirmedAnchors || 0) >= evalSegs;
+
+      if (fine.refined) {
+        coarseStartOffset = aligned.segments[0].offset;
+        if (hasSufficientBoostCoverage) {
+          matchConfidence = Math.max(
+            matchConfidence,
+            Math.min(99, Math.round(fine.peakSim * 100))
+          );
+        }
+      }
+
+      if (!fine.reason && evalSegs >= 3 && !hasSufficientEvalCoverage) {
+        const coverage = confirmedSegs / evalSegs;
+        matchConfidence = Math.round(matchConfidence * (0.2 + 0.8 * coverage));
+      }
+    }
+
+    const initialSegAdj = Number(presetManualAdjustment) || 0;
+    state.syncSegments = aligned.segments.map((s) => ({
+      ytStart: s.ytStart,
+      ytEnd: s.ytEnd,
+      offset: s.offset,
+      manualAdjustment: initialSegAdj,
+      strongFrames: s.strongFrames,
+      sumZ: s.sumZ,
+      meanSim: s.meanSim,
+    }));
+
+    const syncDurationMs = performance.now() - syncStartMs;
+    const diagnostics = {
+      syncMode: 'storyboard',
+      syncDuration: `${(syncDurationMs / 1000).toFixed(2)}s`,
+      fineRefinementDuration: `${(fineDurationMs / 1000).toFixed(2)}s`,
+      vodLengthSeconds: vod?.lengthSeconds,
+      selectedTier: twStoryboard.quality,
+      chosenTwInterval: Number(aligned.twInterval.toFixed(4)),
+      rawInterval: twStoryboard.interval,
+      overlappingFramesAligned: aligned.winner.validCount,
+      zMargin: Number((aligned.margin || 0).toFixed(2)),
+      coarseOffset: formatTimestamp(aligned.winner.offset),
+      fineRefined: fine.refined,
+      fineSkipReason: fine.reason || null,
+      fineConfirmedSegments: `${fine.confirmedSegments || 0}/${fine.testedSegments || 0}`,
+      fineEvaluatedSegments: fine.evaluatedSegments || 0,
+      fineConfirmedAnchors: fine.confirmedAnchors || 0,
+      finePeakSim: `${Math.round((fine.peakSim || 0) * 100)}%`,
+      matchConfidence: `${matchConfidence}%`,
+      finalOffset: formatTimestamp(coarseStartOffset),
+      segments: state.syncSegments.map((s) => ({
+        ytRange: `${formatTimestamp(s.ytStart)}-${Number.isFinite(s.ytEnd) ? formatTimestamp(s.ytEnd) : 'end'}`,
+        offset: formatTimestamp(s.offset),
+        strongFrames: s.strongFrames,
+      })),
+      topDistinctOffsets: aligned.distinctTop.map((c) => ({
+        startOffset: formatTimestamp(c.offset),
+        overlappingFrames: c.validCount,
+        zScore: Number(c.score.toFixed(2)),
+      })),
+    };
+    state.lastSyncDiagnostics = diagnostics;
+    console.info(`${LOG_PREFIX} Sync diagnostics (v2):`, diagnostics);
+
+    return { coarseStartOffset, matchConfidence };
+  }
+
+  async function runFallbackFrameSync({
+    videoEl,
+    vod,
+    twStoryboard,
+    effectiveTwInterval,
+    abortId,
+  }) {
+    const state = TCS.state;
+
+    setStatus(
+      'loading',
+      t(
+        'statusCapturingSamples',
+        [],
+        'Capturing YouTube frame samples...'
+      )
+    );
+    setProgress(18);
+    const targetFrames = await captureYoutubeTargetFrames(
+      videoEl,
+      effectiveTwInterval
+    );
+    if (state.syncAbortId !== abortId) return null;
+
+    setStatus(
+      'loading',
+      t(
+        'statusComparingFrames',
+        [String(twStoryboard.imageUrls.length)],
+        `Comparing frames (${twStoryboard.imageUrls.length} sprites)...`
+      )
+    );
+    const match = await findCoarseOffsetViaStoryboards(
+      videoEl,
+      targetFrames,
+      vod,
+      twStoryboard,
+      effectiveTwInterval,
+      abortId,
+      ({ framesScanned, totalExpectedFrames, pct, totalMb }) => {
+        setProgress(20 + Math.round(pct * 0.55));
+        setStatus(
+          'loading',
+          t(
+            'statusComparingProgress',
+            [
+              String(framesScanned),
+              String(totalExpectedFrames),
+              String(totalMb),
+            ],
+            `Comparing frames (${framesScanned}/${totalExpectedFrames}) • ${totalMb} MB`
+          )
+        );
+      }
+    );
+    if (state.syncAbortId !== abortId) return null;
+
+    state.syncSegments = [];
+    return {
+      coarseStartOffset: match.calculatedStartOffset,
+      matchConfidence: match.confidence,
+    };
+  }
+
+  function handleLowConfidenceMatch(matchConfidence) {
+    const state = TCS.state;
+    state.isSynced = false;
+    state.syncSegments = [];
+    setControlsDisabled(true);
+    applySettingsToUI();
+    setProgress(0);
+    if (state.ui?.chatList) {
+      state.ui.chatList.innerHTML = `<div class="tcs-chat-placeholder">${t('chatPlaceholder', [], 'Synced chat will appear here.')}</div>`;
+    }
+    setStatus(
+      'error',
+      t(
+        'errorLowMatchStatus',
+        [String(matchConfidence)],
+        `Low match (${matchConfidence}%). Sync cancelled.`
+      )
+    );
+    setAlert(
+      'low_match',
+      t(
+        'warnLowMatch',
+        [String(matchConfidence)],
+        `Low match (${matchConfidence}%). This link may not belong to this video, or the stream may have dropped and restarted in another VOD. Please check the link.`
+      )
+    );
+  }
+
+  function reportSyncError(err, vodId) {
+    console.error(LOG_PREFIX, err);
+    const errorMsg =
+      err?.message || t('errorSyncFailed', [], 'Failed to sync VOD.');
+    TCS.state.lastSyncDiagnostics = {
+      syncMode: 'error',
+      vodId,
+      errorCode: err?.code || null,
+      errorMessage: errorMsg,
+    };
+    setStatus('error', errorMsg);
+
+    if (err?.code === 'CONTEXT_INVALIDATED') {
+      setAlert('sync_error_context', errorMsg, { type: 'error' });
+    } else if (err?.code === 'VOD_NOT_FOUND') {
+      setAlert(
+        'sync_error_vod_not_found',
+        t(
+          'alertVodNotFound',
+          [vodId],
+          `VOD "${vodId}" was not found on Twitch. Check if the link is valid or if the VOD has been deleted.`
+        ),
+        { type: 'error' }
+      );
+    } else if (
+      err?.code === 'VOD_SUB_ONLY' ||
+      err?.code === 'VOD_RESTRICTED'
+    ) {
+      setAlert(
+        'sync_error_vod_restricted',
+        t(
+          'alertVodRestricted',
+          [],
+          'This VOD is restricted (e.g. subscriber-only) and cannot be accessed without Twitch authentication.'
+        ),
+        { type: 'error' }
+      );
+    } else {
+      setAlert('sync_error_generic', errorMsg, { type: 'error' });
+    }
+    setProgress(0);
+  }
+
+  async function startSyncFlow(presetManualAdjustment = 0) {
+    const state = TCS.state;
+    if (!state.ui) return;
+
+    const rawInput = state.ui.urlInput.value;
+    const vodId = extractVodId(rawInput);
+    if (!vodId) {
+      setStatus(
+        'error',
+        t(
+          'errorInvalidUrl',
+          [],
+          'Invalid URL. Paste a link like https://www.twitch.tv/videos/123456789'
+        )
+      );
+      return;
+    }
+
+    const videoEl = document.querySelector('video.html5-main-video');
+    if (!videoEl) {
+      setStatus(
+        'error',
+        t('errorNoPlayer', [], 'YouTube player not found on this page.')
+      );
+      return;
+    }
+
+    state.syncAbortId += 1;
+    const abortId = state.syncAbortId;
+    const syncStartMs = performance.now();
+
+    resetSyncAttemptState(vodId, presetManualAdjustment);
+    setControlsDisabled(true);
+    applySettingsToUI();
+    const releasePlayerLock = acquireSyncPlayerLock(videoEl, abortId);
+    setProgress(5);
+
+    try {
+      const ytId = getYoutubeVideoId();
+
+      setStatus(
+        'loading',
+        t(
+          'statusFetchingStoryboards',
+          [],
+          'Fetching Twitch and YouTube storyboards...'
+        )
+      );
+      setProgress(10);
+
+      const [{ vod, storyboard: twStoryboard }, ytSbResult] = await Promise.all(
+        [
+          sendBackgroundMessage({ type: 'GET_VOD_STORYBOARDS', vodId }),
+          sendBackgroundMessage({
+            type: 'GET_YT_STORYBOARDS',
+            youtubeId: ytId,
+            maxFrames: MAX_YT_STORYBOARD_FRAMES,
+          }).catch(() => null),
+        ]
+      );
+      if (state.syncAbortId !== abortId) return;
+      state.vodMeta = vod;
+      setVodMeta(vod);
+
+      const assetsPromise = sendBackgroundMessage({
+        type: 'GET_CHAT_ASSETS',
+        channelId: vod.channelId,
+      })
+        .then((assets) => {
+          if (state.syncAbortId === abortId && assets) {
+            state.badgesMap = assets.badgesMap || {};
+            state.emotesMap = assets.emotesMap || {};
+          }
+        })
+        .catch((err) => {
+          console.warn(
+            `${LOG_PREFIX} Failed to load badges/emotes:`,
+            err.message
+          );
+        });
+
+      const effectiveTwInterval = computeEffectiveInterval(vod, twStoryboard);
+      const ytSb = ytSbResult?.storyboard || null;
+      const canUseGlobalStoryboardAlign = Boolean(
+        ytSb &&
+          ytSb.count >= 4 &&
+          (ytSb.count - 1) * ytSb.interval >= effectiveTwInterval * 1.5
+      );
+
+      const syncResult = canUseGlobalStoryboardAlign
+        ? await runGlobalStoryboardSync({
+            videoEl,
+            vod,
+            twStoryboard,
+            ytSb,
+            abortId,
+            presetManualAdjustment,
+            syncStartMs,
+          })
+        : await runFallbackFrameSync({
+            videoEl,
+            vod,
+            twStoryboard,
+            effectiveTwInterval,
+            abortId,
+          });
+      if (!syncResult || state.syncAbortId !== abortId) return;
+
+      const { coarseStartOffset, matchConfidence } = syncResult;
+      const refined = await refineOffsetWithHLS(vodId, coarseStartOffset, null);
+      if (state.syncAbortId !== abortId) return;
+
+      state.calculatedOffset = refined.offsetSeconds;
+      if (refined.refined && state.syncSegments.length === 1) {
+        state.syncSegments[0].offset = refined.offsetSeconds;
+      }
+      state.matchConfidence = matchConfidence;
+
+      if (matchConfidence < LOW_MATCH_CONFIDENCE_THRESHOLD) {
+        handleLowConfidenceMatch(matchConfidence);
+        return;
+      }
+
+      const currentTwitchTime = getEffectiveTwitchTime(
+        videoEl.currentTime || 0
+      );
+      setStatus(
+        'loading',
+        t(
+          'statusDownloadingChat',
+          [formatTimestamp(currentTwitchTime)],
+          `Downloading chat from ${formatTimestamp(currentTwitchTime)}...`
+        )
+      );
+      setProgress(85);
+
+      const initialFetchStart = Math.max(0, currentTwitchTime - 20);
+      await Promise.all([
+        loadChatWindow(initialFetchStart, CHAT_PREFETCH_WINDOW_SEC),
+        assetsPromise,
+      ]);
+      if (state.syncAbortId !== abortId) return;
+
+      state.isSynced = true;
+      setDiscoveryCandidates([]);
+      if (ytId) {
+        saveCachedVodForYoutube(
+          ytId,
+          rawInput.trim(),
+          vodId,
+          state.manualAdjustment,
+          state.isPanelVisible,
+          {
+            calculatedOffset: state.calculatedOffset,
+            syncSegments: state.syncSegments,
+            matchConfidence: state.matchConfidence,
+            vodMeta: state.vodMeta,
+            diagnostics: state.lastSyncDiagnostics,
+          }
+        );
+        recordSyncedSessionForDiscovery(ytId, state.vodMeta);
+      }
+      attachVideoListeners(videoEl);
+      setProgress(100);
+      setControlsDisabled(false);
+      applySettingsToUI();
+
+      const syncedLabel = formatTimestamp(state.calculatedOffset);
+      const segNote = formatCutsSuffix(state.syncSegments);
+      setStatus(
+        'synced',
+        t(
+          'statusSynced',
+          [syncedLabel, segNote, String(state.matchConfidence)],
+          `Synced at ${syncedLabel}${segNote} • (${state.matchConfidence}% match)`
+        )
+      );
+
+      renderChatForCurrentTime(true);
+      TCS.ui?.diagnosticsReport?.evaluatePostSyncTriggers?.();
+    } catch (err) {
+      if (state.syncAbortId !== abortId) return;
+      reportSyncError(err, vodId);
+    } finally {
+      releasePlayerLock();
+    }
+  }
+
+  function selectDiscoveredVod(vodId) {
+    const state = TCS.state;
+    if (!state.ui || !vodId) return;
+    setDiscoveryCandidates([]);
+    state.ui.urlInput.value = `https://www.twitch.tv/videos/${vodId}`;
+    syncClearButtonVisibility();
+    startSyncFlow(0);
+  }
+
+  TCS.sync = TCS.sync || {};
+  TCS.sync.controller = {
+    startSyncFlow,
+    selectDiscoveredVod,
+  };
+})();

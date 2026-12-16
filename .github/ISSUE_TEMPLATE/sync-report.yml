@@ -1,0 +1,58 @@
+name: Sync / Discovery Report
+description: Report a synchronization issue, large offset, or missed auto-discovery
+title: "[Report] "
+labels: ["bug", "sync-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report an issue!
+        If you used **Report issue** inside the extension, you can also drag and drop the downloaded `.json` diagnostics file into any text field below.
+
+  - type: dropdown
+    id: issue_type
+    attributes:
+      label: What happened?
+      options:
+        - Auto-discovery did not find an existing Twitch VOD
+        - Synced with wrong offset / required large manual adjustment
+        - Chat desynced mid-video (undetected cut)
+        - Sync error or timeout
+        - Crash, freeze, or performance issue
+        - Visual / UI bug (layout, fullscreen, emotes)
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: youtube_url
+    attributes:
+      label: YouTube Video URL
+      placeholder: https://www.youtube.com/watch?v=...
+    validations:
+      required: true
+
+  - type: input
+    id: twitch_url
+    attributes:
+      label: Twitch VOD URL (if known)
+      placeholder: https://www.twitch.tv/videos/...
+    validations:
+      required: false
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Additional details
+      description: Briefly describe what you noticed (e.g. approximate timestamp where chat drifted, or whether the VOD was sub-only).
+    validations:
+      required: false
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics JSON or .json file
+      description: Paste the copied diagnostics report here, or drag and drop the downloaded `tcs-report-*.json` file.
+      render: markdown
+    validations:
+      required: false

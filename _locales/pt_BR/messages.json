@@ -88,6 +88,9 @@
       "confidence": { "content": "$3" }
     }
   },
+  "statusSyncedCutSuffix": {
+    "message": " • 1 corte"
+  },
   "statusSyncedCutsSuffix": {
     "message": " • $COUNT$ cortes",
     "placeholders": { "count": { "content": "$1" } }
@@ -180,6 +183,10 @@
   "optClearCacheOnEnd": { "message": "Limpar cache ao finalizar o vídeo" },
   "optClearCacheOnEndDesc": {
     "message": "Remove automaticamente o cache de sincronização salvo para este vídeo quando a reprodução chegar ao fim (mantém o chat ativo até você sair ou recarregar)."
+  },
+  "optAutoDiscoverSequence": { "message": "Auto-descobrir vídeos em sequência" },
+  "optAutoDiscoverSequenceDesc": {
+    "message": "Abre o painel e inicia a busca automática ao abrir uma continuação ou vídeo sugerido do mesmo canal."
   },
   "fontSizeDesc": {
     "message": "Ajusta proporcionalmente o tamanho da fonte das mensagens, minutagem, badges e emotes."
@@ -350,5 +357,42 @@
   },
   "discoveryOpenVodTitle": {
     "message": "Abrir VOD na Twitch"
+  },
+  "alertReportDiscoveryMiss": {
+    "message": "A busca automática não encontrou esta VOD, mas a sincronização manual funcionou. Quer reportar para ajudar a melhorar?"
+  },
+  "alertReportHighOffset": {
+    "message": "Ajuste manual alto ($OFFSET$) detectado. A sincronização automática falhou?",
+    "placeholders": { "offset": { "content": "$1" } }
+  },
+  "reportGithubLink": {
+    "message": "Reportar no GitHub"
+  },
+  "copyReportBtn": {
+    "message": "Copiar reporte"
+  },
+  "copiedReportBtn": {
+    "message": "Copiado!"
+  },
+  "settingsReportIssueBtn": {
+    "message": "Reportar problema"
+  },
+  "settingsCopyDiagBtn": {
+    "message": "Copiar diagnóstico"
+  },
+  "reportModalTitle": {
+    "message": "Reportar um problema"
+  },
+  "reportModalDesc": {
+    "message": "Baixe o .json completo (com logs), copie o reporte ou abra uma issue pré-preenchida no GitHub. Nenhum dado pessoal é coletado."
+  },
+  "reportDownloadJsonBtn": {
+    "message": "Baixar .json"
+  },
+  "reportModalEmailNote": {
+    "message": "Você também pode enviar o reporte ou .json por e-mail para"
+  },
+  "copyEmailTitle": {
+    "message": "Copiar endereço de e-mail"
   }
 }
