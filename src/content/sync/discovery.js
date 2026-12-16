@@ -11,7 +11,12 @@
     AUTO_DISCOVERY_WINDOW_DAYS,
   } = TCS.constants;
   const { t } = TCS.i18n;
-  const { getMappedTwitchChannel, saveMappedTwitchChannel } = TCS.storage;
+  const {
+    getMappedTwitchChannel,
+    saveMappedTwitchChannel,
+    getLastSyncedSession,
+    saveLastSyncedSession,
+  } = TCS.storage;
   const { sendBackgroundMessage, getYoutubeVideoId } = TCS.utils;
   const { computeEffectiveInterval, extractStoryboardSignatures } =
     TCS.sync.storyboard;
@@ -135,6 +140,7 @@
       vodCreatedAtMs: vodMeta.createdAt ? Date.parse(vodMeta.createdAt) : null,
       updatedAt: Date.now(),
     };
+    saveLastSyncedSession(state.lastSyncedSession);
   }
 
   function applyDiscoveryBusyUI(isBusy) {
@@ -464,12 +470,17 @@
       );
       setProgress(8);
 
+      const ytContextPromise =
+        state.currentYtContext && state.currentYtContext.youtubeId === ytId
+          ? Promise.resolve(state.currentYtContext)
+          : sendBackgroundMessage({
+              type: 'GET_YT_VIDEO_CONTEXT',
+              youtubeId: ytId,
+            });
+
       const [ytContext, ytSbResult] = await withRemainingTimeout(
         Promise.all([
-          sendBackgroundMessage({
-            type: 'GET_YT_VIDEO_CONTEXT',
-            youtubeId: ytId,
-          }),
+          ytContextPromise,
           sendBackgroundMessage({
             type: 'GET_YT_STORYBOARDS',
             youtubeId: ytId,
@@ -504,7 +515,7 @@
       };
 
       // 2) Shortcut: Part 1 -> Part 2 continuation from previous synced session
-      const prev = state.lastSyncedSession;
+      const prev = state.lastSyncedSession || getLastSyncedSession();
       const isContinuation = Boolean(
         !matchedVodId &&
           prev &&

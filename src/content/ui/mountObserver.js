@@ -13,8 +13,9 @@
     getCachedVodForYoutube,
     getLastSeenVersion,
     setLastSeenVersion,
+    getLastSyncedSession,
   } = TCS.storage;
-  const { getYoutubeVideoId } = TCS.utils;
+  const { getYoutubeVideoId, sendBackgroundMessage } = TCS.utils;
   const { renderChatForCurrentTime } = TCS.chat.renderer;
   const {
     setAlert,
@@ -82,6 +83,61 @@
     }
   }
 
+  function checkSequenceAndAutoDiscover(ytId) {
+    const state = TCS.state;
+    if (state.settings.autoDiscoverSequence === false) {
+      return { shouldAutoOpen: false };
+    }
+    if (state.autoSequenceCheckedYoutubeId === ytId) {
+      return { shouldAutoOpen: false };
+    }
+    const prev = state.lastSyncedSession || getLastSyncedSession();
+    if (!prev || !prev.vodId || prev.youtubeId === ytId) {
+      return { shouldAutoOpen: false };
+    }
+
+    state.autoSequenceCheckedYoutubeId = ytId;
+
+    const suggestedIds = Array.isArray(prev.nextSuggestedVideoIds)
+      ? prev.nextSuggestedVideoIds
+      : [];
+    if (suggestedIds.includes(ytId)) {
+      return { shouldAutoOpen: true };
+    }
+
+    if (prev.youtubeChannelId) {
+      sendBackgroundMessage({
+        type: 'GET_YT_VIDEO_CONTEXT',
+        youtubeId: ytId,
+      })
+        .then((ytContext) => {
+          if (state.currentYoutubeId !== ytId || !ytContext) return;
+          state.currentYtContext = ytContext;
+          if (
+            state.settings.autoDiscoverSequence === false ||
+            state.isPanelVisible ||
+            state.isSynced ||
+            state.isSyncing ||
+            state.isDiscovering ||
+            getCachedVodForYoutube(ytId)
+          ) {
+            return;
+          }
+          if (
+            ytContext.channelId &&
+            ytContext.channelId === prev.youtubeChannelId
+          ) {
+            state.isPanelVisible = true;
+            state.pendingAutoDiscovery = true;
+            mountPanelIfWatchPage();
+          }
+        })
+        .catch(() => {});
+    }
+
+    return { shouldAutoOpen: false };
+  }
+
   function mountPanelIfWatchPage() {
     runWithDomMutationGuard(() => {
       const state = TCS.state;
@@ -112,7 +168,15 @@
           resetSessionState();
         }
         const cached = getCachedVodForYoutube(ytId);
-        state.isPanelVisible = cached ? cached.panelVisible !== false : false;
+        if (cached) {
+          state.isPanelVisible = cached.panelVisible !== false;
+        } else {
+          const seqResult = checkSequenceAndAutoDiscover(ytId);
+          state.isPanelVisible = seqResult.shouldAutoOpen;
+          if (seqResult.shouldAutoOpen) {
+            state.pendingAutoDiscovery = true;
+          }
+        }
       }
       state.currentYoutubeId = ytId;
       syncHeaderToggleButton();
@@ -188,6 +252,27 @@
       } else {
         syncPanelHeightToPlayer();
         tryAutoSyncFromCache(ytId);
+      }
+
+      if (
+        state.pendingAutoDiscovery &&
+        !state.isSynced &&
+        !state.isSyncing &&
+        !state.isDiscovering &&
+        !getCachedVodForYoutube(ytId)
+      ) {
+        state.pendingAutoDiscovery = false;
+        setTimeout(() => {
+          if (
+            state.currentYoutubeId === ytId &&
+            state.isPanelVisible &&
+            !state.isSynced &&
+            !state.isSyncing &&
+            !state.isDiscovering
+          ) {
+            TCS.actions?.runAutoDiscovery?.();
+          }
+        }, 0);
       }
     });
   }

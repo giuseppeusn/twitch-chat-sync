@@ -30,6 +30,10 @@
             <input type="checkbox" class="tcs-opt-clear-cache-on-end" checked />
             <span>${t("optClearCacheOnEnd", [], "Clear cache when video ends")}</span>
           </label>
+          <label class="tcs-check-item" title="${t("optAutoDiscoverSequenceDesc", [], "Automatically opens the panel and runs auto-discovery when opening a continuation or suggested video from the same channel.")}">
+            <input type="checkbox" class="tcs-opt-auto-discover-sequence" checked />
+            <span>${t("optAutoDiscoverSequence", [], "Auto-discover sequence videos")}</span>
+          </label>
           <button type="button" class="tcs-clear-history-btn">${t("clearHistoryBtn", [], "Clear VOD history")}</button>
         </div>
 

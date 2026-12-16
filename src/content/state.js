@@ -16,9 +16,11 @@
     isSynced: false,
     isPanelVisible: false,
     autoSyncedYoutubeId: null,
+    autoSequenceCheckedYoutubeId: null,
+    pendingAutoDiscovery: false,
     discoveryCandidates: [],
     currentYtContext: null,
-    lastSyncedSession: null,
+    lastSyncedSession: TCS.storage.getLastSyncedSession(),
 
     calculatedOffset: 0,
     syncSegments: [],

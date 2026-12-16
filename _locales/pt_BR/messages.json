@@ -184,6 +184,10 @@
   "optClearCacheOnEndDesc": {
     "message": "Remove automaticamente o cache de sincronização salvo para este vídeo quando a reprodução chegar ao fim (mantém o chat ativo até você sair ou recarregar)."
   },
+  "optAutoDiscoverSequence": { "message": "Auto-descobrir vídeos em sequência" },
+  "optAutoDiscoverSequenceDesc": {
+    "message": "Abre o painel e inicia a busca automática ao abrir uma continuação ou vídeo sugerido do mesmo canal."
+  },
   "fontSizeDesc": {
     "message": "Ajusta proporcionalmente o tamanho da fonte das mensagens, minutagem, badges e emotes."
   },

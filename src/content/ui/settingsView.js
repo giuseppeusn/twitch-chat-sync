@@ -65,6 +65,9 @@
     if (ui.optClearCacheOnEnd) {
       ui.optClearCacheOnEnd.checked = s.clearCacheOnVideoEnd !== false;
     }
+    if (ui.optAutoDiscoverSequence) {
+      ui.optAutoDiscoverSequence.checked = s.autoDiscoverSequence !== false;
+    }
     if (ui.optSyncOverlay) {
       ui.optSyncOverlay.value =
         s.syncOverlayMode === "hide" ? "hide" : "blur";
@@ -259,6 +262,12 @@
       applySettingsToUI();
     });
 
+    ui.optAutoDiscoverSequence.addEventListener("change", () => {
+      state.settings.autoDiscoverSequence = ui.optAutoDiscoverSequence.checked;
+      saveSettings(state.settings);
+      applySettingsToUI();
+    });
+
     ui.optSyncOverlay.addEventListener("change", () => {
       state.settings.syncOverlayMode =
         ui.optSyncOverlay.value === "hide" ? "hide" : "blur";
@@ -342,6 +351,7 @@
     ui.confirmOkBtn.addEventListener("click", () => {
       clearVodCache();
       state.autoSyncedYoutubeId = null;
+      state.lastSyncedSession = null;
       ui.confirmModal.classList.add("hidden");
     });
   }

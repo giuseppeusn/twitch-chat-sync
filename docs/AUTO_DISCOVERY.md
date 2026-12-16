@@ -55,8 +55,11 @@ Game/category metadata on YouTube and Twitch is noisy (e.g., a *GTA 6* video cat
 ### 2.2 Part 1 → Part 2 Continuity (`lastSyncedSession`)
 Whenever any sync completes (manual, cached, or auto-discovered), `recordSyncedSessionForDiscovery(ytId, vodMeta)`:
 1. Saves the learned mapping `youtubeChannelId → twitchLogin` in `localStorage` (`tcs_channel_map_v1`, max 200 entries).
-2. Stores `state.lastSyncedSession` in memory with `youtubeId`, `youtubeChannelId`, `nextSuggestedVideoIds` (extracted from YouTube's autoplay/Up Next and sidebar results), `vodId`, `twitchLogin`, and `vodCreatedAtMs`.
-3. On the next video, if it matches `nextSuggestedVideoIds` or shares `youtubeChannelId`, the previous `vodId` is visually checked first before paginating Twitch.
+2. Stores `state.lastSyncedSession` (and persists it in `localStorage` under `tcs_last_synced_session_v1` with a 6-hour TTL for cross-tab/reload continuity) with `youtubeId`, `youtubeChannelId`, `nextSuggestedVideoIds` (extracted from YouTube's autoplay/Up Next and sidebar results), `vodId`, `twitchLogin`, and `vodCreatedAtMs`.
+3. On the next unsynced video, when `autoDiscoverSequence` is enabled (default `true`), `mountObserver.js` checks `lastSyncedSession` before opening the panel:
+   - If the new `youtubeId` is in `nextSuggestedVideoIds`, it immediately opens the panel and triggers `runAutoDiscovery()`.
+   - Otherwise, if `youtubeChannelId` is present, it fetches `GET_YT_VIDEO_CONTEXT` in the background (cached in `state.currentYtContext` for reuse) and, if `channelId === prev.youtubeChannelId`, automatically opens the panel and triggers `runAutoDiscovery()`.
+4. Inside `runAutoDiscovery()`, if `isContinuation` is true, the previous `vodId` is visually checked first before paginating Twitch.
 
 ### 2.3 Timeout, Cancellation & Failure Handling
 Users must never be stuck in a loading state:
@@ -77,6 +80,8 @@ Users must never be stuck in a loading state:
 | :--- | :--- | :--- |
 | `CHANNEL_MAP_STORAGE_KEY` | `'tcs_channel_map_v1'` | `localStorage` key for learned YouTube → Twitch channel mappings. |
 | `CHANNEL_MAP_MAX_ENTRIES` | `200` | Maximum persisted channel mappings (LRU by `updatedAt`). |
+| `LAST_SYNCED_SESSION_STORAGE_KEY` | `'tcs_last_synced_session_v1'` | `localStorage` key for the last synced session (Part 1 → Part 2 continuity). |
+| `LAST_SYNCED_SESSION_TTL_MS` | `21600000` (6h) | TTL (ms) for persisted `lastSyncedSession`. |
 | `AUTO_DISCOVERY_TIMEOUT_MS` | `25000` | Global timeout (ms) for the entire discovery flow. |
 | `AUTO_DISCOVERY_MAX_CANDIDATES` | `10` | Maximum VODs visually evaluated per discovery run. |
 | `AUTO_DISCOVERY_MIN_CONFIDENCE` | `60` | Minimum `alignStoryboardsGlobal` confidence (%) for auto-selection. |

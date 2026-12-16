@@ -10,6 +10,8 @@
     VOD_CACHE_MAX_ENTRIES,
     CHANNEL_MAP_STORAGE_KEY,
     CHANNEL_MAP_MAX_ENTRIES,
+    LAST_SYNCED_SESSION_STORAGE_KEY,
+    LAST_SYNCED_SESSION_TTL_MS,
     LAST_SEEN_VERSION_STORAGE_KEY,
   } = TCS.constants;
 
@@ -51,6 +53,7 @@
         compactMode: Boolean(parsed.compactMode),
         hideHeaderButton: Boolean(parsed.hideHeaderButton),
         clearCacheOnVideoEnd: parsed.clearCacheOnVideoEnd !== false,
+        autoDiscoverSequence: parsed.autoDiscoverSequence !== false,
         syncOverlayMode:
           parsed.syncOverlayMode === 'hide'
             ? 'hide'
@@ -234,6 +237,7 @@
       localStorage.removeItem(VOD_CACHE_STORAGE_KEY);
     } catch {
     }
+    clearLastSyncedSession();
   }
 
   function getLastSeenVersion() {
@@ -302,6 +306,46 @@
     }
   }
 
+  function getLastSyncedSession() {
+    try {
+      const raw = localStorage.getItem(LAST_SYNCED_SESSION_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (
+        !parsed ||
+        typeof parsed !== 'object' ||
+        !parsed.vodId ||
+        !parsed.youtubeId ||
+        typeof parsed.updatedAt !== 'number' ||
+        Date.now() - parsed.updatedAt > LAST_SYNCED_SESSION_TTL_MS
+      ) {
+        localStorage.removeItem(LAST_SYNCED_SESSION_STORAGE_KEY);
+        return null;
+      }
+      return parsed;
+    } catch {
+      return null;
+    }
+  }
+
+  function saveLastSyncedSession(session) {
+    if (!session || !session.vodId || !session.youtubeId) return;
+    try {
+      localStorage.setItem(
+        LAST_SYNCED_SESSION_STORAGE_KEY,
+        JSON.stringify(session)
+      );
+    } catch {
+    }
+  }
+
+  function clearLastSyncedSession() {
+    try {
+      localStorage.removeItem(LAST_SYNCED_SESSION_STORAGE_KEY);
+    } catch {
+    }
+  }
+
   TCS.storage = {
     loadSettings,
     saveSettings,
@@ -318,5 +362,8 @@
     getMappedTwitchChannel,
     saveMappedTwitchChannel,
     clearChannelMap,
+    getLastSyncedSession,
+    saveLastSyncedSession,
+    clearLastSyncedSession,
   };
 })();

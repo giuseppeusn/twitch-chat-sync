@@ -82,6 +82,8 @@
     state.isSyncing = false;
     state.isDiscovering = false;
     state.hasAttemptedDiscovery = false;
+    state.autoSequenceCheckedYoutubeId = null;
+    state.pendingAutoDiscovery = false;
     state.isSynced = false;
     state.discoveryCandidates = [];
     state.currentYtContext = null;

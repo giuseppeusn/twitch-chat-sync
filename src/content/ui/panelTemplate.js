@@ -164,6 +164,9 @@
       optReadableColors: root.querySelector(".tcs-opt-readable-colors"),
       optHideHeaderButton: root.querySelector(".tcs-opt-hide-header-button"),
       optClearCacheOnEnd: root.querySelector(".tcs-opt-clear-cache-on-end"),
+      optAutoDiscoverSequence: root.querySelector(
+        ".tcs-opt-auto-discover-sequence",
+      ),
       optSyncOverlay: root.querySelector(".tcs-opt-sync-overlay"),
       clearHistoryBtn: root.querySelector(".tcs-clear-history-btn"),
       confirmModal: root.querySelector(".tcs-confirm-modal"),
