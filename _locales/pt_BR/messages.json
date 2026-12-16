@@ -388,5 +388,11 @@
   },
   "reportDownloadJsonBtn": {
     "message": "Baixar .json"
+  },
+  "reportModalEmailNote": {
+    "message": "Você também pode enviar o reporte ou .json por e-mail para"
+  },
+  "copyEmailTitle": {
+    "message": "Copiar endereço de e-mail"
   }
 }

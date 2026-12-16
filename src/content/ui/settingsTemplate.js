@@ -2,7 +2,7 @@
   "use strict";
 
   const TCS = (globalThis.TCS = globalThis.TCS || {});
-  const { RELEASES_URL } = TCS.constants;
+  const { RELEASES_URL, REPORT_EMAIL } = TCS.constants;
   const { t } = TCS.i18n;
 
   function buildSettingsPanelHtml(manifestVersion) {
@@ -186,6 +186,10 @@
         <div class="tcs-confirm-card">
           <div class="tcs-confirm-title">${t("reportModalTitle", [], "Report an issue")}</div>
           <div class="tcs-confirm-desc">${t("reportModalDesc", [], "Download the full .json (with logs), copy the report, or open a pre-filled issue on GitHub. No personal data is collected.")}</div>
+          <div class="tcs-report-email-note">
+            ${t("reportModalEmailNote", [], "You can also email the report or .json to")}
+            <button type="button" class="tcs-report-email-btn" title="${t("copyEmailTitle", [], "Copy email address")}">${REPORT_EMAIL}</button>
+          </div>
           <div class="tcs-report-actions">
             <button type="button" class="tcs-confirm-cancel tcs-report-cancel">${t("cancelLabel", [], "Cancel")}</button>
             <div class="tcs-report-stack">

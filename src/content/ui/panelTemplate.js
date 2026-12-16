@@ -172,6 +172,7 @@
       reportIssueBtn: root.querySelector(".tcs-report-issue-btn"),
       reportModal: root.querySelector(".tcs-report-modal"),
       reportCancelBtn: root.querySelector(".tcs-report-cancel"),
+      reportEmailBtn: root.querySelector(".tcs-report-email-btn"),
       reportDownloadBtn: root.querySelector(".tcs-report-download-btn"),
       reportCopyBtn: root.querySelector(".tcs-report-copy-btn"),
       reportGithubBtn: root.querySelector(".tcs-report-github-btn"),

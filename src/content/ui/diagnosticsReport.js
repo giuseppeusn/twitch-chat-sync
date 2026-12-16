@@ -378,6 +378,7 @@
   TCS.ui.diagnosticsReport = {
     buildGithubIssueUrl,
     copyDiagnosticsReport,
+    copyTextToClipboard,
     downloadDiagnosticsJson,
     flashButtonCopied,
     scheduleManualAdjustmentCheck,

@@ -2,7 +2,7 @@
   "use strict";
 
   const TCS = (globalThis.TCS = globalThis.TCS || {});
-  const { PLAYER_OVERLAY_ID } = TCS.constants;
+  const { PLAYER_OVERLAY_ID, REPORT_EMAIL } = TCS.constants;
   const { saveSettings, clearVodCache } = TCS.storage;
   const { t } = TCS.i18n;
   const { getReadableColor } = TCS.utils;
@@ -369,6 +369,15 @@
     ui.reportModal?.addEventListener("click", (e) => {
       if (e.target === ui.reportModal) {
         ui.reportModal.classList.add("hidden");
+      }
+    });
+
+    ui.reportEmailBtn?.addEventListener("click", async () => {
+      const diag = TCS.ui.diagnosticsReport;
+      if (!diag?.copyTextToClipboard) return;
+      const ok = await diag.copyTextToClipboard(REPORT_EMAIL);
+      if (ok) {
+        diag.flashButtonCopied(ui.reportEmailBtn, REPORT_EMAIL);
       }
     });
 

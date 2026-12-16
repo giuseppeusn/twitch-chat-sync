@@ -73,6 +73,7 @@
     REPORT_URL_MAX_BODY_CHARS: 4000,
     RELEASES_URL: 'https://github.com/giuseppeusn/twitch-chat-sync/releases',
     ISSUES_NEW_URL: 'https://github.com/giuseppeusn/twitch-chat-sync/issues/new',
+    REPORT_EMAIL: 'twitch-chat-sync@proton.me',
     FALLBACK_TWITCH_COLORS: [
       '#FF4F4F',
       '#00B894',

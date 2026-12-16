@@ -279,6 +279,28 @@
   margin-top: 6px;
 }
 
+.tcs-report-email-note {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--tcs-text-muted);
+}
+
+.tcs-report-email-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: #bf94ff;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  word-break: break-all;
+  cursor: pointer;
+}
+
+.tcs-report-email-btn:hover {
+  color: #d8b4fe;
+}
+
 .tcs-report-stack {
   display: flex;
   flex-direction: column;
