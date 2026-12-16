@@ -94,6 +94,25 @@ Para más detalles técnicos, consulta [docs/ARCHITECTURE.md](docs/ARCHITECTURE.
 
 ---
 
+## Reportar problemas y comentarios
+
+**Twitch Chat Sync for YouTube** es mantenido actualmente por **una sola persona** y sigue evolucionando cada día. Como la extensión funciona con **cero telemetría ni rastreo**, los reportes de fallos y comentarios de la comunidad son fundamentales para detectar casos reales difíciles de encontrar en solitario (como VODs omitidos por la detección automática, cortes no detectados, bloqueos, errores visuales, etc.) y mejorar la extensión continuamente.
+
+Puedes reportar **cualquier tipo de problema** — no solo fallos de sincronización, sino también bloqueos, errores visuales, problemas de rendimiento o sugerencias. ¡Cualquier aporte es siempre bienvenido!
+
+### Cómo reportar un problema
+
+1. **Directamente desde la extensión (recomendado):**
+   - Si la extensión detecta que la búsqueda automática falló pero la sincronización manual funcionó, o si realizas un ajuste manual alto (`±10s` o más), aparecerá una alerta con las opciones **Reportar en GitHub** y **Copiar reporte**.
+   - También puedes ir a **Configuración → Reportar problema** en cualquier momento para elegir entre:
+     - **Reportar en GitHub:** abre un issue prellenado con los enlaces públicos de los videos y el diagnóstico de sincronización.
+     - **Copiar diagnóstico:** copia el reporte completo en Markdown/JSON (incluidos los logs recientes `[TwitchChatSync]`) al portapapeles.
+     - **Descargar `.json`:** descarga el archivo completo `tcs-report-*.json` (con logs) para arrastrarlo y adjuntarlo directamente al issue en GitHub.
+2. **Directamente en GitHub:**
+   - Abre un nuevo issue usando la plantilla [Sync / Discovery Report](.github/ISSUE_TEMPLATE/sync-report.yml) en [GitHub Issues](https://github.com/giuseppeusn/twitch-chat-sync/issues/new/choose) e incluye el enlace de YouTube, el enlace del VOD de Twitch (si lo conoces) y el archivo o JSON de diagnóstico si está disponible.
+
+---
+
 ## Privacidad
 
 Esta extensión funciona **100% client-side**. No se recopilan ni envían datos de usuario, historial ni telemetría a ningún servidor externo.

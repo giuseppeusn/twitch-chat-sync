@@ -112,6 +112,25 @@ For technical details, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [doc
 
 ---
 
+## Reporting issues & feedback
+
+**Twitch Chat Sync for YouTube** is currently maintained by a **single developer** and is constantly evolving. Because there is **zero telemetry or tracking** in the extension, real-world feedback and bug reports from users are the best way to uncover edge cases (like missed auto-discovery matches, undetected stream cuts, crashes/freezes, visual/UI glitches, or anything else) and make the extension better every day.
+
+Whether it's a sync issue, a UI bug, performance/freezing, or a suggestion, your report is always welcome!
+
+### How to report a problem
+
+1. **Directly from the extension (recommended):**
+   - If the extension detects a missed auto-discovery or a large manual adjustment (`±10s` or more), an alert banner will appear with **Report on GitHub** and **Copy report** actions.
+   - You can also open **Settings → Report issue** at any time to:
+     - **Report on GitHub:** opens a pre-filled issue with public video/VOD links and sync diagnostics.
+     - **Copy diagnostics:** copies the full Markdown + JSON report (including recent `[TwitchChatSync]` console logs) to your clipboard.
+     - **Download `.json`:** saves a complete `tcs-report-*.json` file (including recent logs) that you can drag and drop directly into a GitHub issue.
+2. **Directly on GitHub:**
+   - Open a new issue using the [Sync / Discovery Report template](.github/ISSUE_TEMPLATE/sync-report.yml) on [GitHub Issues](https://github.com/giuseppeusn/twitch-chat-sync/issues/new/choose) and include the YouTube URL, the Twitch VOD URL (if known), and the diagnostics JSON/file if available.
+
+---
+
 ## Privacy
 
 This extension operates **100% client-side**. No user data, watch history, or analytics are collected or sent to any third-party server. Settings and per-video VOD cache are stored locally in your browser.

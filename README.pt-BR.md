@@ -94,6 +94,25 @@ Para detalhes técnicos, consulte [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) e
 
 ---
 
+## Reportar problemas e feedback
+
+O **Twitch Chat Sync for YouTube** é mantido atualmente por **uma única pessoa** e está em constante evolução. Como a extensão opera com **zero telemetria ou rastreamento**, o seu feedback e os reportes de falhas são essenciais para identificar cenários reais que são difíceis de perceber sozinho (como VODs não encontradas pelo auto-discovery, cortes não detectados, travamentos, bugs visuais na interface, etc.) e tornar a extensão melhor a cada dia.
+
+Você pode relatar **qualquer tipo de problema** — não apenas falhas de sincronização, mas também travamentos, erros visuais, problemas de desempenho ou sugestões de melhoria. Toda ajuda é muito bem-vinda!
+
+### Como reportar um problema
+
+1. **Diretamente pela extensão (recomendado):**
+   - Quando a extensão detecta que o auto-discovery falhou mas a sincronização manual funcionou, ou quando você faz um ajuste manual alto (`±10s` ou mais), um alerta é exibido com as opções **Reportar no GitHub** e **Copiar reporte**.
+   - Você também pode clicar em **Configurações → Reportar problema** a qualquer momento para escolher entre:
+     - **Reportar no GitHub:** abre uma issue já pré-preenchida com os links públicos dos vídeos e o diagnóstico da sincronização.
+     - **Copiar diagnóstico:** copia o relatório completo em Markdown/JSON (incluindo os logs recentes `[TwitchChatSync]`) para a área de transferência.
+     - **Baixar `.json`:** baixa o arquivo `tcs-report-*.json` completo (com logs) para você arrastar e anexar diretamente na issue do GitHub.
+2. **Diretamente pelo GitHub:**
+   - Abra uma nova issue usando o template [Sync / Discovery Report](.github/ISSUE_TEMPLATE/sync-report.yml) em [GitHub Issues](https://github.com/giuseppeusn/twitch-chat-sync/issues/new/choose) informando o link do YouTube, o link da VOD da Twitch (se souber) e, se possível, o diagnóstico gerado pela extensão.
+
+---
+
 ## Privacidade
 
 Esta extensão opera **100% client-side**. Nenhum dado de usuário, histórico ou telemetria é coletado ou enviado a servidores externos. Configurações e cache ficam armazenados apenas localmente no navegador.
