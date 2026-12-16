@@ -1,0 +1,348 @@
+.tcs-controls-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 12px;
+  background: var(--tcs-surface);
+  border-top: 1px solid var(--tcs-border);
+  border-bottom: 1px solid var(--tcs-border);
+}
+
+@container (max-width: 390px) {
+  .tcs-controls-bar {
+    justify-content: center;
+  }
+}
+
+.tcs-offset-info {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.tcs-meta-label {
+  color: var(--tcs-text-muted);
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.tcs-vod-time {
+  font-variant-numeric: tabular-nums;
+  color: var(--tcs-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tcs-vod-time[data-vod-linked="1"]:hover {
+  color: #bf94ff;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.tcs-adjust-pill {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(145, 70, 255, 0.2);
+  color: #bf94ff;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tcs-nudge-group {
+  display: flex;
+  gap: 4px;
+}
+
+.tcs-nudge-btn {
+  height: 24px;
+  padding: 0 7px;
+  border: 1px solid var(--tcs-border);
+  border-radius: 5px;
+  background: var(--tcs-bg);
+  color: var(--tcs-text);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.tcs-nudge-btn:hover:not(:disabled) {
+  background: var(--tcs-surface-hover);
+  border-color: var(--tcs-accent);
+}
+
+.tcs-nudge-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.tcs-chat-wrapper {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--tcs-bg);
+}
+
+.tcs-chat-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  scroll-behavior: auto;
+  overscroll-behavior: contain;
+}
+
+.tcs-chat-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.tcs-chat-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.tcs-chat-list::-webkit-scrollbar-thumb {
+  background: #3a3a44;
+  border-radius: 3px;
+}
+
+.tcs-chat-list::-webkit-scrollbar-thumb:hover {
+  background: #53535f;
+}
+
+.tcs-chat-placeholder {
+  margin: auto;
+  text-align: center;
+  color: var(--tcs-text-muted);
+  font-size: 12.5px;
+  padding: 16px;
+}
+
+.tcs-chat-msg {
+  font-size: var(--tcs-chat-font-size);
+  line-height: 1.5;
+  word-break: break-word;
+  padding: 3px 6px;
+  border-radius: 4px;
+}
+
+.tcs-chat-msg:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.tcs-chat-time {
+  display: inline-block;
+  margin-right: 5px;
+  color: #7e7e8c;
+  font-size: var(--tcs-chat-time-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.tcs-chat-time-link {
+  text-decoration: none;
+}
+
+.tcs-chat-time-link:hover {
+  color: #bf94ff;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.tcs-panel.tcs-hide-timestamps .tcs-chat-time {
+  display: none;
+}
+
+.tcs-panel.tcs-hide-subs .tcs-chat-sub {
+  display: none;
+}
+
+.tcs-chat-badges {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  gap: 3px;
+  margin-right: 4px;
+}
+
+.tcs-chat-badge {
+  width: var(--tcs-chat-badge-size);
+  height: var(--tcs-chat-badge-size);
+  border-radius: 2px;
+  vertical-align: middle;
+  object-fit: contain;
+}
+
+.tcs-chat-emote {
+  height: var(--tcs-chat-emote-size);
+  width: auto;
+  vertical-align: middle;
+  margin: -3px 2px;
+  transition: opacity 0.12s ease-out;
+}
+
+.tcs-chat-asset-loading {
+  opacity: 0;
+}
+
+.tcs-chat-emote.tcs-chat-asset-loading {
+  min-width: var(--tcs-chat-emote-size);
+}
+
+.tcs-chat-emote-clickable {
+  cursor: pointer;
+}
+
+.tcs-chat-emote-clickable:hover {
+  transform: scale(1.12);
+}
+
+.tcs-emote-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.tcs-emote-modal.hidden {
+  display: none;
+}
+
+.tcs-emote-modal-card {
+  position: relative;
+  width: 210px;
+  max-width: 100%;
+  padding: 16px 14px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--tcs-border);
+  background: var(--tcs-surface);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+}
+
+.tcs-emote-modal-close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  border: none;
+  background: transparent;
+  color: var(--tcs-text-muted);
+  font-size: 13px;
+  cursor: pointer;
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+
+.tcs-emote-modal-close:hover {
+  background: var(--tcs-surface-hover);
+  color: var(--tcs-text);
+}
+
+.tcs-emote-modal-img {
+  max-width: 96px;
+  max-height: 96px;
+  min-height: 48px;
+  object-fit: contain;
+  margin-bottom: 4px;
+}
+
+.tcs-emote-modal-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--tcs-text);
+  word-break: break-word;
+}
+
+.tcs-emote-modal-origin {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(145, 70, 255, 0.2);
+  color: #bf94ff;
+}
+
+.tcs-emote-modal-link {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tcs-info);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.tcs-emote-modal-link:hover {
+  opacity: 0.85;
+}
+
+.tcs-chat-author {
+  font-weight: 700;
+}
+
+.tcs-chat-author-link {
+  text-decoration: none;
+}
+
+.tcs-chat-author-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.tcs-chat-sep {
+  color: var(--tcs-text-muted);
+}
+
+.tcs-chat-text {
+  color: var(--tcs-text);
+}
+
+.tcs-resume-scroll {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border: 1px solid rgba(145, 70, 255, 0.5);
+  border-radius: 999px;
+  background: rgba(24, 24, 27, 0.92);
+  color: var(--tcs-text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
+}
+
+.tcs-resume-scroll:hover {
+  background: var(--tcs-accent);
+  border-color: var(--tcs-accent);
+}
+
+.tcs-resume-scroll.hidden {
+  display: none;
+}

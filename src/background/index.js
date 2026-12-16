@@ -3,11 +3,13 @@ import { t } from './utils.js';
 import {
   fetchVodMetadataAndStoryboards,
   fetchSpriteBatch,
-  fetchChatRange,
   fetchHlsRefinementStub,
+} from './twitchVodApi.js';
+import { fetchChatRange } from './twitchChatApi.js';
+import {
   searchTwitchChannelByName,
   findCandidateVods,
-} from './twitchApi.js';
+} from './twitchDiscoveryApi.js';
 import {
   fetchYoutubeStoryboards,
   fetchYoutubeVideoContext,
