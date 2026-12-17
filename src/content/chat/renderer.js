@@ -421,7 +421,12 @@
       return;
     }
 
-    TCS.ui.panel.setAlert(null, '');
+    if (
+      state.activeAlertKey === 'chat_ended' ||
+      state.activeAlertKey === 'low_match'
+    ) {
+      TCS.ui.panel.setAlert(null, '');
+    }
   }
 
   function renderChatForCurrentTime(forceRebuild = false) {
