@@ -6,9 +6,11 @@
   const { t } = TCS.i18n;
   const {
     formatTimestamp,
+    formatSignedTimestamp,
     buildTwitchTimestampUrl,
     getSegmentIndexAt,
     getManualAdjustmentAt,
+    formatCutsSuffix,
   } = TCS.utils;
   const {
     applyFullscreenRect,
@@ -438,6 +440,29 @@
     btn.setAttribute("aria-pressed", state.isPanelVisible ? "true" : "false");
   }
 
+  function updateSyncedStatusBar(youtubeTime = 0) {
+    const state = TCS.state;
+    if (!state.ui || !state.isSynced) return;
+    const segIdx = getSegmentIndexAt(youtubeTime);
+    const seg = segIdx >= 0 ? state.syncSegments[segIdx] : null;
+    const segOffset = seg ? seg.offset : state.calculatedOffset;
+    const segStartYt = seg ? Number(seg.ytStart) || 0 : 0;
+    const segConf =
+      seg && Number.isFinite(seg.matchConfidence)
+        ? seg.matchConfidence
+        : state.matchConfidence;
+    const syncedLabel = formatTimestamp(Math.max(0, segStartYt + segOffset));
+    const segNote = formatCutsSuffix(state.syncSegments);
+    setStatus(
+      "synced",
+      t(
+        "statusSynced",
+        [syncedLabel, segNote, String(segConf)],
+        `Synced at ${syncedLabel}${segNote} • (${segConf}% match)`
+      )
+    );
+  }
+
   TCS.ui = TCS.ui || {};
   TCS.ui.panel = {
     setStatus,
@@ -448,6 +473,7 @@
     syncClearButtonVisibility,
     setControlsDisabled,
     updateOffsetIndicators,
+    updateSyncedStatusBar,
     applySettingsToUI,
     applyFullscreenRect,
     clearFullscreenInlineStyles,

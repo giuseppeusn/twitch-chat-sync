@@ -127,15 +127,21 @@
 
   function serializeSyncSegments(segments) {
     if (!Array.isArray(segments)) return [];
-    return segments.map((s) => ({
-      ytStart: Number(s.ytStart) || 0,
-      ytEnd: Number.isFinite(s.ytEnd) ? s.ytEnd : null,
-      offset: Number(s.offset) || 0,
-      manualAdjustment: Number(s.manualAdjustment) || 0,
-      strongFrames: Number(s.strongFrames) || 0,
-      sumZ: Number(s.sumZ) || 0,
-      meanSim: Number(s.meanSim) || 0,
-    }));
+    return segments.map((s) => {
+      const entry = {
+        ytStart: Number(s.ytStart) || 0,
+        ytEnd: Number.isFinite(s.ytEnd) ? s.ytEnd : null,
+        offset: Number(s.offset) || 0,
+        manualAdjustment: Number(s.manualAdjustment) || 0,
+        strongFrames: Number(s.strongFrames) || 0,
+        sumZ: Number(s.sumZ) || 0,
+        meanSim: Number(s.meanSim) || 0,
+      };
+      if (s.vodId) entry.vodId = String(s.vodId);
+      if (s.vodMeta) entry.vodMeta = sanitizeVodMeta(s.vodMeta);
+      if (Number.isFinite(s.matchConfidence)) entry.matchConfidence = s.matchConfidence;
+      return entry;
+    });
   }
 
   function sanitizeVodMeta(vodMeta) {

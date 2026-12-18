@@ -19,6 +19,7 @@
     autoSequenceCheckedYoutubeId: null,
     pendingAutoDiscovery: false,
     discoveryCandidates: [],
+    lastDiscoveryCandidates: [],
     currentYtContext: null,
     lastSyncedSession: TCS.storage.getLastSyncedSession(),
 
@@ -32,6 +33,7 @@
 
     chatMessages: [],
     chatMessageIds: new Set(),
+    vodChatCache: {},
     chatCursor: null,
     chatCursorOffset: 0,
     chatHasNextPage: false,

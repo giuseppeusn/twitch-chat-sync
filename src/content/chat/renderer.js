@@ -12,6 +12,8 @@
     pickFallbackColor,
     getReadableColor,
     getEffectiveTwitchTime,
+    getActiveVodIdAt,
+    getActiveVodMetaAt,
   } = TCS.utils;
 
   const assetDataUrlCache = new Map();
@@ -429,11 +431,43 @@
     }
   }
 
+  let lastRenderYtTime = null;
+  let lastRenderAbortId = -1;
+
+  function didCrossCutForward(prevYt, curYt, targetSegIdx) {
+    if (prevYt === null || curYt <= prevYt || targetSegIdx <= 0) return false;
+    const seg = TCS.state.syncSegments?.[targetSegIdx];
+    const cutYt = Number(seg?.ytStart);
+    if (!Number.isFinite(cutYt)) return false;
+    return prevYt >= cutYt - 5 && curYt >= cutYt && curYt <= cutYt + 5;
+  }
+
   function renderChatForCurrentTime(forceRebuild = false) {
     const state = TCS.state;
     if (!state.isSynced || !state.ui || !state.videoEl) return;
 
-    const twitchTime = getEffectiveTwitchTime(state.videoEl.currentTime);
+    if (lastRenderAbortId !== state.syncAbortId) {
+      lastRenderAbortId = state.syncAbortId;
+      lastRenderYtTime = null;
+    }
+
+    const ytTime = state.videoEl.currentTime;
+    const prevYtTime = lastRenderYtTime;
+    lastRenderYtTime = ytTime;
+
+    const targetVodId = getActiveVodIdAt(ytTime);
+    if (targetVodId && targetVodId !== String(state.vodId || '')) {
+      const targetSegIdx = TCS.utils.getSegmentIndexAt(ytTime);
+      const crossedCut = didCrossCutForward(prevYtTime, ytTime, targetSegIdx);
+      TCS.chat.loader.switchActiveChatVod(
+        targetVodId,
+        getActiveVodMetaAt(ytTime),
+        { youtubeTime: ytTime, showSwitchAlert: crossedCut }
+      );
+      forceRebuild = true;
+    }
+
+    const twitchTime = getEffectiveTwitchTime(ytTime);
     TCS.ui.panel.updateOffsetIndicators(twitchTime);
     TCS.chat.loader.prefetchMoreChatIfNeeded(twitchTime);
 

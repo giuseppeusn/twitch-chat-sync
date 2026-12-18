@@ -466,9 +466,22 @@ export async function findCandidateVods({
     }
   }
 
+  const chronologicalVods = items
+    .filter((node) => node?.id && node.createdAt && Number(node.lengthSeconds) > 0)
+    .slice(0, 80)
+    .map((node) => ({
+      id: String(node.id),
+      title: node.title || `VOD ${node.id}`,
+      lengthSeconds: Number(node.lengthSeconds) || 0,
+      createdAt: node.createdAt,
+      channelLogin: channelInfo?.login || twitchLogin,
+      channel: channelInfo?.displayName || twitchLogin,
+    }));
+
   return {
     channel: channelInfo,
     candidates: scored.slice(0, 12),
+    chronologicalVods,
     totalScanned: items.length,
     restrictedCount,
     usedHighlights,

@@ -18,6 +18,8 @@
     formatTimestamp,
     formatSignedTimestamp,
     getEffectiveTwitchTime,
+    getActiveVodIdAt,
+    getActiveVodMetaAt,
     formatCutsSuffix,
   } = TCS.utils;
   const { computeEffectiveInterval, extractStoryboardSignatures } =
@@ -148,16 +150,51 @@
       matchConfidence = computeFinalSyncConfidence(matchConfidence, fine);
     }
 
+    if (
+      matchConfidence >= LOW_MATCH_CONFIDENCE_THRESHOLD &&
+      TCS.sync.splitVod?.tryFillSplitVodGap
+    ) {
+      const ytDur = Number.isFinite(videoEl?.duration)
+        ? videoEl.duration
+        : (ytSb.count - 1) * ytSb.interval;
+      const splitRes = await TCS.sync.splitVod.tryFillSplitVodGap({
+        primaryVod: vod,
+        segments: aligned.segments,
+        ytSigs: ytExtracted.signatures,
+        ytSb,
+        ytDuration: ytDur,
+        videoEl:
+          videoEl && videoEl.isConnected
+            ? videoEl
+            : document.querySelector('video.html5-main-video') || videoEl,
+        candidateVods: state.lastDiscoveryCandidates,
+        abortId,
+      });
+      if (state.syncAbortId !== abortId) return null;
+      if (splitRes?.segments?.length > 0) {
+        aligned.segments = splitRes.segments;
+        coarseStartOffset = aligned.segments[0].offset;
+      }
+    }
+
     const initialSegAdj = Number(presetManualAdjustment) || 0;
-    state.syncSegments = aligned.segments.map((s) => ({
-      ytStart: s.ytStart,
-      ytEnd: s.ytEnd,
-      offset: s.offset,
-      manualAdjustment: initialSegAdj,
-      strongFrames: s.strongFrames,
-      sumZ: s.sumZ,
-      meanSim: s.meanSim,
-    }));
+    state.syncSegments = aligned.segments.map((s) => {
+      const seg = {
+        ytStart: s.ytStart,
+        ytEnd: s.ytEnd,
+        offset: s.offset,
+        manualAdjustment: initialSegAdj,
+        matchConfidence: Number.isFinite(s.matchConfidence)
+          ? s.matchConfidence
+          : matchConfidence,
+        strongFrames: s.strongFrames,
+        sumZ: s.sumZ,
+        meanSim: s.meanSim,
+      };
+      if (s.vodId) seg.vodId = String(s.vodId);
+      if (s.vodMeta) seg.vodMeta = s.vodMeta;
+      return seg;
+    });
 
     const syncDurationMs = performance.now() - syncStartMs;
     const diagnostics = {
@@ -183,6 +220,7 @@
         ytRange: `${formatTimestamp(s.ytStart)}-${Number.isFinite(s.ytEnd) ? formatTimestamp(s.ytEnd) : 'end'}`,
         offset: formatSignedTimestamp(s.offset),
         strongFrames: s.strongFrames,
+        ...(s.vodId ? { vodId: s.vodId } : {}),
       })),
       topDistinctOffsets: aligned.distinctTop.map((c) => ({
         startOffset: formatSignedTimestamp(c.offset),
@@ -454,6 +492,14 @@
         return;
       }
 
+      const activeVodId = getActiveVodIdAt(videoEl.currentTime || 0);
+      if (activeVodId && activeVodId !== String(state.vodId || '')) {
+        TCS.chat.loader.switchActiveChatVod(
+          activeVodId,
+          getActiveVodMetaAt(videoEl.currentTime || 0)
+        );
+      }
+
       const currentTwitchTime = getEffectiveTwitchTime(
         videoEl.currentTime || 0
       );
@@ -489,27 +535,31 @@
             calculatedOffset: state.calculatedOffset,
             syncSegments: state.syncSegments,
             matchConfidence: state.matchConfidence,
-            vodMeta: state.vodMeta,
+            vodMeta: vod,
             diagnostics: state.lastSyncDiagnostics,
           }
         );
-        recordSyncedSessionForDiscovery(ytId, state.vodMeta);
+        recordSyncedSessionForDiscovery(ytId, vod);
       }
       attachVideoListeners(videoEl);
       setProgress(100);
       setControlsDisabled(false);
       applySettingsToUI();
 
-      const syncedLabel = formatTimestamp(state.calculatedOffset);
-      const segNote = formatCutsSuffix(state.syncSegments);
-      setStatus(
-        'synced',
-        t(
-          'statusSynced',
-          [syncedLabel, segNote, String(state.matchConfidence)],
-          `Synced at ${syncedLabel}${segNote} • (${state.matchConfidence}% match)`
-        )
-      );
+      if (TCS.ui?.panel?.updateSyncedStatusBar) {
+        TCS.ui.panel.updateSyncedStatusBar(videoEl.currentTime || 0);
+      } else {
+        const syncedLabel = formatTimestamp(state.calculatedOffset);
+        const segNote = formatCutsSuffix(state.syncSegments);
+        setStatus(
+          'synced',
+          t(
+            'statusSynced',
+            [syncedLabel, segNote, String(state.matchConfidence)],
+            `Synced at ${syncedLabel}${segNote} • (${state.matchConfidence}% match)`
+          )
+        );
+      }
 
       renderChatForCurrentTime(true);
       TCS.ui?.diagnosticsReport?.evaluatePostSyncTriggers?.();

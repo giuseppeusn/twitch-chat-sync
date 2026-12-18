@@ -396,5 +396,11 @@
   },
   "copyEmailTitle": {
     "message": "Copiar dirección de correo"
+  },
+  "alertSplitVodSwitched": {
+    "message": "Interrupción de la transmisión detectada — auto-discovery cambió automáticamente a \"$1\".",
+    "placeholders": {
+      "1": { "content": "$1" }
+    }
   }
 }

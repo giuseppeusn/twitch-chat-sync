@@ -309,15 +309,26 @@
       globalOffset
     );
 
-    const segments = runs.map((r, idx) => ({
-      ytStart: idx === 0 ? 0 : r.jStart * ytInterval - ytInterval / 2,
-      ytEnd: idx === runs.length - 1 ? Infinity : (r.jEnd + 0.5) * ytInterval,
-      offset: Math.round(r.offset * 10) / 10,
-      strongFrames: r.strong,
-      sumZ: Math.round(r.sumZ * 10) / 10,
-      meanSim: r.meanSim || 0,
-      anchors: selectSegmentAnchors(r.evidence, twInterval, r.offset, ytMax, 3),
-    }));
+    const segments = runs.map((r, idx) => {
+      const strongEv = (r.evidence || []).filter((e) => e.z >= SYNC_EVIDENCE_Z);
+      const firstStrongYt = strongEv.length
+        ? Math.max(0, Math.round(Math.min(...strongEv.map((e) => e.pos)) * ytInterval))
+        : null;
+      const lastStrongYt = strongEv.length
+        ? Math.max(0, Math.round(Math.max(...strongEv.map((e) => e.pos)) * ytInterval))
+        : null;
+      return {
+        ytStart: idx === 0 ? 0 : r.jStart * ytInterval - ytInterval / 2,
+        ytEnd: idx === runs.length - 1 ? Infinity : (r.jEnd + 0.5) * ytInterval,
+        offset: Math.round(r.offset * 10) / 10,
+        strongFrames: r.strong,
+        sumZ: Math.round(r.sumZ * 10) / 10,
+        meanSim: r.meanSim || 0,
+        firstStrongYt,
+        lastStrongYt,
+        anchors: selectSegmentAnchors(r.evidence, twInterval, r.offset, ytMax, 3),
+      };
+    });
 
     const competitorScore = resolveCompetitorScore(
       peaks,

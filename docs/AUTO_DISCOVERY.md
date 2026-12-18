@@ -93,4 +93,5 @@ Users must never be stuck in a loading state:
 
 - **Older or unavailable VODs:** While some channels keep archives/highlights for years, others expire or delete older VODs; additionally, the default scan checks up to 4 pages (`ARCHIVE`) / 2 pages (`HIGHLIGHT`) within `AUTO_DISCOVERY_WINDOW_DAYS = 45` days of the YouTube upload date.
 - **Multi-streamer clip channels:** Channels that upload clips from many different streamers cannot rely on `tcs_channel_map_v1` unless the streamer link is in the video description.
+- **Multi-VOD split streams (dropped broadcasts):** When the primary aligned VOD leaves an uncovered opening (`offset <= -20s`) or ending (`>= 20s` after the VOD ends), `src/content/sync/splitVod.js` checks for an immediately adjacent chronological VOD from the same channel (within `45 min` of the broadcast boundary), aligns only the uncovered gap slice (verified on `<video>` when ready), and attaches per-segment `vodId`/`vodMeta` so chat switches seamlessly across the drop boundary without affecting normal single-VOD videos.
 - **Multi-day compilations:** Videos edited from several different broadcasts do not map to a single VOD.

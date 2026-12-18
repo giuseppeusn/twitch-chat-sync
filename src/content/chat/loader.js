@@ -2,7 +2,8 @@
   'use strict';
 
   const TCS = (globalThis.TCS = globalThis.TCS || {});
-  const { LOG_PREFIX, CHAT_PREFETCH_WINDOW_SEC } = TCS.constants;
+  const { LOG_PREFIX, CHAT_PREFETCH_WINDOW_SEC, INFO_ALERT_DURATION_MS } =
+    TCS.constants;
   const { t } = TCS.i18n;
   const {
     isContextInvalidatedError,
@@ -163,19 +164,23 @@
       state.chatPrefetchFailCount = 0;
       state.chatPrefetchRetryAfter = 0;
       if (state.isSynced) {
-        const segNote = TCS.utils.formatCutsSuffix(state.syncSegments);
-        TCS.ui.panel.setStatus(
-          'synced',
-          t(
-            'statusSynced',
-            [
-              formatTimestamp(state.calculatedOffset),
-              segNote,
-              String(state.matchConfidence),
-            ],
-            `Synced at ${formatTimestamp(state.calculatedOffset)}${segNote} • (${state.matchConfidence}% match)`
-          )
-        );
+        if (TCS.ui.panel.updateSyncedStatusBar) {
+          TCS.ui.panel.updateSyncedStatusBar(state.videoEl?.currentTime || 0);
+        } else {
+          const segNote = TCS.utils.formatCutsSuffix(state.syncSegments);
+          TCS.ui.panel.setStatus(
+            'synced',
+            t(
+              'statusSynced',
+              [
+                formatTimestamp(state.calculatedOffset),
+                segNote,
+                String(state.matchConfidence),
+              ],
+              `Synced at ${formatTimestamp(state.calculatedOffset)}${segNote} • (${state.matchConfidence}% match)`
+            )
+          );
+        }
       }
       TCS.chat.renderer.renderChatForCurrentTime(true);
     } catch (err) {
@@ -355,6 +360,84 @@
     return ans;
   }
 
+  function switchActiveChatVod(
+    targetVodId,
+    targetVodMeta = null,
+    { youtubeTime = null, showSwitchAlert = false } = {}
+  ) {
+    const state = TCS.state;
+    const nextId = targetVodId ? String(targetVodId) : null;
+    if (!nextId || nextId === String(state.vodId || '')) return false;
+
+    state.vodChatCache = state.vodChatCache || {};
+    if (state.vodId) {
+      state.vodChatCache[String(state.vodId)] = {
+        chatMessages: state.chatMessages,
+        chatMessageIds: state.chatMessageIds,
+        chatCursor: state.chatCursor,
+        chatCursorOffset: state.chatCursorOffset,
+        chatHasNextPage: state.chatHasNextPage,
+        loadedChatRanges: state.loadedChatRanges,
+        chatEndedOffset: state.chatEndedOffset,
+      };
+    }
+
+    const cached = state.vodChatCache[nextId];
+    if (cached) {
+      state.chatMessages = cached.chatMessages;
+      state.chatMessageIds = cached.chatMessageIds;
+      state.chatCursor = cached.chatCursor;
+      state.chatCursorOffset = cached.chatCursorOffset;
+      state.chatHasNextPage = cached.chatHasNextPage;
+      state.loadedChatRanges = cached.loadedChatRanges;
+      state.chatEndedOffset = cached.chatEndedOffset;
+    } else {
+      state.chatMessages = [];
+      state.chatMessageIds = new Set();
+      state.chatCursor = null;
+      state.chatCursorOffset = 0;
+      state.chatHasNextPage = false;
+      state.loadedChatRanges = [];
+      state.chatEndedOffset = null;
+    }
+
+    state.vodId = nextId;
+    if (targetVodMeta) {
+      state.vodMeta = targetVodMeta;
+    }
+    state.lastRenderedIndex = -1;
+    state.pendingChatSeekTime = null;
+    state.isFetchingChat = false;
+    state.chatPrefetchRetryAfter = 0;
+    state.chatPrefetchFailCount = 0;
+    TCS.ui?.panel?.setVodMeta?.(state.vodMeta);
+    if (state.activeAlertKey === 'chat_ended') {
+      TCS.ui?.panel?.setAlert?.(null, '', { force: true });
+    }
+    if (showSwitchAlert) {
+      const alertKey = `split_vod_switched_${nextId}`;
+      if (state.dismissedAlertKey === alertKey) {
+        state.dismissedAlertKey = null;
+      }
+      const vodTitle = targetVodMeta?.title || `VOD ${nextId}`;
+      TCS.ui?.panel?.setAlert?.(
+        alertKey,
+        t(
+          'alertSplitVodSwitched',
+          [vodTitle],
+          `Stream interruption detected — auto-discovery switched to "${vodTitle}".`
+        ),
+        { type: 'info', autoCloseMs: INFO_ALERT_DURATION_MS }
+      );
+    }
+    const ytPos =
+      typeof youtubeTime === 'number' && Number.isFinite(youtubeTime)
+        ? youtubeTime
+        : state.videoEl?.currentTime || 0;
+    TCS.ui?.panel?.updateSyncedStatusBar?.(ytPos);
+    return true;
+  }
+
   TCS.chat = TCS.chat || {};
   TCS.chat.loader = {
     appendUniqueMessages,
@@ -365,5 +448,6 @@
     ensureChatLoadedForTime,
     prefetchMoreChatIfNeeded,
     findLastMessageIndexAtOrBefore,
+    switchActiveChatVod,
   };
 })();
