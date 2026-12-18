@@ -52,6 +52,7 @@
         "src/content/sync/videoSampler.js",
         "src/content/sync/coarseFallback.js",
         "src/content/sync/earlyOpeningCut.js",
+        "src/content/sync/cutBoundaryRefinement.js",
         "src/content/sync/refinement.js",
         "src/content/sync/discovery.js",
         "src/content/chat/loader.js",

@@ -15,6 +15,7 @@
   const { findCoarseOffsetViaStoryboards, refineOffsetWithHLS } =
     TCS.sync.coarseFallback;
   const { tryRecoverEarlyOpeningCut } = TCS.sync.earlyOpeningCut;
+  const { refineSegmentCutBoundaries } = TCS.sync.cutBoundaryRefinement;
 
   function createVideoScanContext({
     videoEl,
@@ -505,6 +506,16 @@
       });
 
       mergeAdjacentSegmentsAfterRefinement(segments, confirmedSegMap);
+
+      await refineSegmentCutBoundaries({
+        segments,
+        confirmedSegMap,
+        twSigs,
+        twInterval,
+        duration,
+        deadline,
+        scanCtx,
+      });
 
       await tryRecoverEarlyOpeningCut({
         segments,
