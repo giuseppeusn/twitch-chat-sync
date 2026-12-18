@@ -11,6 +11,8 @@
     getEffectiveTwitchTime,
   } = TCS.utils;
 
+  let activeChatFetchToken = 0;
+
   function appendUniqueMessages(newMessages) {
     const state = TCS.state;
     let added = 0;
@@ -72,6 +74,9 @@
   async function loadChatWindow(startOffset, durationSec, cursor = null) {
     const state = TCS.state;
     if (!state.vodId || state.isFetchingChat) return;
+    const abortId = state.syncAbortId;
+    const fetchVodId = state.vodId;
+    const fetchToken = ++activeChatFetchToken;
     state.isFetchingChat = true;
 
     try {
@@ -80,12 +85,15 @@
         actualStart + Math.max(durationSec, CHAT_PREFETCH_WINDOW_SEC);
       const result = await sendBackgroundMessage({
         type: 'FETCH_CHAT_RANGE',
-        vodId: state.vodId,
+        vodId: fetchVodId,
         startOffset: actualStart,
         endOffset: Math.ceil(targetEnd),
         cursor,
         maxPages: 16,
       });
+      if (state.syncAbortId !== abortId || state.vodId !== fetchVodId) {
+        return;
+      }
 
       appendUniqueMessages(result.messages || []);
       TCS.chat.renderer?.prewarmMessagesAssets?.(result.messages || []);
@@ -115,13 +123,17 @@
         state.chatEndedOffset = null;
       }
     } finally {
-      state.isFetchingChat = false;
+      if (activeChatFetchToken === fetchToken) {
+        state.isFetchingChat = false;
+      }
     }
   }
 
   async function ensureChatLoadedForTime(twitchTime, options = {}) {
     const state = TCS.state;
     if (!state.isSynced || !state.vodId || state.isContextInvalidated) return;
+    const abortId = state.syncAbortId;
+    const fetchVodId = state.vodId;
     if (options.fromPrefetch && Date.now() < (state.chatPrefetchRetryAfter || 0)) {
       return;
     }
@@ -147,6 +159,7 @@
         CHAT_PREFETCH_WINDOW_SEC,
         null
       );
+      if (state.syncAbortId !== abortId || state.vodId !== fetchVodId) return;
       state.chatPrefetchFailCount = 0;
       state.chatPrefetchRetryAfter = 0;
       if (state.isSynced) {
@@ -166,6 +179,7 @@
       }
       TCS.chat.renderer.renderChatForCurrentTime(true);
     } catch (err) {
+      if (state.syncAbortId !== abortId || state.vodId !== fetchVodId) return;
       if (isContextInvalidatedError(err) || state.isContextInvalidated) {
         state.isContextInvalidated = true;
         state.pendingChatSeekTime = null;
@@ -190,6 +204,8 @@
     }
 
     if (
+      state.syncAbortId === abortId &&
+      state.vodId === fetchVodId &&
       !state.isContextInvalidated &&
       state.isSynced &&
       state.pendingChatSeekTime !== null
@@ -231,6 +247,9 @@
       state.chatCursor &&
       Math.abs(state.chatCursorOffset - activeRange.end) <= 5;
 
+    const abortId = state.syncAbortId;
+    const fetchVodId = state.vodId;
+    const fetchToken = ++activeChatFetchToken;
     state.isFetchingChat = true;
     let fetchSucceeded = false;
     try {
@@ -238,12 +257,15 @@
       const targetEnd = Math.ceil(activeRange.end + CHAT_PREFETCH_WINDOW_SEC);
       const result = await sendBackgroundMessage({
         type: 'FETCH_CHAT_RANGE',
-        vodId: state.vodId,
+        vodId: fetchVodId,
         startOffset: fetchStart,
         endOffset: targetEnd,
         cursor: canReuseCursor ? state.chatCursor : null,
         maxPages: 16,
       });
+      if (state.syncAbortId !== abortId || state.vodId !== fetchVodId) {
+        return;
+      }
 
       appendUniqueMessages(result.messages || []);
       TCS.chat.renderer?.prewarmMessagesAssets?.(result.messages || []);
@@ -275,6 +297,7 @@
       state.chatPrefetchRetryAfter = 0;
       fetchSucceeded = true;
     } catch (err) {
+      if (state.syncAbortId !== abortId || state.vodId !== fetchVodId) return;
       if (isContextInvalidatedError(err) || state.isContextInvalidated) {
         state.isContextInvalidated = true;
         TCS.ui.panel.setStatus('error', err.message);
@@ -289,9 +312,13 @@
         err.message
       );
     } finally {
-      state.isFetchingChat = false;
+      if (activeChatFetchToken === fetchToken) {
+        state.isFetchingChat = false;
+      }
       if (
         fetchSucceeded &&
+        state.syncAbortId === abortId &&
+        state.vodId === fetchVodId &&
         !state.isContextInvalidated &&
         state.isSynced &&
         state.videoEl

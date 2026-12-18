@@ -36,7 +36,19 @@
 
   let isMutatingDom = false;
   let domSyncTimer = null;
+  let navSyncTimer = null;
   let isBootstrapped = false;
+
+  function scheduleNavigationMount(delayMs = 250) {
+    if (navSyncTimer !== null) {
+      clearTimeout(navSyncTimer);
+      navSyncTimer = null;
+    }
+    navSyncTimer = setTimeout(() => {
+      navSyncTimer = null;
+      mountPanelIfWatchPage();
+    }, delayMs);
+  }
 
   function runWithDomMutationGuard(fn) {
     isMutatingDom = true;
@@ -289,6 +301,12 @@
       return;
     }
 
+    const ytId = getYoutubeVideoId();
+    if (ytId !== TCS.state.currentYoutubeId) {
+      mountPanelIfWatchPage();
+      return;
+    }
+
     if (
       !TCS.state.settings.hideHeaderButton &&
       !document.getElementById(HEADER_BTN_ID)
@@ -386,13 +404,17 @@
   }
 
   function bindNavigationListeners() {
-    window.addEventListener('yt-navigate-finish', () => {
+    const onSpaNavigate = () => {
       if (!isBootstrapped) {
         bootstrapExtension();
         return;
       }
-      setTimeout(mountPanelIfWatchPage, 250);
-    });
+      scheduleNavigationMount(250);
+    };
+
+    window.addEventListener('yt-navigate-finish', onSpaNavigate);
+    window.addEventListener('yt-page-data-updated', onSpaNavigate);
+    window.addEventListener('popstate', onSpaNavigate);
 
     document.addEventListener('fullscreenchange', () => {
       if (window.location.pathname === '/watch') {

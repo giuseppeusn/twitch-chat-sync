@@ -492,7 +492,9 @@
         loadChatWindow(initialFetchStart, CHAT_PREFETCH_WINDOW_SEC),
         assetsPromise,
       ]);
-      if (state.syncAbortId !== abortId) return;
+      if (state.syncAbortId !== abortId || (ytId && getYoutubeVideoId() !== ytId)) {
+        return;
+      }
 
       state.isSynced = true;
       setDiscoveryCandidates([]);
@@ -532,7 +534,9 @@
       renderChatForCurrentTime(true);
       TCS.ui?.diagnosticsReport?.evaluatePostSyncTriggers?.();
     } catch (err) {
-      if (state.syncAbortId !== abortId) return;
+      if (state.syncAbortId !== abortId || getYoutubeVideoId() !== state.currentYoutubeId) {
+        return;
+      }
       reportSyncError(err, vodId);
     } finally {
       releasePlayerLock();

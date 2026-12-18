@@ -40,6 +40,7 @@
     state.chatHasNextPage = false;
     state.loadedChatRanges = [];
     state.pendingChatSeekTime = null;
+    state.isFetchingChat = false;
     state.chatPrefetchRetryAfter = 0;
     state.chatPrefetchFailCount = 0;
     state.chatEndedOffset = null;
@@ -104,6 +105,7 @@
     state.chatHasNextPage = false;
     state.loadedChatRanges = [];
     state.pendingChatSeekTime = null;
+    state.isFetchingChat = false;
     state.chatPrefetchRetryAfter = 0;
     state.chatPrefetchFailCount = 0;
     state.chatEndedOffset = null;

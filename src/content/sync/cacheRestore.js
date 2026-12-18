@@ -30,6 +30,7 @@
   async function restoreSyncFromCache(cached, ytId) {
     const state = TCS.state;
     if (!state.ui) return;
+    if (ytId && getYoutubeVideoId() !== ytId) return;
 
     const videoEl = document.querySelector('video.html5-main-video');
     if (!videoEl) return;
@@ -109,7 +110,11 @@
             channelId: state.vodMeta.channelId,
           })
             .then((assets) => {
-              if (state.syncAbortId === abortId && assets) {
+              if (
+                state.syncAbortId === abortId &&
+                (!ytId || getYoutubeVideoId() === ytId) &&
+                assets
+              ) {
                 state.badgesMap = assets.badgesMap || {};
                 state.emotesMap = assets.emotesMap || {};
               }
@@ -127,7 +132,9 @@
         loadChatWindow(initialFetchStart, CHAT_PREFETCH_WINDOW_SEC),
         assetsPromise,
       ]);
-      if (state.syncAbortId !== abortId) return;
+      if (state.syncAbortId !== abortId || (ytId && getYoutubeVideoId() !== ytId)) {
+        return;
+      }
 
       state.isSynced = true;
       if (ytId && state.vodMeta) {
@@ -151,7 +158,9 @@
 
       renderChatForCurrentTime(true);
     } catch (err) {
-      if (state.syncAbortId !== abortId) return;
+      if (state.syncAbortId !== abortId || (ytId && getYoutubeVideoId() !== ytId)) {
+        return;
+      }
       console.error(LOG_PREFIX, err);
       state.isSynced = false;
       setControlsDisabled(true);
