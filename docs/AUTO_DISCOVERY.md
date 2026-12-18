@@ -28,8 +28,8 @@ YouTube /watch HTML (ytInitialPlayerResponse + ytInitialData)
   ├─► 4. Metadata filtering & soft ranking (FIND_CANDIDATE_VODS)
   │       ├─► Paginate ARCHIVE videos (max 4 pages, stops past uploadDate - 45 days)
   │       ├─► Fallback to HIGHLIGHT videos (max 2 pages) if no ARCHIVE matched
-  │       ├─► Hard filters: createdAt <= uploadDate + 6h, lengthSeconds >= ytLen * 0.80
-  │       └─► Soft score: previous/next VOD + date proximity + title overlap + duration match + optional game boost
+  │       ├─► Hard filters: createdAt <= uploadDate + 6h, lengthSeconds >= min(300, ytLen * 0.15)
+  │       └─► Soft score: previous/next VOD + date proximity + title overlap + duration match (or -20 penalty if < 0.80 * ytLen) + optional game boost
   │
   └─► 5. Visual storyboard triage (max 10 candidates, 25s global timeout)
           ├─► Reuses extractStoryboardSignatures() + alignStoryboardsGlobal()
@@ -44,7 +44,7 @@ YouTube /watch HTML (ytInitialPlayerResponse + ytInitialData)
 ### 2.1 Soft Ranking Instead of Hard Category Filtering
 Game/category metadata on YouTube and Twitch is noisy (e.g., a *GTA 6* video categorized under *GTA 5*, or non-gaming videos under *Just Chatting*). Therefore:
 - **Never discard a VOD because of game/category mismatch.**
-- **Hard filters** are strictly limited to temporal impossibility (`createdAt > uploadDate + 6h` or outside the `45`-day window) and impossible duration (`vodLen < ytLen * 0.80` for videos > 60s). Subscriber-only VODs are **not** filtered out, as they still expose storyboards and chat via public GraphQL.
+- **Hard filters** are strictly limited to temporal impossibility (`createdAt > uploadDate + 6h` or outside the `45`-day window) and ultra-short clips (`vodLen < min(300s, ytLen * 0.15)` for videos > 60s), so shorter VODs from dropped/restarted streams remain discoverable. Subscriber-only VODs are **not** filtered out, as they still expose storyboards and chat via public GraphQL.
 - **Ranking signals** combine:
   1. **Session continuity (`+120` / `+35` pts):** previous session's VOD (Part 1 → Part 2) or the next chronological VOD within 4 days.
   2. **Temporal proximity (`0..50` pts):** exponential decay from `ytUploadDate - vod.createdAt`.

@@ -16,6 +16,7 @@
     extractVodId,
     getYoutubeVideoId,
     formatTimestamp,
+    formatSignedTimestamp,
     getEffectiveTwitchTime,
     formatCutsSuffix,
   } = TCS.utils;
@@ -25,6 +26,7 @@
   const {
     captureYoutubeTargetFrames,
     refineOffsetWithVideoScan,
+    computeFinalSyncConfidence,
     findCoarseOffsetViaStoryboards,
     refineOffsetWithHLS,
   } = TCS.sync.refinement;
@@ -140,32 +142,10 @@
       fineDurationMs = performance.now() - fineStartMs;
       if (state.syncAbortId !== abortId) return null;
 
-      const evalSegs = fine.evaluatedSegments || 0;
-      const testedSegs = fine.testedSegments || 1;
-      const confirmedSegs = fine.confirmedSegments || 0;
-      const hasSufficientBoostCoverage =
-        testedSegs <= 2 ||
-        confirmedSegs * 2 >= testedSegs ||
-        (fine.confirmedAnchors || 0) >= testedSegs;
-      const hasSufficientEvalCoverage =
-        evalSegs <= 2 ||
-        confirmedSegs * 2 >= evalSegs ||
-        (fine.confirmedAnchors || 0) >= evalSegs;
-
       if (fine.refined) {
         coarseStartOffset = aligned.segments[0].offset;
-        if (hasSufficientBoostCoverage) {
-          matchConfidence = Math.max(
-            matchConfidence,
-            Math.min(99, Math.round(fine.peakSim * 100))
-          );
-        }
       }
-
-      if (!fine.reason && evalSegs >= 3 && !hasSufficientEvalCoverage) {
-        const coverage = confirmedSegs / evalSegs;
-        matchConfidence = Math.round(matchConfidence * (0.2 + 0.8 * coverage));
-      }
+      matchConfidence = computeFinalSyncConfidence(matchConfidence, fine);
     }
 
     const initialSegAdj = Number(presetManualAdjustment) || 0;
@@ -190,7 +170,7 @@
       rawInterval: twStoryboard.interval,
       overlappingFramesAligned: aligned.winner.validCount,
       zMargin: Number((aligned.margin || 0).toFixed(2)),
-      coarseOffset: formatTimestamp(aligned.winner.offset),
+      coarseOffset: formatSignedTimestamp(aligned.winner.offset),
       fineRefined: fine.refined,
       fineSkipReason: fine.reason || null,
       fineConfirmedSegments: `${fine.confirmedSegments || 0}/${fine.testedSegments || 0}`,
@@ -198,14 +178,14 @@
       fineConfirmedAnchors: fine.confirmedAnchors || 0,
       finePeakSim: `${Math.round((fine.peakSim || 0) * 100)}%`,
       matchConfidence: `${matchConfidence}%`,
-      finalOffset: formatTimestamp(coarseStartOffset),
+      finalOffset: formatSignedTimestamp(coarseStartOffset),
       segments: state.syncSegments.map((s) => ({
         ytRange: `${formatTimestamp(s.ytStart)}-${Number.isFinite(s.ytEnd) ? formatTimestamp(s.ytEnd) : 'end'}`,
-        offset: formatTimestamp(s.offset),
+        offset: formatSignedTimestamp(s.offset),
         strongFrames: s.strongFrames,
       })),
       topDistinctOffsets: aligned.distinctTop.map((c) => ({
-        startOffset: formatTimestamp(c.offset),
+        startOffset: formatSignedTimestamp(c.offset),
         overlappingFrames: c.validCount,
         zScore: Number(c.score.toFixed(2)),
       })),

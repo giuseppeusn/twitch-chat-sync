@@ -106,6 +106,11 @@
     return `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
   }
 
+  function formatSignedTimestamp(totalSeconds) {
+    const n = Number(totalSeconds) || 0;
+    return n < 0 ? `-${formatTimestamp(Math.abs(n))}` : formatTimestamp(n);
+  }
+
   function buildTwitchTimestampUrl(vodId, totalSeconds) {
     if (!vodId) return '';
     const safe = Math.max(0, Math.floor(totalSeconds || 0));
@@ -309,6 +314,7 @@
     extractVodId,
     getYoutubeVideoId,
     formatTimestamp,
+    formatSignedTimestamp,
     buildTwitchTimestampUrl,
     pickFallbackColor,
     getReadableColor,

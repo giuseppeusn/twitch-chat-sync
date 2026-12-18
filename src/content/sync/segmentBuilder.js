@@ -212,7 +212,7 @@
       const prev = fused[i - 1];
       const cur = fused[i];
       const backJump = prev.offset - cur.offset;
-      if (backJump > 0 && backJump <= 90) {
+      if (backJump > 0) {
         const curStronger =
           cur.strong > prev.strong ||
           (cur.strong === prev.strong && cur.sumZ >= prev.sumZ);
@@ -221,6 +221,7 @@
         prev.meanSim = curStronger ? cur.meanSim : prev.meanSim;
         updateRunEvidence(prev, z, matrix, twInterval, ytInterval);
         fused.splice(i, 1);
+        i = Math.max(1, i - 1);
       } else {
         i += 1;
       }

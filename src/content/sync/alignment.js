@@ -246,7 +246,7 @@
 
     let bestRun = null;
     for (const twInterval of intervalCandidates) {
-      const oMin = -Math.min(ytMax * 0.25, 900);
+      const oMin = -Math.min(ytMax * 0.5, 1800);
       const oMax = vodDuration;
       const scan = scanGlobalOffsets(
         z,
@@ -312,7 +312,7 @@
     const segments = runs.map((r, idx) => ({
       ytStart: idx === 0 ? 0 : r.jStart * ytInterval - ytInterval / 2,
       ytEnd: idx === runs.length - 1 ? Infinity : (r.jEnd + 0.5) * ytInterval,
-      offset: Math.max(0, Math.round(r.offset * 10) / 10),
+      offset: Math.round(r.offset * 10) / 10,
       strongFrames: r.strong,
       sumZ: Math.round(r.sumZ * 10) / 10,
       meanSim: r.meanSim || 0,
