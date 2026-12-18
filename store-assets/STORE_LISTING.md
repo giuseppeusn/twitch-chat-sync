@@ -10,6 +10,7 @@ Key features:
 • Experimental auto VOD discovery: find matching Twitch VODs automatically with one click on the Auto button
 • Automatic visual synchronization using hybrid storyboard matching and ±1s video-frame refinement
 • Automatic detection of edited cuts in YouTube highlights
+• Multi-VOD split-stream support: automatically detects stream interruptions and switches chat across consecutive Twitch VODs
 • Full support for Twitch global/channel badges, native Twitch emotes, BetterTTV (BTTV), 7TV, and FrankerFaceZ (FFZ) emotes
 • Per-segment manual fine-tuning controls (-30s, -5s, -1s, +1s, +5s, +30s) and smart auto-scroll pause
 • Customizable dark mode panel with adjustable font size, timestamp toggle, subscription message filter, and sync video overlay mode (Blur or Hide)
@@ -34,6 +35,7 @@ Principais recursos:
 • Descoberta automática de VOD (experimental): encontre VODs compatíveis da Twitch com um clique no botão Auto
 • Sincronização visual automática com refinamento de ±1s nos frames do vídeo
 • Detecção automática de cortes editados no vídeo do YouTube
+• Suporte a lives divididas em múltiplas VODs: detecta interrupções da transmissão e alterna o chat entre VODs consecutivas da Twitch
 • Suporte completo a badges globais/do canal da Twitch, emotes nativos da Twitch, BetterTTV (BTTV), 7TV e FrankerFaceZ (FFZ)
 • Controles de ajuste fino manual por segmento (-30s, -5s, -1s, +1s, +5s, +30s) e pausa inteligente de auto-scroll
 • Painel dark mode personalizável com tamanho de texto ajustável, opção de ocultar minutagem, filtro de inscrições e modo de overlay durante o sync (Blur ou Ocultar)
@@ -58,6 +60,7 @@ Características principales:
 • Detección automática de VOD (experimental): encuentra VODs compatibles de Twitch con un clic en el botón Auto
 • Sincronización visual automática con refinamiento de ±1s en los fotogramas del video
 • Detección automática de cortes editados en videos de YouTube
+• Soporte para directos divididos en múltiples VODs: detecta interrupciones y cambia el chat entre VODs consecutivos de Twitch
 • Compatibilidad completa con insignias globales y de canal de Twitch, emotes nativos de Twitch, BetterTTV (BTTV), 7TV y FrankerFaceZ (FFZ)
 • Controles de ajuste fino manual por segmento (-30s, -5s, -1s, +1s, +5s, +30s) y pausa inteligente de desplazamiento automático
 • Panel en modo oscuro personalizable con tamaño de texto ajustable, marcas de tiempo, filtro de suscripciones y modo de superposición durante la sincronización (Desenfocar u Ocultar)

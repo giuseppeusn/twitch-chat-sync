@@ -19,6 +19,7 @@ A Chrome extension (Manifest V3) that automatically discovers the exact start ti
 - **Experimental auto VOD discovery:** automatically searches and ranks candidate Twitch VODs for the current YouTube video with one click on the **Auto** button.
 - **Automatic visual synchronization:** compares YouTube and Twitch storyboards using a hybrid visual signature (NCC `16×16` + dHash `8×8` H+V + RGB L1) with double z-score normalization.
 - **Edited cut detection:** uses sparse Viterbi dynamic programming to detect edited cuts in YouTube videos and keep the chat aligned across segments.
+- **Multi-VOD split-stream support:** automatically detects stream interruptions and switches chat across consecutive Twitch VODs when a broadcast was split.
 - **±1s multi-anchor refinement:** refines storyboard alignment against actual YouTube video frames for second-level accuracy.
 - **Rich Twitch chat rendering:** supports Twitch global and channel badges, native Twitch emotes, **BetterTTV (BTTV)**, **7TV**, and **FrankerFaceZ (FFZ)** emotes, with clickable author/VOD links and emote preview.
 - **Fine-tuning and playback controls:** per-segment manual offset adjustment (`-30s`, `-5s`, `-1s`, `+1s`, `+5s`, `+30s`), smart auto-scroll pause, and on-demand chat range loading.
