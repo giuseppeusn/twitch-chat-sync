@@ -106,6 +106,11 @@
     return `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
   }
 
+  function formatSignedTimestamp(totalSeconds) {
+    const n = Number(totalSeconds) || 0;
+    return n < 0 ? `-${formatTimestamp(Math.abs(n))}` : formatTimestamp(n);
+  }
+
   function buildTwitchTimestampUrl(vodId, totalSeconds) {
     if (!vodId) return '';
     const safe = Math.max(0, Math.floor(totalSeconds || 0));
@@ -282,6 +287,23 @@
     );
   }
 
+  function getActiveVodIdAt(youtubeTime) {
+    const idx = getSegmentIndexAt(youtubeTime);
+    if (idx >= 0) {
+      const segVodId = TCS.state.syncSegments[idx].vodId;
+      if (segVodId) return String(segVodId);
+    }
+    return TCS.state.vodId ? String(TCS.state.vodId) : null;
+  }
+
+  function getActiveVodMetaAt(youtubeTime) {
+    const idx = getSegmentIndexAt(youtubeTime);
+    if (idx >= 0 && TCS.state.syncSegments[idx].vodMeta) {
+      return TCS.state.syncSegments[idx].vodMeta;
+    }
+    return TCS.state.vodMeta || null;
+  }
+
   function formatCutsSuffix(segments) {
     const segCount = Array.isArray(segments) ? segments.length : 0;
     const cuts = segCount - 1;
@@ -309,6 +331,7 @@
     extractVodId,
     getYoutubeVideoId,
     formatTimestamp,
+    formatSignedTimestamp,
     buildTwitchTimestampUrl,
     pickFallbackColor,
     getReadableColor,
@@ -316,6 +339,8 @@
     getSegmentOffsetAt,
     getManualAdjustmentAt,
     getEffectiveTwitchTime,
+    getActiveVodIdAt,
+    getActiveVodMetaAt,
     formatCutsSuffix,
     loadImageFromDataUrl,
   };

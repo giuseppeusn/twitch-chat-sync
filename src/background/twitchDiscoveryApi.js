@@ -270,7 +270,7 @@ async function fetchChannelVideoPages(twitchLogin, videoType, maxPages, minCreat
   return { channelInfo, items };
 }
 
-function scoreAndFilterCandidates(rawItems, ctx) {
+export function scoreAndFilterCandidates(rawItems, ctx) {
   const {
     twitchLogin,
     channelInfo,
@@ -301,8 +301,10 @@ function scoreAndFilterCandidates(rawItems, ctx) {
       if (createdMs < minCreatedMs) continue;
     }
 
-    // Hard duration filter (only when YouTube video is > 60s and VOD is noticeably shorter)
-    if (!isPreferred && ytDurationSeconds > 60 && lenSec > 0 && lenSec < ytDurationSeconds * 0.8) {
+    // Hard duration filter: only skip very short clips (< 15% of YT duration, capped at 5 min)
+    // so multi-VOD splits from dropped streams remain discoverable.
+    const minViableLen = Math.min(300, ytDurationSeconds * 0.15);
+    if (!isPreferred && ytDurationSeconds > 60 && lenSec > 0 && lenSec < minViableLen) {
       continue;
     }
 
@@ -313,6 +315,11 @@ function scoreAndFilterCandidates(rawItems, ctx) {
 
     let score = 0;
     const reasons = [];
+
+    if (!isPreferred && ytDurationSeconds > 60 && lenSec > 0 && lenSec < ytDurationSeconds * 0.8) {
+      score -= 20;
+      reasons.push('shorter_than_yt');
+    }
 
     if (isPreferred) {
       score += 120;
@@ -459,9 +466,22 @@ export async function findCandidateVods({
     }
   }
 
+  const chronologicalVods = items
+    .filter((node) => node?.id && node.createdAt && Number(node.lengthSeconds) > 0)
+    .slice(0, 80)
+    .map((node) => ({
+      id: String(node.id),
+      title: node.title || `VOD ${node.id}`,
+      lengthSeconds: Number(node.lengthSeconds) || 0,
+      createdAt: node.createdAt,
+      channelLogin: channelInfo?.login || twitchLogin,
+      channel: channelInfo?.displayName || twitchLogin,
+    }));
+
   return {
     channel: channelInfo,
     candidates: scored.slice(0, 12),
+    chronologicalVods,
     totalScanned: items.length,
     restrictedCount,
     usedHighlights,

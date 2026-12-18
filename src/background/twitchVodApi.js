@@ -7,6 +7,7 @@ export async function fetchVodMetadataAndStoryboards(vodId) {
         id
         title
         lengthSeconds
+        createdAt
         seekPreviewsURL
         animatedPreviewURL
         resourceRestriction {
@@ -114,6 +115,7 @@ export async function fetchVodMetadataAndStoryboards(vodId) {
       id: video.id,
       title: video.title || `VOD ${video.id}`,
       lengthSeconds: Number(video.lengthSeconds) || 0,
+      createdAt: video.createdAt || null,
       channel: video.owner?.displayName || video.owner?.login || 'Twitch',
       channelLogin: video.owner?.login || null,
       channelId: video.owner?.id || null,

@@ -467,6 +467,7 @@
 
     let matchedVodId = null;
     let rankedCandidates = [];
+    let chronologicalVods = [];
     const evaluatedById = new Map();
 
     try {
@@ -612,6 +613,9 @@
         rankedCandidates = Array.isArray(candidateRes?.candidates)
           ? candidateRes.candidates
           : [];
+        chronologicalVods = Array.isArray(candidateRes?.chronologicalVods)
+          ? candidateRes.chronologicalVods
+          : rankedCandidates;
 
         if (rankedCandidates.length === 0) {
           showNoVodsFoundFeedback(twitchLogin, candidateRes?.restrictedCount || 0);
@@ -669,6 +673,10 @@
         });
         state.isDiscovering = false;
         state.onSyncAbort = null;
+        state.lastDiscoveryCandidates =
+          chronologicalVods.length > 0
+            ? chronologicalVods.slice()
+            : rankedCandidates.slice();
         applyDiscoveryBusyUI(false);
         setDiscoveryCandidates([]);
         state.ui.urlInput.value = `https://www.twitch.tv/videos/${matchedVodId}`;

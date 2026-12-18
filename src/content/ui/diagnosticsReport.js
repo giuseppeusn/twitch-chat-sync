@@ -10,7 +10,7 @@
     REPORT_URL_MAX_BODY_CHARS,
   } = TCS.constants;
   const { t } = TCS.i18n;
-  const { formatTimestamp } = TCS.utils;
+  const { formatTimestamp, formatSignedTimestamp } = TCS.utils;
 
   const MAX_RECENT_LOGS = 40;
   const recentLogs = [];
@@ -130,14 +130,14 @@
       sync: {
         isSynced: Boolean(state.isSynced),
         matchConfidence: state.matchConfidence ?? null,
-        calculatedOffset: formatTimestamp(state.calculatedOffset || 0),
+        calculatedOffset: formatSignedTimestamp(state.calculatedOffset || 0),
         manualAdjustmentSeconds: Number(state.manualAdjustment) || 0,
         diagnostics: state.lastSyncDiagnostics || null,
         segments:
           !state.lastSyncDiagnostics && Array.isArray(state.syncSegments)
             ? state.syncSegments.map((s) => ({
                 ytRange: `${formatTimestamp(s.ytStart)}-${Number.isFinite(s.ytEnd) ? formatTimestamp(s.ytEnd) : 'end'}`,
-                offset: formatTimestamp(s.offset),
+                offset: formatSignedTimestamp(s.offset),
                 manualAdjustment: Number(s.manualAdjustment) || 0,
                 strongFrames: s.strongFrames,
               }))

@@ -16,7 +16,10 @@
     extractVodId,
     getYoutubeVideoId,
     formatTimestamp,
+    formatSignedTimestamp,
     getEffectiveTwitchTime,
+    getActiveVodIdAt,
+    getActiveVodMetaAt,
     formatCutsSuffix,
   } = TCS.utils;
   const { computeEffectiveInterval, extractStoryboardSignatures } =
@@ -25,6 +28,7 @@
   const {
     captureYoutubeTargetFrames,
     refineOffsetWithVideoScan,
+    computeFinalSyncConfidence,
     findCoarseOffsetViaStoryboards,
     refineOffsetWithHLS,
   } = TCS.sync.refinement;
@@ -140,44 +144,57 @@
       fineDurationMs = performance.now() - fineStartMs;
       if (state.syncAbortId !== abortId) return null;
 
-      const evalSegs = fine.evaluatedSegments || 0;
-      const testedSegs = fine.testedSegments || 1;
-      const confirmedSegs = fine.confirmedSegments || 0;
-      const hasSufficientBoostCoverage =
-        testedSegs <= 2 ||
-        confirmedSegs * 2 >= testedSegs ||
-        (fine.confirmedAnchors || 0) >= testedSegs;
-      const hasSufficientEvalCoverage =
-        evalSegs <= 2 ||
-        confirmedSegs * 2 >= evalSegs ||
-        (fine.confirmedAnchors || 0) >= evalSegs;
-
       if (fine.refined) {
         coarseStartOffset = aligned.segments[0].offset;
-        if (hasSufficientBoostCoverage) {
-          matchConfidence = Math.max(
-            matchConfidence,
-            Math.min(99, Math.round(fine.peakSim * 100))
-          );
-        }
       }
+      matchConfidence = computeFinalSyncConfidence(matchConfidence, fine);
+    }
 
-      if (!fine.reason && evalSegs >= 3 && !hasSufficientEvalCoverage) {
-        const coverage = confirmedSegs / evalSegs;
-        matchConfidence = Math.round(matchConfidence * (0.2 + 0.8 * coverage));
+    if (
+      matchConfidence >= LOW_MATCH_CONFIDENCE_THRESHOLD &&
+      TCS.sync.splitVod?.tryFillSplitVodGap
+    ) {
+      const ytDur = Number.isFinite(videoEl?.duration)
+        ? videoEl.duration
+        : (ytSb.count - 1) * ytSb.interval;
+      const splitRes = await TCS.sync.splitVod.tryFillSplitVodGap({
+        primaryVod: vod,
+        segments: aligned.segments,
+        ytSigs: ytExtracted.signatures,
+        ytSb,
+        ytDuration: ytDur,
+        videoEl:
+          videoEl && videoEl.isConnected
+            ? videoEl
+            : document.querySelector('video.html5-main-video') || videoEl,
+        candidateVods: state.lastDiscoveryCandidates,
+        abortId,
+      });
+      if (state.syncAbortId !== abortId) return null;
+      if (splitRes?.segments?.length > 0) {
+        aligned.segments = splitRes.segments;
+        coarseStartOffset = aligned.segments[0].offset;
       }
     }
 
     const initialSegAdj = Number(presetManualAdjustment) || 0;
-    state.syncSegments = aligned.segments.map((s) => ({
-      ytStart: s.ytStart,
-      ytEnd: s.ytEnd,
-      offset: s.offset,
-      manualAdjustment: initialSegAdj,
-      strongFrames: s.strongFrames,
-      sumZ: s.sumZ,
-      meanSim: s.meanSim,
-    }));
+    state.syncSegments = aligned.segments.map((s) => {
+      const seg = {
+        ytStart: s.ytStart,
+        ytEnd: s.ytEnd,
+        offset: s.offset,
+        manualAdjustment: initialSegAdj,
+        matchConfidence: Number.isFinite(s.matchConfidence)
+          ? s.matchConfidence
+          : matchConfidence,
+        strongFrames: s.strongFrames,
+        sumZ: s.sumZ,
+        meanSim: s.meanSim,
+      };
+      if (s.vodId) seg.vodId = String(s.vodId);
+      if (s.vodMeta) seg.vodMeta = s.vodMeta;
+      return seg;
+    });
 
     const syncDurationMs = performance.now() - syncStartMs;
     const diagnostics = {
@@ -190,7 +207,7 @@
       rawInterval: twStoryboard.interval,
       overlappingFramesAligned: aligned.winner.validCount,
       zMargin: Number((aligned.margin || 0).toFixed(2)),
-      coarseOffset: formatTimestamp(aligned.winner.offset),
+      coarseOffset: formatSignedTimestamp(aligned.winner.offset),
       fineRefined: fine.refined,
       fineSkipReason: fine.reason || null,
       fineConfirmedSegments: `${fine.confirmedSegments || 0}/${fine.testedSegments || 0}`,
@@ -198,14 +215,15 @@
       fineConfirmedAnchors: fine.confirmedAnchors || 0,
       finePeakSim: `${Math.round((fine.peakSim || 0) * 100)}%`,
       matchConfidence: `${matchConfidence}%`,
-      finalOffset: formatTimestamp(coarseStartOffset),
+      finalOffset: formatSignedTimestamp(coarseStartOffset),
       segments: state.syncSegments.map((s) => ({
         ytRange: `${formatTimestamp(s.ytStart)}-${Number.isFinite(s.ytEnd) ? formatTimestamp(s.ytEnd) : 'end'}`,
-        offset: formatTimestamp(s.offset),
+        offset: formatSignedTimestamp(s.offset),
         strongFrames: s.strongFrames,
+        ...(s.vodId ? { vodId: s.vodId } : {}),
       })),
       topDistinctOffsets: aligned.distinctTop.map((c) => ({
-        startOffset: formatTimestamp(c.offset),
+        startOffset: formatSignedTimestamp(c.offset),
         overlappingFrames: c.validCount,
         zScore: Number(c.score.toFixed(2)),
       })),
@@ -474,6 +492,14 @@
         return;
       }
 
+      const activeVodId = getActiveVodIdAt(videoEl.currentTime || 0);
+      if (activeVodId && activeVodId !== String(state.vodId || '')) {
+        TCS.chat.loader.switchActiveChatVod(
+          activeVodId,
+          getActiveVodMetaAt(videoEl.currentTime || 0)
+        );
+      }
+
       const currentTwitchTime = getEffectiveTwitchTime(
         videoEl.currentTime || 0
       );
@@ -492,7 +518,9 @@
         loadChatWindow(initialFetchStart, CHAT_PREFETCH_WINDOW_SEC),
         assetsPromise,
       ]);
-      if (state.syncAbortId !== abortId) return;
+      if (state.syncAbortId !== abortId || (ytId && getYoutubeVideoId() !== ytId)) {
+        return;
+      }
 
       state.isSynced = true;
       setDiscoveryCandidates([]);
@@ -507,32 +535,38 @@
             calculatedOffset: state.calculatedOffset,
             syncSegments: state.syncSegments,
             matchConfidence: state.matchConfidence,
-            vodMeta: state.vodMeta,
+            vodMeta: vod,
             diagnostics: state.lastSyncDiagnostics,
           }
         );
-        recordSyncedSessionForDiscovery(ytId, state.vodMeta);
+        recordSyncedSessionForDiscovery(ytId, vod);
       }
       attachVideoListeners(videoEl);
       setProgress(100);
       setControlsDisabled(false);
       applySettingsToUI();
 
-      const syncedLabel = formatTimestamp(state.calculatedOffset);
-      const segNote = formatCutsSuffix(state.syncSegments);
-      setStatus(
-        'synced',
-        t(
-          'statusSynced',
-          [syncedLabel, segNote, String(state.matchConfidence)],
-          `Synced at ${syncedLabel}${segNote} • (${state.matchConfidence}% match)`
-        )
-      );
+      if (TCS.ui?.panel?.updateSyncedStatusBar) {
+        TCS.ui.panel.updateSyncedStatusBar(videoEl.currentTime || 0);
+      } else {
+        const syncedLabel = formatTimestamp(state.calculatedOffset);
+        const segNote = formatCutsSuffix(state.syncSegments);
+        setStatus(
+          'synced',
+          t(
+            'statusSynced',
+            [syncedLabel, segNote, String(state.matchConfidence)],
+            `Synced at ${syncedLabel}${segNote} • (${state.matchConfidence}% match)`
+          )
+        );
+      }
 
       renderChatForCurrentTime(true);
       TCS.ui?.diagnosticsReport?.evaluatePostSyncTriggers?.();
     } catch (err) {
-      if (state.syncAbortId !== abortId) return;
+      if (state.syncAbortId !== abortId || getYoutubeVideoId() !== state.currentYoutubeId) {
+        return;
+      }
       reportSyncError(err, vodId);
     } finally {
       releasePlayerLock();

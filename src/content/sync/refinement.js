@@ -15,6 +15,7 @@
   const { findCoarseOffsetViaStoryboards, refineOffsetWithHLS } =
     TCS.sync.coarseFallback;
   const { tryRecoverEarlyOpeningCut } = TCS.sync.earlyOpeningCut;
+  const { refineSegmentCutBoundaries } = TCS.sync.cutBoundaryRefinement;
 
   function createVideoScanContext({
     videoEl,
@@ -172,7 +173,7 @@
         (confirmed.length === 1 && medianSim >= singleAnchorMinSim);
       return {
         confirmed: isReliable,
-        offsetSeconds: Math.max(0, Math.round(medianOffset)),
+        offsetSeconds: Math.round(medianOffset),
         peakSim: medianSim,
         confirmedCount: consistent.length,
         results,
@@ -370,8 +371,8 @@
             (prev.offset * wl + cur.offset * wr) / (wl + wr);
           prev.offset =
             prevRes || curRes
-              ? Math.max(0, Math.round(mergedOffset))
-              : Math.max(0, Math.round(mergedOffset * 10) / 10);
+              ? Math.round(mergedOffset)
+              : Math.round(mergedOffset * 10) / 10;
         }
         prev.ytEnd = cur.ytEnd;
         prev.strongFrames = (prev.strongFrames || 0) + (cur.strongFrames || 0);
@@ -506,6 +507,16 @@
 
       mergeAdjacentSegmentsAfterRefinement(segments, confirmedSegMap);
 
+      await refineSegmentCutBoundaries({
+        segments,
+        confirmedSegMap,
+        twSigs,
+        twInterval,
+        duration,
+        deadline,
+        scanCtx,
+      });
+
       await tryRecoverEarlyOpeningCut({
         segments,
         aligned,
@@ -556,6 +567,41 @@
     }
   }
 
+  function computeFinalSyncConfidence(baseConfidence, fine) {
+    let matchConfidence = Number(baseConfidence) || 0;
+    if (!fine) return matchConfidence;
+
+    const evalSegs = fine.evaluatedSegments || 0;
+    const testedSegs = fine.testedSegments || 1;
+    const confirmedSegs = fine.confirmedSegments || 0;
+    const hasSufficientBoostCoverage =
+      testedSegs <= 2 ||
+      confirmedSegs * 2 >= testedSegs ||
+      (fine.confirmedAnchors || 0) >= testedSegs;
+    const hasSufficientEvalCoverage =
+      evalSegs <= 2 ||
+      confirmedSegs * 2 >= evalSegs ||
+      (fine.confirmedAnchors || 0) >= evalSegs;
+
+    if (fine.refined && hasSufficientBoostCoverage) {
+      matchConfidence = Math.max(
+        matchConfidence,
+        Math.min(99, Math.round((fine.peakSim || 0) * 100))
+      );
+    }
+
+    if (
+      !fine.reason &&
+      ((evalSegs >= 1 && confirmedSegs === 0) ||
+        (evalSegs >= 3 && !hasSufficientEvalCoverage))
+    ) {
+      const coverage = evalSegs > 0 ? confirmedSegs / evalSegs : 0;
+      matchConfidence = Math.round(matchConfidence * (0.2 + 0.8 * coverage));
+    }
+
+    return matchConfidence;
+  }
+
   TCS.sync = TCS.sync || {};
   TCS.sync.refinement = {
     waitForSeekAndFrame,
@@ -563,6 +609,7 @@
     captureYoutubeTargetFrames,
     captureVideoFrameSignature,
     refineOffsetWithVideoScan,
+    computeFinalSyncConfidence,
     findCoarseOffsetViaStoryboards,
     refineOffsetWithHLS,
   };

@@ -384,5 +384,11 @@
   },
   "copyEmailTitle": {
     "message": "Copy email address"
+  },
+  "alertSplitVodSwitched": {
+    "message": "Stream interruption detected — auto-discovery switched to \"$1\".",
+    "placeholders": {
+      "1": { "content": "$1" }
+    }
   }
 }

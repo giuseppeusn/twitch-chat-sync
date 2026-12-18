@@ -10,6 +10,8 @@
     getYoutubeVideoId,
     formatTimestamp,
     getEffectiveTwitchTime,
+    getActiveVodIdAt,
+    getActiveVodMetaAt,
     formatCutsSuffix,
   } = TCS.utils;
   const { recordSyncedSessionForDiscovery } = TCS.sync.discovery;
@@ -30,6 +32,7 @@
   async function restoreSyncFromCache(cached, ytId) {
     const state = TCS.state;
     if (!state.ui) return;
+    if (ytId && getYoutubeVideoId() !== ytId) return;
 
     const videoEl = document.querySelector('video.html5-main-video');
     if (!videoEl) return;
@@ -44,19 +47,27 @@
     state.calculatedOffset = Number(cached.calculatedOffset) || 0;
     const fallbackAdj = Number(cached.manualAdjustment) || 0;
     state.syncSegments = Array.isArray(cached.syncSegments)
-      ? cached.syncSegments.map((s) => ({
-          ytStart: Number(s.ytStart) || 0,
-          ytEnd: s.ytEnd === null ? Infinity : Number(s.ytEnd),
-          offset: Number(s.offset) || 0,
-          manualAdjustment:
-            s.manualAdjustment !== undefined &&
-            Number.isFinite(Number(s.manualAdjustment))
-              ? Number(s.manualAdjustment)
-              : fallbackAdj,
-          strongFrames: Number(s.strongFrames) || 0,
-          sumZ: Number(s.sumZ) || 0,
-          meanSim: Number(s.meanSim) || 0,
-        }))
+      ? cached.syncSegments.map((s) => {
+          const seg = {
+            ytStart: Number(s.ytStart) || 0,
+            ytEnd: s.ytEnd === null ? Infinity : Number(s.ytEnd),
+            offset: Number(s.offset) || 0,
+            manualAdjustment:
+              s.manualAdjustment !== undefined &&
+              Number.isFinite(Number(s.manualAdjustment))
+                ? Number(s.manualAdjustment)
+                : fallbackAdj,
+            strongFrames: Number(s.strongFrames) || 0,
+            sumZ: Number(s.sumZ) || 0,
+            meanSim: Number(s.meanSim) || 0,
+          };
+          if (s.vodId) seg.vodId = String(s.vodId);
+          if (s.vodMeta) seg.vodMeta = s.vodMeta;
+          if (Number.isFinite(Number(s.matchConfidence))) {
+            seg.matchConfidence = Number(s.matchConfidence);
+          }
+          return seg;
+        })
       : [];
     state.manualAdjustment = fallbackAdj;
     state.matchConfidence = Number(cached.matchConfidence) || 0;
@@ -71,6 +82,7 @@
 
     state.chatMessages = [];
     state.chatMessageIds.clear();
+    state.vodChatCache = {};
     state.chatCursor = null;
     state.chatCursorOffset = 0;
     state.chatHasNextPage = false;
@@ -84,6 +96,12 @@
     state.badgesMap = {};
     state.emotesMap = {};
     state.lastRenderedIndex = -1;
+
+    const initialVodId = getActiveVodIdAt(videoEl.currentTime || 0);
+    if (initialVodId && initialVodId !== String(state.vodId || '')) {
+      state.vodId = initialVodId;
+      state.vodMeta = getActiveVodMetaAt(videoEl.currentTime || 0) || state.vodMeta;
+    }
 
     setAlert(null, '');
     setVodMeta(state.vodMeta);
@@ -109,7 +127,11 @@
             channelId: state.vodMeta.channelId,
           })
             .then((assets) => {
-              if (state.syncAbortId === abortId && assets) {
+              if (
+                state.syncAbortId === abortId &&
+                (!ytId || getYoutubeVideoId() === ytId) &&
+                assets
+              ) {
                 state.badgesMap = assets.badgesMap || {};
                 state.emotesMap = assets.emotesMap || {};
               }
@@ -127,7 +149,9 @@
         loadChatWindow(initialFetchStart, CHAT_PREFETCH_WINDOW_SEC),
         assetsPromise,
       ]);
-      if (state.syncAbortId !== abortId) return;
+      if (state.syncAbortId !== abortId || (ytId && getYoutubeVideoId() !== ytId)) {
+        return;
+      }
 
       state.isSynced = true;
       if (ytId && state.vodMeta) {
@@ -151,7 +175,9 @@
 
       renderChatForCurrentTime(true);
     } catch (err) {
-      if (state.syncAbortId !== abortId) return;
+      if (state.syncAbortId !== abortId || (ytId && getYoutubeVideoId() !== ytId)) {
+        return;
+      }
       console.error(LOG_PREFIX, err);
       state.isSynced = false;
       setControlsDisabled(true);
