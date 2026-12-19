@@ -159,6 +159,7 @@
       opt7tvEmotes: root.querySelector(".tcs-opt-7tv-emotes"),
       optFfzEmotes: root.querySelector(".tcs-opt-ffz-emotes"),
       optAllEmotes: root.querySelector(".tcs-opt-all-emotes"),
+      optGifs: root.querySelector(".tcs-opt-gifs"),
       optTimestamps: root.querySelector(".tcs-opt-timestamps"),
       optHideSubs: root.querySelector(".tcs-opt-hide-subs"),
       optReadableColors: root.querySelector(".tcs-opt-readable-colors"),
@@ -196,6 +197,7 @@
       previewBttvEmote: root.querySelector(".tcs-preview-bttv"),
       preview7tvEmote: root.querySelector(".tcs-preview-7tv"),
       previewFfzEmote: root.querySelector(".tcs-preview-ffz"),
+      previewGif: root.querySelector(".tcs-preview-gif"),
     };
   }
 

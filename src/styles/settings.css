@@ -513,6 +513,26 @@
   margin: 0 2px;
 }
 
+.tcs-preview-gif {
+  display: block;
+  width: 112px;
+  height: 63px;
+  margin-top: 4px;
+  border-radius: 6px;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.tcs-preview-gif.tcs-preview-is-text {
+  display: inline;
+  width: auto;
+  height: auto;
+  margin-top: 0;
+  background: none !important;
+  color: var(--tcs-text-muted);
+}
+
 .tcs-setting-checks {
   display: flex;
   flex-direction: column;

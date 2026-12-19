@@ -55,6 +55,7 @@
       if (label) label.classList.toggle("tcs-disabled", allEmotesOn);
     }
 
+    if (ui.optGifs) ui.optGifs.checked = s.showGifs !== false;
     if (ui.optTimestamps) ui.optTimestamps.checked = s.showTimestamps;
     if (ui.optHideSubs) ui.optHideSubs.checked = !s.hideSubscriptions;
     if (ui.optReadableColors) {
@@ -99,6 +100,13 @@
       if (!el) continue;
       el.textContent = enabled ? "" : fallbackName;
       el.classList.toggle("tcs-preview-is-text", !enabled);
+    }
+    if (ui.previewGif) {
+      const gifsEnabled = s.showGifs !== false;
+      ui.previewGif.textContent = gifsEnabled
+        ? ""
+        : "[Frustrated Jason Segel GIF by NETFLIX]";
+      ui.previewGif.classList.toggle("tcs-preview-is-text", !gifsEnabled);
     }
   }
 
@@ -183,6 +191,10 @@
         "https://cdn.7tv.app/emote/01F6MQ33FG000FFJ97ZB8MWV52/1x.webp",
       ],
       [ui.previewFfzEmote, "https://cdn.frankerfacez.com/emote/25927/1"],
+      [
+        ui.previewGif,
+        "https://media.giphy.com/media/3o7btYLAW7doynq3p6/200w.webp",
+      ],
     ];
     for (const [el, url] of previewMap) {
       if (el && !el.dataset.loaded) {
@@ -230,6 +242,7 @@
     bindEmoteCheckbox(ui.optBttvEmotes, "showBttvEmotes");
     bindEmoteCheckbox(ui.opt7tvEmotes, "show7tvEmotes");
     bindEmoteCheckbox(ui.optFfzEmotes, "showFfzEmotes");
+    bindEmoteCheckbox(ui.optGifs, "showGifs");
 
     ui.optTimestamps.addEventListener("change", () => {
       state.settings.showTimestamps = ui.optTimestamps.checked;

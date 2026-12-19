@@ -163,6 +163,10 @@
   "optReadableColorsDesc": {
     "message": "Show username colors with higher contrast (prevents hard to read names)."
   },
+  "optGifs": { "message": "Chat GIFs" },
+  "optGifsDesc": {
+    "message": "Resolves and displays Twitch chat GIFs (e.g. [Title GIF by Author]) as animated images."
+  },
   "optHideHeaderButton": { "message": "Hide YouTube header button" },
   "generalSettingsTitle": { "message": "General" },
   "chatSettingsTitle": { "message": "Chat & Appearance" },

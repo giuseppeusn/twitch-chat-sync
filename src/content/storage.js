@@ -47,6 +47,7 @@
         showBttvEmotes: parsed.showBttvEmotes !== false,
         show7tvEmotes: parsed.show7tvEmotes !== false,
         showFfzEmotes: parsed.showFfzEmotes !== false,
+        showGifs: parsed.showGifs !== false,
         showTimestamps: parsed.showTimestamps !== false,
         hideSubscriptions: Boolean(parsed.hideSubscriptions),
         readableColors: parsed.readableColors !== false,

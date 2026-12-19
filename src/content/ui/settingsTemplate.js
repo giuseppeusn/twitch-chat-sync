@@ -69,6 +69,13 @@
               <span class="tcs-preview-emote tcs-preview-ffz" title="FFZ Emote"></span>
             </span>
           </div>
+          <div class="tcs-chat-msg tcs-preview-msg">
+            <span class="tcs-chat-time">01:24:11</span>
+            <span class="tcs-chat-author" data-raw-color="#0f766e" style="color: #0f766e;">Viewer</span><span class="tcs-chat-sep">: </span>
+            <span class="tcs-chat-text">
+              <span class="tcs-preview-gif" title="GIPHY GIF"></span>
+            </span>
+          </div>
           <div class="tcs-chat-msg tcs-chat-sub tcs-preview-msg">
             <span class="tcs-chat-time">01:24:12</span>
             <span class="tcs-chat-author" data-raw-color="#991b1b" style="color: #991b1b;">JohnDoe</span><span class="tcs-chat-sep">: </span>
@@ -102,6 +109,10 @@
         </div>
 
         <div class="tcs-setting-checks">
+          <label class="tcs-check-item" title="${t("optGifsDesc", [], "Resolves and displays Twitch chat GIFs (e.g. [Title GIF by Author]) as animated images.")}">
+            <input type="checkbox" class="tcs-opt-gifs" checked />
+            <span>${t("optGifs", [], "Chat GIFs")}</span>
+          </label>
           <label class="tcs-check-item" title="${t("optTimestampsDesc", [], "Shows the Twitch VOD timestamp before each chat message.")}">
             <input type="checkbox" class="tcs-opt-timestamps" checked />
             <span>${t("optTimestamps", [], "Message timestamps")}</span>

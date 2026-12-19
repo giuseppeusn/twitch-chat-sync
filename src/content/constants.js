@@ -39,6 +39,7 @@
       showBttvEmotes: true,
       show7tvEmotes: true,
       showFfzEmotes: true,
+      showGifs: true,
       showTimestamps: true,
       hideSubscriptions: false,
       readableColors: true,

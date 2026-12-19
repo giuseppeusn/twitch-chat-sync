@@ -173,6 +173,10 @@
   "optReadableColorsDesc": {
     "message": "Muestra los colores de los nombres con mayor contraste (evita nombres difíciles de leer)."
   },
+  "optGifs": { "message": "GIFs en el chat" },
+  "optGifsDesc": {
+    "message": "Resuelve y muestra los GIFs del chat de Twitch (ej.: [Título GIF by Autor]) como imágenes animadas."
+  },
   "optHideHeaderButton": {
     "message": "Ocultar botón en el encabezado de YouTube"
   },
