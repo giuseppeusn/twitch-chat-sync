@@ -54,7 +54,9 @@ Queries `video(id: $id)` requesting `id`, `title`, `lengthSeconds`, `seekPreview
   "https://7tv.io/*",
   "https://cdn.7tv.app/*",
   "https://api.frankerfacez.com/*",
-  "https://cdn.frankerfacez.com/*"
+  "https://cdn.frankerfacez.com/*",
+  "https://giphy.com/*",
+  "https://*.giphy.com/*"
 ]
 ```
 
@@ -76,5 +78,8 @@ Queries `video(id: $id)` requesting `id`, `title`, `lengthSeconds`, `seekPreview
   - Global: `https://api.frankerfacez.com/v1/set/global`
   - Channel: `https://api.frankerfacez.com/v1/room/id/<channelId>`
   - Images: `https://cdn.frankerfacez.com/emoticon/<id>/1` (from `urls["1"]`)
+- **GIPHY (Twitch chat GIFs):**
+  - Twitch `VideoCommentsByOffsetOrCursor` stores GIPHY chat messages as plain-text bracketed titles (e.g., `[Frustrated Jason Segel GIF by NETFLIX]`) without a URL/ID field.
+  - Resolved via `https://giphy.com/search/<slug>` (extracting the `og:image` / GIF ID) and rendered from `https://media.giphy.com/media/<id>/200w.webp` (full-size `giphy.webp` in the click modal).
 
 Any new CDN domain (e.g., `cdn.frankerfacez.com`) will require adding it to `host_permissions` in `manifest.json` if fetched through the service worker.
