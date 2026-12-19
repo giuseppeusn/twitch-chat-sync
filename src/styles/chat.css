@@ -201,6 +201,23 @@
   min-width: var(--tcs-chat-emote-size);
 }
 
+.tcs-chat-gif {
+  display: block;
+  max-width: min(180px, 100%);
+  max-height: 110px;
+  width: auto;
+  height: auto;
+  margin: 4px 0 2px;
+  border-radius: 6px;
+  object-fit: contain;
+  transition: opacity 0.12s ease-out;
+}
+
+.tcs-chat-gif.tcs-chat-asset-loading {
+  width: 112px;
+  height: 63px;
+}
+
 .tcs-chat-emote-clickable {
   cursor: pointer;
 }

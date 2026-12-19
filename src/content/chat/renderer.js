@@ -15,6 +15,11 @@
     getActiveVodIdAt,
     getActiveVodMetaAt,
   } = TCS.utils;
+  const {
+    extractGiphyQueries,
+    splitTextWithGifs,
+    resolveGiphyGif,
+  } = TCS.chat.gifResolver;
 
   const assetDataUrlCache = new Map();
   const assetPendingPromises = new Map();
@@ -125,6 +130,16 @@
         }
         const rawText = frag.text || '';
         if (!rawText) continue;
+        if (state.settings.showGifs !== false) {
+          for (const gifQuery of extractGiphyQueries(rawText)) {
+            resolveGiphyGif(gifQuery).then((resolved) => {
+              if (resolved?.url && TCS.state?.isSynced && !TCS.state?.isContextInvalidated) {
+                enqueuePrewarmUrl(resolved.url);
+                pumpPrewarmQueue();
+              }
+            });
+          }
+        }
         const tokens = rawText.split(/(\s+)/);
         for (const token of tokens) {
           if (!token || /^\s+$/.test(token)) continue;
@@ -193,6 +208,78 @@
     if (provider === '7TV') return url.replace(/\/1x\.webp$/, '/3x.webp');
     if (provider === 'FFZ') return url.replace(/\/1$/, '/4');
     return url;
+  }
+
+  function appendPlainTextTokens(textSpan, rawText) {
+    const state = TCS.state;
+    const tokens = rawText.split(/(\s+)/);
+    for (const token of tokens) {
+      if (!token) continue;
+      if (/^\s+$/.test(token)) {
+        textSpan.appendChild(document.createTextNode(token));
+        continue;
+      }
+
+      const thirdParty = resolveThirdPartyEmote(token);
+      if (thirdParty) {
+        const img = document.createElement('img');
+        img.className = 'tcs-chat-emote tcs-chat-emote-clickable';
+        img.alt = token;
+        img.title = `${token} (${thirdParty.provider})`;
+        img.dataset.emoteName = token;
+        img.dataset.emoteProvider = thirdParty.provider;
+        img.dataset.emoteUrl = thirdParty.url;
+        img.dataset.emoteLargeUrl = getLargeEmoteUrl(
+          thirdParty.url,
+          thirdParty.provider
+        );
+        bindAssetImage(
+          img,
+          thirdParty.url,
+          () => {
+            if (!state.isAutoScrollPaused) scheduleScrollToBottom();
+          },
+          () => {
+            img.replaceWith(document.createTextNode(token));
+          }
+        );
+        textSpan.appendChild(img);
+      } else {
+        textSpan.appendChild(document.createTextNode(token));
+      }
+    }
+  }
+
+  function appendGiphyGif(textSpan, part) {
+    const state = TCS.state;
+    const img = document.createElement('img');
+    img.className = 'tcs-chat-gif tcs-chat-emote-clickable tcs-chat-asset-loading';
+    img.src = TRANSPARENT_PIXEL_DATA_URL;
+    img.alt = part.match;
+    img.title = part.query;
+    textSpan.appendChild(img);
+
+    resolveGiphyGif(part.query).then((resolved) => {
+      if (!img.isConnected) return;
+      if (!resolved || !resolved.url) {
+        img.replaceWith(document.createTextNode(part.match));
+        return;
+      }
+      img.dataset.emoteName = part.match;
+      img.dataset.emoteProvider = 'GIPHY';
+      img.dataset.emoteUrl = resolved.url;
+      img.dataset.emoteLargeUrl = resolved.largeUrl || resolved.url;
+      bindAssetImage(
+        img,
+        resolved.url,
+        () => {
+          if (!state.isAutoScrollPaused) scheduleScrollToBottom();
+        },
+        () => {
+          img.replaceWith(document.createTextNode(part.match));
+        }
+      );
+    });
   }
 
   function createMessageElement(msg) {
@@ -320,42 +407,17 @@
       const rawText = frag.text || '';
       if (!rawText) continue;
 
-      const tokens = rawText.split(/(\s+)/);
-      for (const token of tokens) {
-        if (!token) continue;
-        if (/^\s+$/.test(token)) {
-          textSpan.appendChild(document.createTextNode(token));
-          continue;
+      if (state.settings.showGifs !== false) {
+        const parts = splitTextWithGifs(rawText);
+        for (const part of parts) {
+          if (part.type === 'gif') {
+            appendGiphyGif(textSpan, part);
+          } else if (part.value) {
+            appendPlainTextTokens(textSpan, part.value);
+          }
         }
-
-        const thirdParty = resolveThirdPartyEmote(token);
-
-        if (thirdParty) {
-          const img = document.createElement('img');
-          img.className = 'tcs-chat-emote tcs-chat-emote-clickable';
-          img.alt = token;
-          img.title = `${token} (${thirdParty.provider})`;
-          img.dataset.emoteName = token;
-          img.dataset.emoteProvider = thirdParty.provider;
-          img.dataset.emoteUrl = thirdParty.url;
-          img.dataset.emoteLargeUrl = getLargeEmoteUrl(
-            thirdParty.url,
-            thirdParty.provider
-          );
-          bindAssetImage(
-            img,
-            thirdParty.url,
-            () => {
-              if (!state.isAutoScrollPaused) scheduleScrollToBottom();
-            },
-            () => {
-              img.replaceWith(document.createTextNode(token));
-            }
-          );
-          textSpan.appendChild(img);
-        } else {
-          textSpan.appendChild(document.createTextNode(token));
-        }
+      } else {
+        appendPlainTextTokens(textSpan, rawText);
       }
     }
 

@@ -14,7 +14,11 @@ import {
   fetchYoutubeStoryboards,
   fetchYoutubeVideoContext,
 } from './youtubeApi.js';
-import { fetchChannelChatAssets, fetchImageAsDataUrl } from './chatAssets.js';
+import {
+  fetchChannelChatAssets,
+  fetchImageAsDataUrl,
+  resolveGiphyGif,
+} from './chatAssets.js';
 
 chrome.runtime.onMessage.addListener((request, _sender, sendResponse) => {
   (async () => {
@@ -53,6 +57,12 @@ chrome.runtime.onMessage.addListener((request, _sender, sendResponse) => {
         case 'FETCH_IMAGE_DATA_URL': {
           const dataUrl = await fetchImageAsDataUrl(request.url);
           sendResponse({ ok: true, data: dataUrl });
+          break;
+        }
+
+        case 'RESOLVE_GIPHY_GIF': {
+          const data = await resolveGiphyGif(request.query);
+          sendResponse({ ok: true, data });
           break;
         }
 

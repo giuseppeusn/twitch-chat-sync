@@ -6,6 +6,8 @@ let globalBttvCache = null;
 let global7tvCache = null;
 let globalFfzCache = null;
 const imageDataUrlCache = new Map();
+const giphySearchCache = new Map();
+const giphyPendingMap = new Map();
 
 async function getTwitchGlobalBadges() {
   if (globalBadgesCache) return globalBadgesCache;
@@ -191,4 +193,59 @@ export async function fetchImageAsDataUrl(url) {
   } catch {
     return null;
   }
+}
+
+function extractGiphyIdFromSearchHtml(html) {
+  if (!html) return null;
+  const ogImg = html.match(/<meta\s+property="og:image"\s+content="([^"]+)"/i)?.[1];
+  const fromOg = ogImg?.match(/\/([a-zA-Z0-9]+)\/giphy\.(?:webp|gif)/i)?.[1];
+  if (fromOg) return fromOg;
+  return html.match(/giphy\.com\/gifs\/[^"'\s<>]+-([a-zA-Z0-9]{8,})/i)?.[1] || null;
+}
+
+export async function resolveGiphyGif(query) {
+  const normalized = typeof query === 'string' ? query.trim() : '';
+  if (!normalized) return null;
+
+  if (giphySearchCache.has(normalized)) {
+    return giphySearchCache.get(normalized);
+  }
+  if (giphyPendingMap.has(normalized)) {
+    return giphyPendingMap.get(normalized);
+  }
+
+  const slug = normalized.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  if (!slug) {
+    giphySearchCache.set(normalized, null);
+    return null;
+  }
+
+  const promise = (async () => {
+    try {
+      const res = await fetch(`https://giphy.com/search/${encodeURIComponent(slug)}`);
+      if (!res.ok) return null;
+      const html = await res.text();
+      const gifId = extractGiphyIdFromSearchHtml(html);
+      if (!gifId) return null;
+      return {
+        id: gifId,
+        url: `https://media.giphy.com/media/${gifId}/200w.webp`,
+        largeUrl: `https://media.giphy.com/media/${gifId}/giphy.webp`,
+      };
+    } catch {
+      return null;
+    }
+  })()
+    .then((result) => {
+      giphyPendingMap.delete(normalized);
+      if (giphySearchCache.size >= MAX_IMAGE_CACHE_SIZE) {
+        const firstKey = giphySearchCache.keys().next().value;
+        giphySearchCache.delete(firstKey);
+      }
+      giphySearchCache.set(normalized, result);
+      return result;
+    });
+
+  giphyPendingMap.set(normalized, promise);
+  return promise;
 }
