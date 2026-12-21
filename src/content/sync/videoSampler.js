@@ -111,8 +111,7 @@
   }
 
   async function captureYoutubeTargetFrames(videoEl, effectiveInterval) {
-    const playerContainer = document.querySelector('.html5-video-player');
-    if (playerContainer && playerContainer.classList.contains('ad-showing')) {
+    if (isAdShowing()) {
       throw new Error(
         t(
           'errorAdShowing',
@@ -209,9 +208,14 @@
   }
 
   function isAdShowing() {
+    if (TCS.adMonitor?.isAdShowing) {
+      return TCS.adMonitor.isAdShowing();
+    }
     const playerContainer = document.querySelector('.html5-video-player');
     return Boolean(
-      playerContainer && playerContainer.classList.contains('ad-showing')
+      playerContainer &&
+        (playerContainer.classList.contains('ad-showing') ||
+          playerContainer.classList.contains('ad-interrupting'))
     );
   }
 

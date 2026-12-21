@@ -33,10 +33,13 @@
 
   function acquireSyncPlayerLock(videoEl, abortId) {
     const state = TCS.state;
+    const isAdShowing = () => Boolean(TCS.adMonitor?.isAdShowing?.());
     let shouldResumeAfterSync = !videoEl.paused && !videoEl.ended;
+    let isSuspended = false;
 
     const onSyncPreventPlay = () => {
       if (!state.isSyncing || state.syncAbortId !== abortId) return;
+      if (isSuspended || isAdShowing()) return;
       shouldResumeAfterSync = true;
       if (isVideoMetadataReady(videoEl)) {
         videoEl.pause();
@@ -45,6 +48,7 @@
 
     const onMetadataReadyPause = () => {
       if (!state.isSyncing || state.syncAbortId !== abortId) return;
+      if (isSuspended || isAdShowing()) return;
       if (!videoEl.paused && !videoEl.ended && isVideoMetadataReady(videoEl)) {
         shouldResumeAfterSync = true;
         videoEl.pause();
@@ -61,7 +65,12 @@
 
     state.onSyncAbort = () => {
       cleanupSyncVideoListeners();
-      if (shouldResumeAfterSync && videoEl.isConnected && !videoEl.ended) {
+      if (
+        shouldResumeAfterSync &&
+        videoEl.isConnected &&
+        !videoEl.ended &&
+        !isAdShowing()
+      ) {
         videoEl.play().catch(() => {});
       }
       setProgress(0);
@@ -79,24 +88,58 @@
     videoEl.addEventListener('loadedmetadata', onMetadataReadyPause);
     videoEl.addEventListener('loadeddata', onMetadataReadyPause);
     videoEl.addEventListener('canplay', onMetadataReadyPause);
-    if (shouldResumeAfterSync && isVideoMetadataReady(videoEl)) {
+    if (shouldResumeAfterSync && isVideoMetadataReady(videoEl) && !isAdShowing()) {
       videoEl.pause();
     }
-    showPlayerSyncOverlay();
+    if (!isAdShowing()) {
+      showPlayerSyncOverlay();
+    }
 
-    return () => {
+    const release = () => {
       cleanupSyncVideoListeners();
       if (state.syncAbortId === abortId) {
         state.onSyncAbort = null;
         state.isSyncing = false;
         hidePlayerSyncOverlay();
-        if (shouldResumeAfterSync && videoEl.isConnected && !videoEl.ended) {
+        if (
+          shouldResumeAfterSync &&
+          videoEl.isConnected &&
+          !videoEl.ended &&
+          !isAdShowing()
+        ) {
           videoEl.play().catch(() => {});
         }
         restoreSyncButtonUI(state);
         syncClearButtonVisibility();
       }
     };
+
+    release.setSuspended = (suspended) => {
+      isSuspended = Boolean(suspended);
+      if (state.syncAbortId !== abortId || !state.isSyncing) return;
+      if (isSuspended) {
+        hidePlayerSyncOverlay();
+        return;
+      }
+      if (!isAdShowing()) {
+        showPlayerSyncOverlay();
+        const activeEl =
+          videoEl && videoEl.isConnected
+            ? videoEl
+            : document.querySelector('video.html5-main-video') || videoEl;
+        if (
+          activeEl &&
+          !activeEl.paused &&
+          !activeEl.ended &&
+          isVideoMetadataReady(activeEl)
+        ) {
+          shouldResumeAfterSync = true;
+          activeEl.pause();
+        }
+      }
+    };
+
+    return release;
   }
 
   TCS.player = TCS.player || {};

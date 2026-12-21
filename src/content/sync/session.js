@@ -57,6 +57,18 @@
   async function applyManualAdjustment(deltaSeconds) {
     const state = TCS.state;
     if (!state.isSynced || !state.videoEl) return;
+    if (TCS.adMonitor?.isAdShowing?.()) {
+      setAlert(
+        'ad_adjust_blocked',
+        t(
+          'alertAdAdjustBlocked',
+          [],
+          'Wait for the ad to finish before adjusting chat sync.'
+        ),
+        { type: 'info', autoCloseMs: 4000, force: true }
+      );
+      return;
+    }
     const segIdx = getSegmentIndexAt(state.videoEl.currentTime);
     if (segIdx >= 0) {
       const seg = state.syncSegments[segIdx];

@@ -48,6 +48,71 @@
   } = TCS.ui.panel;
   const { attachVideoListeners, acquireSyncPlayerLock } = TCS.player;
 
+  async function waitForAdBeforeRefinement(
+    abortId,
+    releasePlayerLock,
+    { allowSkip = true } = {}
+  ) {
+    const adMonitor = TCS.adMonitor;
+    if (!adMonitor?.isAdShowing?.()) {
+      return 'proceed';
+    }
+
+    const waiter = adMonitor.createAdWaiter({ abortId });
+    releasePlayerLock?.setSuspended?.(true);
+
+    setStatus(
+      'loading',
+      t(
+        'statusWaitingAdForRefinement',
+        [],
+        'Waiting for ad to finish to refine sync...'
+      )
+    );
+    if (TCS.state.dismissedAlertKey === 'ad_refinement_wait') {
+      TCS.state.dismissedAlertKey = null;
+    }
+    setAlert(
+      'ad_refinement_wait',
+      t(
+        'alertWaitingAdForRefinement',
+        [],
+        'An ad is playing. Sync refinement will finish automatically as soon as it ends.'
+      ),
+      {
+        type: 'info',
+        force: true,
+        actionButton: allowSkip
+          ? {
+              text: t(
+                'btnFinishWithoutRefining',
+                [],
+                'Finish without refining'
+              ),
+              onClick: () => waiter.skip(),
+            }
+          : null,
+      }
+    );
+
+    const { status } = await waiter.promise;
+
+    if (TCS.state.activeAlertKey === 'ad_refinement_wait') {
+      TCS.state.dismissedAlertKey = null;
+      setAlert(null, '', { force: true });
+    }
+
+    if (status === 'aborted' || TCS.state.syncAbortId !== abortId) {
+      return 'aborted';
+    }
+    if (status === 'skipped') {
+      return 'skipped';
+    }
+
+    releasePlayerLock?.setSuspended?.(false);
+    return 'proceed';
+  }
+
   async function runGlobalStoryboardSync({
     videoEl,
     vod,
@@ -56,6 +121,7 @@
     abortId,
     presetManualAdjustment,
     syncStartMs,
+    releasePlayerLock,
   }) {
     const state = TCS.state;
     let fineDurationMs = 0;
@@ -118,43 +184,59 @@
       testedSegments: 0,
     };
 
+    let fineSkippedForAd = false;
+
     if (
       ENABLE_VIDEO_SEEK_REFINEMENT &&
       matchConfidence >= LOW_MATCH_CONFIDENCE_THRESHOLD
     ) {
-      setStatus(
-        'loading',
-        t(
-          'statusRefiningPrecision',
-          [],
-          'Refining precision to ±1 second (multi-anchor)...'
-        )
+      const adWaitResult = await waitForAdBeforeRefinement(
+        abortId,
+        releasePlayerLock,
+        { allowSkip: true }
       );
-      setProgress(76);
-
-      const fineStartMs = performance.now();
-      fine = await refineOffsetWithVideoScan(
-        videoEl && videoEl.isConnected
-          ? videoEl
-          : document.querySelector('video.html5-main-video') || videoEl,
-        aligned,
-        twExtracted.signatures,
-        abortId
-      );
-      fineDurationMs = performance.now() - fineStartMs;
-      if (state.syncAbortId !== abortId) return null;
-
-      if (fine.refined) {
-        coarseStartOffset = aligned.segments[0].offset;
+      if (adWaitResult === 'aborted' || state.syncAbortId !== abortId) {
+        return null;
       }
-      matchConfidence = computeFinalSyncConfidence(matchConfidence, fine);
+
+      if (adWaitResult === 'skipped') {
+        fineSkippedForAd = true;
+        fine.reason = 'ad-skipped-by-user';
+      } else {
+        setStatus(
+          'loading',
+          t(
+            'statusRefiningPrecision',
+            [],
+            'Refining precision to ±1 second (multi-anchor)...'
+          )
+        );
+        setProgress(76);
+
+        const fineStartMs = performance.now();
+        fine = await refineOffsetWithVideoScan(
+          videoEl && videoEl.isConnected
+            ? videoEl
+            : document.querySelector('video.html5-main-video') || videoEl,
+          aligned,
+          twExtracted.signatures,
+          abortId
+        );
+        fineDurationMs = performance.now() - fineStartMs;
+        if (state.syncAbortId !== abortId) return null;
+
+        if (fine.refined) {
+          coarseStartOffset = aligned.segments[0].offset;
+        }
+        matchConfidence = computeFinalSyncConfidence(matchConfidence, fine);
+      }
     }
 
     if (
       matchConfidence >= LOW_MATCH_CONFIDENCE_THRESHOLD &&
       TCS.sync.splitVod?.tryFillSplitVodGap
     ) {
-      const ytDur = Number.isFinite(videoEl?.duration)
+      const ytDur = Number.isFinite(videoEl?.duration) && !TCS.adMonitor?.isAdShowing?.()
         ? videoEl.duration
         : (ytSb.count - 1) * ytSb.interval;
       const splitRes = await TCS.sync.splitVod.tryFillSplitVodGap({
@@ -163,8 +245,9 @@
         ytSigs: ytExtracted.signatures,
         ytSb,
         ytDuration: ytDur,
-        videoEl:
-          videoEl && videoEl.isConnected
+        videoEl: fineSkippedForAd
+          ? null
+          : videoEl && videoEl.isConnected
             ? videoEl
             : document.querySelector('video.html5-main-video') || videoEl,
         candidateVods: state.lastDiscoveryCandidates,
@@ -467,14 +550,25 @@
             abortId,
             presetManualAdjustment,
             syncStartMs,
+            releasePlayerLock,
           })
-        : await runFallbackFrameSync({
-            videoEl,
-            vod,
-            twStoryboard,
-            effectiveTwInterval,
-            abortId,
-          });
+        : await (async () => {
+            const adWaitResult = await waitForAdBeforeRefinement(
+              abortId,
+              releasePlayerLock,
+              { allowSkip: false }
+            );
+            if (adWaitResult !== 'proceed' || state.syncAbortId !== abortId) {
+              return null;
+            }
+            return runFallbackFrameSync({
+              videoEl,
+              vod,
+              twStoryboard,
+              effectiveTwInterval,
+              abortId,
+            });
+          })();
       if (!syncResult || state.syncAbortId !== abortId) return;
 
       const { coarseStartOffset, matchConfidence } = syncResult;
@@ -492,17 +586,19 @@
         return;
       }
 
-      const activeVodId = getActiveVodIdAt(videoEl.currentTime || 0);
+      const safeYtTime = TCS.adMonitor?.getSafePlaybackTime
+        ? TCS.adMonitor.getSafePlaybackTime(videoEl)
+        : videoEl.currentTime || 0;
+
+      const activeVodId = getActiveVodIdAt(safeYtTime);
       if (activeVodId && activeVodId !== String(state.vodId || '')) {
         TCS.chat.loader.switchActiveChatVod(
           activeVodId,
-          getActiveVodMetaAt(videoEl.currentTime || 0)
+          getActiveVodMetaAt(safeYtTime)
         );
       }
 
-      const currentTwitchTime = getEffectiveTwitchTime(
-        videoEl.currentTime || 0
-      );
+      const currentTwitchTime = getEffectiveTwitchTime(safeYtTime);
       setStatus(
         'loading',
         t(
@@ -547,7 +643,7 @@
       applySettingsToUI();
 
       if (TCS.ui?.panel?.updateSyncedStatusBar) {
-        TCS.ui.panel.updateSyncedStatusBar(videoEl.currentTime || 0);
+        TCS.ui.panel.updateSyncedStatusBar(safeYtTime);
       } else {
         const syncedLabel = formatTimestamp(state.calculatedOffset);
         const segNote = formatCutsSuffix(state.syncSegments);

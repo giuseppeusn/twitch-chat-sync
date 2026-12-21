@@ -3,6 +3,7 @@
 
   const TCS = (globalThis.TCS = globalThis.TCS || {});
   const { getEffectiveTwitchTime } = TCS.utils;
+  const isAdShowing = () => Boolean(TCS.adMonitor?.isAdShowing?.());
 
   function stopChatRenderLoop() {
     const state = TCS.state;
@@ -22,7 +23,8 @@
       state.renderRafId !== null ||
       !state.videoEl ||
       state.videoEl.paused ||
-      state.videoEl.ended
+      state.videoEl.ended ||
+      isAdShowing()
     ) {
       return;
     }
@@ -32,7 +34,8 @@
         !state.isSynced ||
         !state.videoEl ||
         state.videoEl.paused ||
-        state.videoEl.ended
+        state.videoEl.ended ||
+        isAdShowing()
       ) {
         return;
       }
@@ -48,6 +51,10 @@
   function detachVideoListeners() {
     stopChatRenderLoop();
     const state = TCS.state;
+    if (state.boundAdObserverCleanup) {
+      state.boundAdObserverCleanup();
+      state.boundAdObserverCleanup = null;
+    }
     if (state.videoEl) {
       if (state.boundTimeUpdate) {
         state.videoEl.removeEventListener('timeupdate', state.boundTimeUpdate);
@@ -77,9 +84,12 @@
     detachVideoListeners();
     const state = TCS.state;
     state.videoEl = videoEl;
-    state.boundTimeUpdate = () =>
+    state.boundTimeUpdate = () => {
+      if (isAdShowing()) return;
       TCS.chat.renderer.renderChatForCurrentTime(false);
+    };
     state.boundSeeked = () => {
+      if (isAdShowing()) return;
       TCS.chat.renderer.renderChatForCurrentTime(true);
       if (state.isSynced && state.videoEl) {
         TCS.chat.loader.ensureChatLoadedForTime(
@@ -87,10 +97,13 @@
         );
       }
     };
-    state.boundPlay = () => startChatRenderLoop();
+    state.boundPlay = () => {
+      if (!isAdShowing()) startChatRenderLoop();
+    };
     state.boundPause = () => stopChatRenderLoop();
     state.boundEnded = () => {
       stopChatRenderLoop();
+      if (isAdShowing()) return;
       if (state.isSynced && state.settings?.clearCacheOnVideoEnd) {
         const ytId =
           state.currentYoutubeId || TCS.utils.getYoutubeVideoId();
@@ -106,7 +119,38 @@
     videoEl.addEventListener('pause', state.boundPause);
     videoEl.addEventListener('ended', state.boundEnded);
 
-    if (!videoEl.paused && !videoEl.ended) {
+    const updateAdPausedStatus = (adPlaying) => {
+      if (!state.isSynced || state.isSyncing) return;
+      if (adPlaying) {
+        stopChatRenderLoop();
+        TCS.ui?.panel?.setStatus?.(
+          'warn',
+          TCS.i18n.t(
+            'statusChatPausedAd',
+            [],
+            'Chat paused (ad playing)...'
+          )
+        );
+        return;
+      }
+      const ytTime = state.videoEl?.currentTime || 0;
+      TCS.ui?.panel?.updateSyncedStatusBar?.(ytTime);
+      TCS.chat.renderer.renderChatForCurrentTime(true);
+      TCS.chat.loader.ensureChatLoadedForTime(getEffectiveTwitchTime(ytTime));
+      if (state.videoEl && !state.videoEl.paused && !state.videoEl.ended) {
+        startChatRenderLoop();
+      }
+    };
+
+    if (TCS.adMonitor?.watchAdState) {
+      state.boundAdObserverCleanup = TCS.adMonitor.watchAdState(
+        updateAdPausedStatus
+      );
+    }
+
+    if (isAdShowing()) {
+      updateAdPausedStatus(true);
+    } else if (!videoEl.paused && !videoEl.ended) {
       startChatRenderLoop();
     }
   }

@@ -44,6 +44,7 @@
         "src/content/storage.js",
         "src/content/state.js",
         "src/content/utils.js",
+        "src/content/player/adMonitor.js",
         "src/content/sync/signature.js",
         "src/content/sync/storyboard.js",
         "src/content/sync/similarityMatrix.js",

@@ -40,10 +40,16 @@
       if (Date.now() > deadline) {
         return null;
       }
+      if (TCS.adMonitor?.isAdShowing?.()) {
+        return null;
+      }
       try {
         await waitForSeekAndFrame(videoEl, timeSec, 4500);
       } catch (seekErr) {
         if (TCS.state.syncAbortId !== abortId) throw seekErr;
+        return null;
+      }
+      if (TCS.adMonitor?.isAdShowing?.()) {
         return null;
       }
       const sig = captureVideoFrameSignature(ctx, videoEl);
@@ -540,7 +546,9 @@
       });
 
       let skipReason = null;
-      if (!stats.anyRefined && stats.evaluatedSegments === 0) {
+      if (TCS.adMonitor?.isAdShowing?.()) {
+        skipReason = 'ad-showing-mid-refinement';
+      } else if (!stats.anyRefined && stats.evaluatedSegments === 0) {
         skipReason = `seek-timeout(rs=${videoEl.readyState},w=${videoEl.videoWidth},conn=${videoEl.isConnected})`;
       }
 
@@ -560,8 +568,10 @@
       return { refined: false, peakSim: 0, reason: err.message };
     } finally {
       try {
-        videoEl.currentTime = originalTime;
-        if (!wasPaused) videoEl.play().catch(() => {});
+        if (!TCS.adMonitor?.isAdShowing?.()) {
+          videoEl.currentTime = originalTime;
+          if (!wasPaused) videoEl.play().catch(() => {});
+        }
       } catch {
       }
     }

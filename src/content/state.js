@@ -64,6 +64,7 @@
     boundSeeked: null,
     boundPlay: null,
     boundPause: null,
+    boundAdObserverCleanup: null,
     playerResizeObserver: null,
     ui: null,
   };
