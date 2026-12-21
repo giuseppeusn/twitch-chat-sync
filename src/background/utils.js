@@ -42,6 +42,29 @@ export function arrayBufferToBase64(buffer) {
   return btoa(binary);
 }
 
+export async function fetchWithRetry(url, options = {}, maxRetries = 2) {
+  let attempt = 0;
+  while (true) {
+    try {
+      const res = await fetch(url, options);
+      const retryable = res.status === 429 || (res.status >= 500 && res.status <= 599);
+      if (!retryable || attempt >= maxRetries) {
+        return res;
+      }
+      const retryAfterHeader = Number(res.headers.get('retry-after'));
+      const backoffMs = Number.isFinite(retryAfterHeader) && retryAfterHeader > 0
+        ? Math.min(3000, retryAfterHeader * 1000)
+        : Math.min(2000, 350 * Math.pow(2, attempt));
+      await new Promise((r) => setTimeout(r, backoffMs));
+    } catch (err) {
+      if (attempt >= maxRetries) throw err;
+      const backoffMs = Math.min(2000, 350 * Math.pow(2, attempt));
+      await new Promise((r) => setTimeout(r, backoffMs));
+    }
+    attempt += 1;
+  }
+}
+
 export async function fetchJsonSafe(url) {
   try {
     const res = await fetch(url);

@@ -1,4 +1,4 @@
-import { arrayBufferToBase64, t, twitchGqlRequest } from './utils.js';
+import { arrayBufferToBase64, fetchWithRetry, t, twitchGqlRequest } from './utils.js';
 
 export async function fetchVodMetadataAndStoryboards(vodId) {
   const query = `
@@ -40,14 +40,18 @@ export async function fetchVodMetadataAndStoryboards(vodId) {
     const isSubOnly = restrictionType.toUpperCase().includes('SUB');
     const err = new Error(
       isSubOnly
-        ? t('bgVodSubOnly', [], 'This VOD is restricted to subscribers only and cannot be accessed.')
+        ? t(
+            'bgMissingSeekPreviewsSubHint',
+            [],
+            'Twitch did not return storyboards for this VOD. It may still be processing, unavailable, or restricted.'
+          )
         : t('bgMissingSeekPreviews', [], 'Twitch did not return seekPreviewsURL for this VOD.')
     );
-    err.code = isSubOnly ? 'VOD_SUB_ONLY' : 'VOD_NO_STORYBOARDS';
+    err.code = 'VOD_NO_STORYBOARDS';
     throw err;
   }
 
-  const specResponse = await fetch(video.seekPreviewsURL);
+  const specResponse = await fetchWithRetry(video.seekPreviewsURL);
   if (!specResponse.ok) {
     const err = new Error(
       t('bgStoryboardManifestHttp', [String(specResponse.status)], `Failed to download storyboard manifest (HTTP ${specResponse.status}).`)
@@ -138,7 +142,7 @@ export async function fetchSpriteBatch(urls) {
   const results = await Promise.all(
     urls.map(async (url) => {
       try {
-        const res = await fetch(url);
+        const res = await fetchWithRetry(url);
         if (!res.ok) {
           return { url, error: `HTTP ${res.status}`, dataUrl: null, byteLength: 0 };
         }
