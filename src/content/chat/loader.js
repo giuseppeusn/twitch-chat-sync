@@ -12,9 +12,43 @@
     getEffectiveTwitchTime,
   } = TCS.utils;
 
+  const MAX_CACHED_CHAT_MESSAGES = 15000;
   let activeChatFetchToken = 0;
 
-  function appendUniqueMessages(newMessages) {
+  function pruneChatMemoryIfNeeded(anchorOffset = 0) {
+    const state = TCS.state;
+    const total = state.chatMessages.length;
+    if (total <= MAX_CACHED_CHAT_MESSAGES) return;
+
+    const dropCount = total - MAX_CACHED_CHAT_MESSAGES;
+    const firstOff = state.chatMessages[0]?.offsetSeconds || 0;
+    const lastOff = state.chatMessages[total - 1]?.offsetSeconds || 0;
+    const distStart = Math.abs(anchorOffset - firstOff);
+    const distEnd = Math.abs(lastOff - anchorOffset);
+
+    if (distStart >= distEnd) {
+      const removed = state.chatMessages.splice(0, dropCount);
+      for (const msg of removed) state.chatMessageIds.delete(msg.id);
+      const minKept = state.chatMessages[0]?.offsetSeconds ?? 0;
+      state.loadedChatRanges = state.loadedChatRanges
+        .map((r) => ({ start: Math.max(r.start, minKept), end: r.end }))
+        .filter((r) => r.end > r.start);
+    } else {
+      const removed = state.chatMessages.splice(
+        MAX_CACHED_CHAT_MESSAGES,
+        dropCount
+      );
+      for (const msg of removed) state.chatMessageIds.delete(msg.id);
+      const maxKept =
+        state.chatMessages[state.chatMessages.length - 1]?.offsetSeconds ?? 0;
+      state.loadedChatRanges = state.loadedChatRanges
+        .map((r) => ({ start: r.start, end: Math.min(r.end, maxKept) }))
+        .filter((r) => r.end > r.start);
+    }
+    state.lastRenderedIndex = -1;
+  }
+
+  function appendUniqueMessages(newMessages, anchorOffset = null) {
     const state = TCS.state;
     let added = 0;
     let minAddedOffset = Infinity;
@@ -36,6 +70,9 @@
           : null;
       if (currentLast && minAddedOffset <= currentLast.offsetSeconds) {
         state.lastRenderedIndex = -1;
+      }
+      if (Number.isFinite(anchorOffset)) {
+        pruneChatMemoryIfNeeded(anchorOffset);
       }
     }
     return added;
@@ -96,7 +133,7 @@
         return;
       }
 
-      appendUniqueMessages(result.messages || []);
+      appendUniqueMessages(result.messages || [], actualStart);
       TCS.chat.renderer?.prewarmMessagesAssets?.(result.messages || []);
       state.chatCursor = result.nextCursor;
       state.chatHasNextPage = result.hasNextPage;
@@ -272,7 +309,7 @@
         return;
       }
 
-      appendUniqueMessages(result.messages || []);
+      appendUniqueMessages(result.messages || [], fetchStart);
       TCS.chat.renderer?.prewarmMessagesAssets?.(result.messages || []);
       state.chatCursor = result.nextCursor;
       state.chatHasNextPage = result.hasNextPage;

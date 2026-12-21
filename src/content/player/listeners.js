@@ -21,6 +21,7 @@
     const state = TCS.state;
     if (
       state.renderRafId !== null ||
+      !state.isPanelVisible ||
       !state.videoEl ||
       state.videoEl.paused ||
       state.videoEl.ended ||
@@ -32,6 +33,7 @@
       state.renderRafId = null;
       if (
         !state.isSynced ||
+        !state.isPanelVisible ||
         !state.videoEl ||
         state.videoEl.paused ||
         state.videoEl.ended ||
@@ -85,11 +87,11 @@
     const state = TCS.state;
     state.videoEl = videoEl;
     state.boundTimeUpdate = () => {
-      if (isAdShowing()) return;
+      if (!state.isPanelVisible || isAdShowing()) return;
       TCS.chat.renderer.renderChatForCurrentTime(false);
     };
     state.boundSeeked = () => {
-      if (isAdShowing()) return;
+      if (!state.isPanelVisible || isAdShowing()) return;
       TCS.chat.renderer.renderChatForCurrentTime(true);
       if (state.isSynced && state.videoEl) {
         TCS.chat.loader.ensureChatLoadedForTime(
