@@ -417,5 +417,11 @@
   },
   "alertAdAdjustBlocked": {
     "message": "Aguarde o anúncio terminar antes de ajustar a sincronização."
+  },
+  "bgMissingSeekPreviewsSubHint": {
+    "message": "A Twitch não retornou storyboards para esta VOD. Ela pode ainda estar processando, indisponível ou restrita."
+  },
+  "errorLiveStreamUnsupported": {
+    "message": "A extensão ainda não possui suporte a transmissões ao vivo."
   }
 }

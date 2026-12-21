@@ -30,6 +30,7 @@
     const state = TCS.state;
     const ytId = getYoutubeVideoId() || state.currentYoutubeId;
     state.isPanelVisible = false;
+    TCS.player?.stopChatRenderLoop?.();
     if (ytId) {
       updateCachedPanelVisible(ytId, false);
     }
@@ -45,9 +46,19 @@
     if (TCS.state.isPanelVisible) {
       closeChatPanel();
     } else {
+      if (TCS.utils.isActiveYoutubeLiveStream?.()) {
+        TCS.ui?.panel?.toggleLiveUnsupportedPopover?.();
+        return;
+      }
+      TCS.ui?.panel?.hideLiveUnsupportedPopover?.();
       TCS.state.isPanelVisible = true;
       updateCachedPanelVisible(ytId, true);
+      TCS.ui?.mountObserver?.collapseYoutubeLiveChatIfOpen?.();
       mountPanelIfWatchPage();
+      if (TCS.state.isSynced && !TCS.adMonitor?.isAdShowing?.()) {
+        TCS.chat?.renderer?.renderChatForCurrentTime?.(true);
+        TCS.player?.startChatRenderLoop?.();
+      }
     }
   }
 

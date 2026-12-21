@@ -38,6 +38,61 @@
   let domSyncTimer = null;
   let navSyncTimer = null;
   let isBootstrapped = false;
+  let observedLiveChatEl = null;
+  let liveChatWasCollapsed = true;
+  let isCollapsingYtChat = false;
+
+  function getYoutubeLiveChatFrame() {
+    return document.querySelector('ytd-live-chat-frame#chat');
+  }
+
+  function collapseYoutubeLiveChatIfOpen() {
+    const chatFrame = getYoutubeLiveChatFrame();
+    if (!chatFrame || chatFrame.hasAttribute('collapsed')) return false;
+    const toggleBtn =
+      chatFrame.querySelector('#show-hide-button button') ||
+      chatFrame.querySelector('#show-hide-button tp-yt-paper-button') ||
+      chatFrame.querySelector('ytd-toggle-button-renderer button');
+    if (!toggleBtn) return false;
+    isCollapsingYtChat = true;
+    try {
+      toggleBtn.click();
+    } finally {
+      setTimeout(() => {
+        isCollapsingYtChat = false;
+      }, 200);
+    }
+    liveChatWasCollapsed = true;
+    return true;
+  }
+
+  const liveChatObserver = new MutationObserver(() => {
+    const chatFrame = observedLiveChatEl;
+    if (!chatFrame) return;
+    const isCollapsed = chatFrame.hasAttribute('collapsed');
+    if (liveChatWasCollapsed && !isCollapsed && !isCollapsingYtChat) {
+      if (TCS.state.isPanelVisible) {
+        TCS.actions?.closeChatPanel?.();
+      }
+    }
+    liveChatWasCollapsed = isCollapsed;
+  });
+
+  function syncYoutubeLiveChatObserver() {
+    const chatFrame = getYoutubeLiveChatFrame();
+    if (chatFrame === observedLiveChatEl) return;
+    liveChatObserver.disconnect();
+    observedLiveChatEl = chatFrame;
+    if (chatFrame) {
+      liveChatWasCollapsed = chatFrame.hasAttribute('collapsed');
+      liveChatObserver.observe(chatFrame, {
+        attributes: true,
+        attributeFilter: ['collapsed'],
+      });
+    } else {
+      liveChatWasCollapsed = true;
+    }
+  }
 
   function scheduleNavigationMount(delayMs = 250) {
     if (navSyncTimer !== null) {
@@ -176,17 +231,22 @@
       }
 
       if (state.currentYoutubeId !== ytId) {
+        TCS.ui?.panel?.hideLiveUnsupportedPopover?.();
         if (state.currentYoutubeId) {
           resetSessionState();
         }
-        const cached = getCachedVodForYoutube(ytId);
-        if (cached) {
-          state.isPanelVisible = cached.panelVisible !== false;
+        if (TCS.utils.isActiveYoutubeLiveStream?.()) {
+          state.isPanelVisible = false;
         } else {
-          const seqResult = checkSequenceAndAutoDiscover(ytId);
-          state.isPanelVisible = seqResult.shouldAutoOpen;
-          if (seqResult.shouldAutoOpen) {
-            state.pendingAutoDiscovery = true;
+          const cached = getCachedVodForYoutube(ytId);
+          if (cached) {
+            state.isPanelVisible = cached.panelVisible !== false;
+          } else {
+            const seqResult = checkSequenceAndAutoDiscover(ytId);
+            state.isPanelVisible = seqResult.shouldAutoOpen;
+            if (seqResult.shouldAutoOpen) {
+              state.pendingAutoDiscovery = true;
+            }
           }
         }
       }
@@ -200,6 +260,9 @@
         }
         return;
       }
+
+      collapseYoutubeLiveChatIfOpen();
+      syncYoutubeLiveChatObserver();
 
       const secondaryContainer =
         document.querySelector('#secondary #secondary-inner') ||
@@ -341,12 +404,16 @@
       }
     }
 
-    if (
-      TCS.state.isSynced &&
-      (!TCS.state.videoEl || !TCS.state.videoEl.isConnected)
-    ) {
+    syncYoutubeLiveChatObserver();
+
+    if (TCS.state.isSynced) {
       const currentVideo = document.querySelector('video.html5-main-video');
-      if (currentVideo) {
+      if (
+        currentVideo &&
+        (!TCS.state.videoEl ||
+          !TCS.state.videoEl.isConnected ||
+          currentVideo !== TCS.state.videoEl)
+      ) {
         attachVideoListeners(currentVideo);
         renderChatForCurrentTime(true);
       }
@@ -480,5 +547,6 @@
     mountPanelIfWatchPage,
     bindNavigationListeners,
     scheduleBootstrap,
+    collapseYoutubeLiveChatIfOpen,
   };
 })();

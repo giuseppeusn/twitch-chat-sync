@@ -405,5 +405,11 @@
   },
   "alertAdAdjustBlocked": {
     "message": "Wait for the ad to finish before adjusting chat sync."
+  },
+  "bgMissingSeekPreviewsSubHint": {
+    "message": "Twitch did not return storyboards for this VOD. It may still be processing, unavailable, or restricted."
+  },
+  "errorLiveStreamUnsupported": {
+    "message": "This extension does not support live streams yet."
   }
 }

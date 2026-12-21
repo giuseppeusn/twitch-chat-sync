@@ -479,6 +479,19 @@
       return;
     }
 
+    if (TCS.utils.isActiveYoutubeLiveStream?.()) {
+      setStatus(
+        'error',
+        t(
+          'errorLiveStreamUnsupported',
+          [],
+          'This extension does not support live streams yet.'
+        )
+      );
+      TCS.ui?.panel?.showLiveUnsupportedPopover?.();
+      return;
+    }
+
     state.syncAbortId += 1;
     const abortId = state.syncAbortId;
     const syncStartMs = performance.now();
