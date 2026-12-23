@@ -156,6 +156,35 @@
     };
   }
 
+  function writeVodCacheWithQuotaFallback(cache, keepYtId = null) {
+    const entries = Object.entries(cache).sort(
+      (a, b) => (b[1].updatedAt || 0) - (a[1].updatedAt || 0)
+    );
+    let working = entries.slice(0, VOD_CACHE_MAX_ENTRIES);
+    while (working.length > 0) {
+      try {
+        localStorage.setItem(
+          VOD_CACHE_STORAGE_KEY,
+          JSON.stringify(Object.fromEntries(working))
+        );
+        return true;
+      } catch (err) {
+        const isQuota =
+          err?.name === 'QuotaExceededError' ||
+          err?.code === 22 ||
+          String(err?.message || '').toLowerCase().includes('quota');
+        if (!isQuota) return false;
+        const dropIdx = working.length - 1;
+        if (working[dropIdx][0] === keepYtId && working.length > 1) {
+          working.splice(dropIdx - 1, 1);
+        } else {
+          working.pop();
+        }
+      }
+    }
+    return false;
+  }
+
   function saveCachedVodForYoutube(
     ytId,
     vodUrl,
@@ -184,17 +213,7 @@
         }
       }
       cache[ytId] = entry;
-
-      const entries = Object.entries(cache);
-      if (entries.length > VOD_CACHE_MAX_ENTRIES) {
-        entries.sort((a, b) => (b[1].updatedAt || 0) - (a[1].updatedAt || 0));
-        const trimmed = Object.fromEntries(
-          entries.slice(0, VOD_CACHE_MAX_ENTRIES)
-        );
-        localStorage.setItem(VOD_CACHE_STORAGE_KEY, JSON.stringify(trimmed));
-      } else {
-        localStorage.setItem(VOD_CACHE_STORAGE_KEY, JSON.stringify(cache));
-      }
+      writeVodCacheWithQuotaFallback(cache, ytId);
     } catch {
     }
   }
@@ -213,7 +232,7 @@
         cache[ytId].syncSegments = serializeSyncSegments(syncSegments);
       }
       cache[ytId].updatedAt = Date.now();
-      localStorage.setItem(VOD_CACHE_STORAGE_KEY, JSON.stringify(cache));
+      writeVodCacheWithQuotaFallback(cache, ytId);
     } catch {
     }
   }
@@ -225,7 +244,7 @@
       if (!Object.prototype.hasOwnProperty.call(cache, ytId)) return;
       cache[ytId].panelVisible = Boolean(panelVisible);
       cache[ytId].updatedAt = Date.now();
-      localStorage.setItem(VOD_CACHE_STORAGE_KEY, JSON.stringify(cache));
+      writeVodCacheWithQuotaFallback(cache, ytId);
     } catch {
     }
   }

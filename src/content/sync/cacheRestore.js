@@ -97,10 +97,14 @@
     state.emotesMap = {};
     state.lastRenderedIndex = -1;
 
-    const initialVodId = getActiveVodIdAt(videoEl.currentTime || 0);
+    const safeYtTime = TCS.adMonitor?.getSafePlaybackTime
+      ? TCS.adMonitor.getSafePlaybackTime(videoEl)
+      : videoEl.currentTime || 0;
+
+    const initialVodId = getActiveVodIdAt(safeYtTime);
     if (initialVodId && initialVodId !== String(state.vodId || '')) {
       state.vodId = initialVodId;
-      state.vodMeta = getActiveVodMetaAt(videoEl.currentTime || 0) || state.vodMeta;
+      state.vodMeta = getActiveVodMetaAt(safeYtTime) || state.vodMeta;
     }
 
     setAlert(null, '');
@@ -109,7 +113,7 @@
     applySettingsToUI();
     const releasePlayerLock = acquireSyncPlayerLock(videoEl, abortId);
 
-    const currentTwitchTime = getEffectiveTwitchTime(videoEl.currentTime || 0);
+    const currentTwitchTime = getEffectiveTwitchTime(safeYtTime);
     setStatus(
       'loading',
       t(

@@ -620,6 +620,56 @@ html:not([dark]) .tcs-header-toggle-btn:hover {
   fill: var(--yt-spec-base-background, #0f0f0f);
 }
 
+.tcs-live-popover {
+  position: fixed;
+  z-index: 2147483000;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 240px;
+  padding: 9px 10px 9px 12px;
+  border-radius: 8px;
+  background: #18181b;
+  color: #efeff1;
+  border: 1px solid rgba(255, 193, 7, 0.55);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  font-family: "Inter", "Roboto", system-ui, -apple-system, sans-serif;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.tcs-live-popover-text {
+  flex: 1;
+}
+
+.tcs-live-popover-close {
+  flex-shrink: 0;
+  padding: 0 2px;
+  border: none;
+  background: transparent;
+  color: rgba(239, 239, 241, 0.7);
+  font-size: 12px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.tcs-live-popover-close:hover {
+  color: #efeff1;
+}
+
+.tcs-live-popover::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: var(--tcs-arrow-left, calc(100% - 20px));
+  width: 10px;
+  height: 10px;
+  background: #18181b;
+  border-top: 1px solid rgba(255, 193, 7, 0.55);
+  border-left: 1px solid rgba(255, 193, 7, 0.55);
+  transform: translateX(-50%) rotate(45deg);
+}
+
 html:not([dark]) .tcs-header-toggle-btn.tcs-active .tcs-header-icon-play {
   fill: #ffffff;
 }

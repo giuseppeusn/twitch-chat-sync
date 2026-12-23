@@ -49,7 +49,6 @@
         'mouseup',
         'click',
         'dblclick',
-        'wheel',
         'touchstart',
         'contextmenu',
       ]) {
@@ -58,6 +57,9 @@
           e.stopPropagation();
         });
       }
+      overlay.addEventListener('wheel', (e) => {
+        e.stopPropagation();
+      }, { passive: true });
       playerEl.appendChild(overlay);
     }
     overlay.classList.toggle(

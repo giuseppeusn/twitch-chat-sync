@@ -463,6 +463,86 @@
     );
   }
 
+  let livePopoverTimerId = null;
+
+  function hideLiveUnsupportedPopover() {
+    if (livePopoverTimerId !== null) {
+      clearTimeout(livePopoverTimerId);
+      livePopoverTimerId = null;
+    }
+    const existing = document.getElementById("tcs-live-popover");
+    if (existing) existing.remove();
+  }
+
+  function showLiveUnsupportedPopover() {
+    hideLiveUnsupportedPopover();
+    const msg = t(
+      "errorLiveStreamUnsupported",
+      [],
+      "This extension does not support live streams yet."
+    );
+    const popover = document.createElement("div");
+    popover.id = "tcs-live-popover";
+    popover.className = "tcs-live-popover";
+    popover.setAttribute("role", "alert");
+
+    const textEl = document.createElement("span");
+    textEl.className = "tcs-live-popover-text";
+    textEl.textContent = msg;
+
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "tcs-live-popover-close";
+    closeBtn.setAttribute("aria-label", t("closeLabel", [], "Close"));
+    closeBtn.title = t("closeLabel", [], "Close");
+    closeBtn.textContent = "✕";
+    closeBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      hideLiveUnsupportedPopover();
+    });
+
+    popover.appendChild(textEl);
+    popover.appendChild(closeBtn);
+
+    const anchor = document.getElementById(HEADER_BTN_ID);
+    document.body.appendChild(popover);
+
+    const viewportW =
+      document.documentElement.clientWidth || window.innerWidth;
+    if (anchor) {
+      const rect = anchor.getBoundingClientRect();
+      const popRect = popover.getBoundingClientRect();
+      const top = Math.round(rect.bottom + 10);
+      const anchorCenterX = rect.left + rect.width / 2;
+      const idealLeft = anchorCenterX - popRect.width / 2;
+      const clampedLeft = Math.max(
+        12,
+        Math.min(viewportW - popRect.width - 12, idealLeft)
+      );
+      popover.style.top = `${top}px`;
+      popover.style.left = `${Math.round(clampedLeft)}px`;
+      popover.style.right = "auto";
+      const arrowLeft = Math.max(
+        14,
+        Math.min(popRect.width - 14, anchorCenterX - clampedLeft)
+      );
+      popover.style.setProperty("--tcs-arrow-left", `${Math.round(arrowLeft)}px`);
+    } else {
+      popover.style.top = "60px";
+      popover.style.right = "16px";
+    }
+
+    livePopoverTimerId = setTimeout(hideLiveUnsupportedPopover, 4500);
+  }
+
+  function toggleLiveUnsupportedPopover() {
+    if (document.getElementById("tcs-live-popover")) {
+      hideLiveUnsupportedPopover();
+      return;
+    }
+    showLiveUnsupportedPopover();
+  }
+
   TCS.ui = TCS.ui || {};
   TCS.ui.panel = {
     setStatus,
@@ -482,6 +562,9 @@
     notifyYoutubePlayerResize,
     unmountPanelElement,
     syncHeaderToggleButton,
+    showLiveUnsupportedPopover,
+    hideLiveUnsupportedPopover,
+    toggleLiveUnsupportedPopover,
     buildPanelUI,
   };
 })();

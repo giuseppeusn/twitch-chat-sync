@@ -94,7 +94,12 @@
 
   function getYoutubeVideoId() {
     const params = new URLSearchParams(window.location.search);
-    return params.get('v');
+    const vParam = params.get('v');
+    if (vParam) return vParam;
+    const pathMatch = String(window.location.pathname || '').match(
+      /^\/(?:live|embed)\/([A-Za-z0-9_-]{6,20})/
+    );
+    return pathMatch ? pathMatch[1] : null;
   }
 
   function formatTimestamp(totalSeconds) {
@@ -314,6 +319,34 @@
     return t('statusSyncedCutsSuffix', [String(cuts)], ` • ${cuts} cuts`);
   }
 
+  function isActiveYoutubeLiveStream() {
+    const player =
+      document.querySelector('#movie_player') ||
+      document.querySelector('.html5-video-player');
+    if (player) {
+      if (player.classList.contains('ytp-live')) return true;
+      if (player.querySelector('.ytp-time-display.ytp-live')) return true;
+      const liveBadge = player.querySelector('.ytp-live-badge');
+      if (liveBadge) {
+        const style = window.getComputedStyle
+          ? window.getComputedStyle(liveBadge)
+          : null;
+        const isVisible = style
+          ? style.display !== 'none' && style.visibility !== 'hidden'
+          : liveBadge.offsetParent !== null;
+        if (isVisible) return true;
+      }
+    }
+    if (
+      document.querySelector(
+        'ytd-watch-metadata [is-live-now], ytd-video-primary-info-renderer [is-live-now]'
+      )
+    ) {
+      return true;
+    }
+    return false;
+  }
+
   function loadImageFromDataUrl(dataUrl) {
     return new Promise((resolve, reject) => {
       const img = new Image();
@@ -330,6 +363,7 @@
     sendBackgroundMessage,
     extractVodId,
     getYoutubeVideoId,
+    isActiveYoutubeLiveStream,
     formatTimestamp,
     formatSignedTimestamp,
     buildTwitchTimestampUrl,

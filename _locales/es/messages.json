@@ -402,5 +402,26 @@
     "placeholders": {
       "1": { "content": "$1" }
     }
+  },
+  "statusWaitingAdForRefinement": {
+    "message": "Esperando a que termine el anuncio para refinar la sincronización..."
+  },
+  "alertWaitingAdForRefinement": {
+    "message": "Se está reproduciendo un anuncio. El refinamiento terminará automáticamente en cuanto acabe."
+  },
+  "btnFinishWithoutRefining": {
+    "message": "Finalizar sin refinar"
+  },
+  "statusChatPausedAd": {
+    "message": "Chat en pausa (anuncio)..."
+  },
+  "alertAdAdjustBlocked": {
+    "message": "Espera a que termine el anuncio antes de ajustar la sincronización."
+  },
+  "bgMissingSeekPreviewsSubHint": {
+    "message": "Twitch no devolvió storyboards para este VOD. Puede estar procesándose, no disponible o restringido."
+  },
+  "errorLiveStreamUnsupported": {
+    "message": "La extensión aún no admite transmisiones en vivo."
   }
 }

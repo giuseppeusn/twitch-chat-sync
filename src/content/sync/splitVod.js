@@ -255,12 +255,19 @@
     try {
       const probeAt = async (sec, twSig) => {
         const tSec = Math.max(1, Math.min(duration - 1, Math.round(sec)));
-        if (TCS.state.syncAbortId !== abortId || Date.now() > deadline) return null;
+        if (
+          TCS.state.syncAbortId !== abortId ||
+          Date.now() > deadline ||
+          TCS.adMonitor?.isAdShowing?.()
+        ) {
+          return null;
+        }
         try {
           await waitForSeekAndFrame(vid, tSec, 2500);
         } catch {
           return null;
         }
+        if (TCS.adMonitor?.isAdShowing?.()) return null;
         const sig = captureVideoFrameSignature(ctx, vid);
         return sig ? compareSignatures(sig, twSig) : 0;
       };
@@ -297,8 +304,10 @@
       }
     } finally {
       try {
-        vid.currentTime = originalTime;
-        if (!wasPaused) vid.play().catch(() => {});
+        if (!TCS.adMonitor?.isAdShowing?.()) {
+          vid.currentTime = originalTime;
+          if (!wasPaused) vid.play().catch(() => {});
+        }
       } catch {
       }
     }

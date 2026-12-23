@@ -390,5 +390,26 @@
     "placeholders": {
       "1": { "content": "$1" }
     }
+  },
+  "statusWaitingAdForRefinement": {
+    "message": "Waiting for ad to finish to refine sync..."
+  },
+  "alertWaitingAdForRefinement": {
+    "message": "An ad is playing. Sync refinement will finish automatically as soon as it ends."
+  },
+  "btnFinishWithoutRefining": {
+    "message": "Finish without refining"
+  },
+  "statusChatPausedAd": {
+    "message": "Chat paused (ad playing)..."
+  },
+  "alertAdAdjustBlocked": {
+    "message": "Wait for the ad to finish before adjusting chat sync."
+  },
+  "bgMissingSeekPreviewsSubHint": {
+    "message": "Twitch did not return storyboards for this VOD. It may still be processing, unavailable, or restricted."
+  },
+  "errorLiveStreamUnsupported": {
+    "message": "This extension does not support live streams yet."
   }
 }

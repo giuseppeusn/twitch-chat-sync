@@ -445,6 +445,8 @@
   function renderChatForCurrentTime(forceRebuild = false) {
     const state = TCS.state;
     if (!state.isSynced || !state.ui || !state.videoEl) return;
+    if (!state.isPanelVisible) return;
+    if (TCS.adMonitor?.isAdShowing?.()) return;
 
     if (lastRenderAbortId !== state.syncAbortId) {
       lastRenderAbortId = state.syncAbortId;

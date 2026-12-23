@@ -186,9 +186,11 @@
             if (
               nextSbIdx < sbSignatures.length &&
               sbSignatures[nextSbIdx] &&
-              nextYtTime < duration - 2
+              nextYtTime < duration - 2 &&
+              !TCS.adMonitor?.isAdShowing?.()
             ) {
               await waitForSeekAndFrame(videoEl, nextYtTime);
+              if (TCS.adMonitor?.isAdShowing?.()) break;
               drawCroppedToHashCanvas(
                 ctx,
                 videoEl,
@@ -217,8 +219,10 @@
           });
         }
       } finally {
-        videoEl.currentTime = originalTime;
-        if (!wasPaused) videoEl.play().catch(() => {});
+        if (!TCS.adMonitor?.isAdShowing?.()) {
+          videoEl.currentTime = originalTime;
+          if (!wasPaused) videoEl.play().catch(() => {});
+        }
       }
     } else {
       for (const cand of shortlist) {
